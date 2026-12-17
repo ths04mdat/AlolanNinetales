@@ -196,14 +196,13 @@ export function ContentItemRenderer({
       }
 
       case 'file': {
+        if (!sanitizedItemUrl) return;
         const fileInfo = inspectFileUrl(activatedItem.url || '', activatedItem.fileMeta);
         if (fileInfo.previewKind !== 'download') {
           onOpenFilePreview(activatedItem);
           return;
         }
-        if (sanitizedItemUrl) {
-          triggerExternalDownload(sanitizedItemUrl, fileInfo.fileName);
-        }
+        triggerExternalDownload(sanitizedItemUrl, fileInfo.fileName);
         return;
       }
 

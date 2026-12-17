@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DisplayMode, LinkItem } from '../../types/config';
 import { ContentItemRenderer, triggerFileDownload } from './ContentItemRenderer';
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -272,6 +273,28 @@ describe('ContentItemRenderer & UniversalBlockCard', () => {
       expect(handlers.onOpenFilePreview).not.toHaveBeenCalled();
       expect(anchorClickSpy).not.toHaveBeenCalled();
     });
+
+    it('rejects unsafe javascript: file URLs even when previewKind is pdf', async () => {
+      const user = userEvent.setup();
+      const handlers = makeHandlers();
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+
+      const unsafePdf: LinkItem = {
+        id: 'file-unsafe-pdf',
+        title: 'Unsafe PDF',
+        url: 'javascript:alert(1)',
+        displayMode: 'classic',
+        contentType: 'file',
+        actionType: 'file',
+        fileMeta: { extension: 'pdf', previewKind: 'pdf' },
+      };
+
+      render(<ContentItemRenderer item={unsafePdf} {...handlers} />);
+
+      await user.click(screen.getByRole('button', { name: /^Unsafe PDF/i }));
+      expect(handlers.onOpenFilePreview).not.toHaveBeenCalled();
+      expect(openSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('Commerce content blocks', () => {
@@ -415,9 +438,19 @@ describe('ContentItemRenderer & UniversalBlockCard', () => {
       expect(writeTextSpy).toHaveBeenCalledWith('minhdat@example.com');
       expect(handlers.onCopyToast).toHaveBeenCalledTimes(1);
 
-      await user.click(screen.getByRole('button', { name: /Save Contact/i }));
-      expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
-      expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+      vi.useFakeTimers();
+      try {
+        fireEvent.click(screen.getByRole('button', { name: /Save Contact/i }));
+        expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+        expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+        expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(1000);
+        expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
+        expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-vcard-url');
+      } finally {
+        vi.useRealTimers();
+      }
 
       const vcardText = await readBlobText(createdBlobs[0]);
       expect(vcardText).toContain('BEGIN:VCARD');
@@ -585,25 +618,35 @@ describe('ContentItemRenderer & UniversalBlockCard', () => {
 
   describe('triggerFileDownload helper', () => {
     it('creates an object URL, triggers anchor download, and revokes the object URL', () => {
-      const createObjectUrlSpy = vi.fn(() => 'blob:test-download');
-      const revokeObjectUrlSpy = vi.fn();
-      Object.defineProperty(URL, 'createObjectURL', {
-        value: createObjectUrlSpy,
-        configurable: true,
-      });
-      Object.defineProperty(URL, 'revokeObjectURL', {
-        value: revokeObjectUrlSpy,
-        configurable: true,
-      });
+      vi.useFakeTimers();
+      try {
+        const createObjectUrlSpy = vi.fn(() => 'blob:test-download');
+        const revokeObjectUrlSpy = vi.fn();
+        Object.defineProperty(URL, 'createObjectURL', {
+          value: createObjectUrlSpy,
+          configurable: true,
+        });
+        Object.defineProperty(URL, 'revokeObjectURL', {
+          value: revokeObjectUrlSpy,
+          configurable: true,
+        });
 
-      const clickSpy = vi
-        .spyOn(HTMLAnchorElement.prototype, 'click')
-        .mockImplementation(() => {});
+        const clickSpy = vi
+          .spyOn(HTMLAnchorElement.prototype, 'click')
+          .mockImplementation(() => {});
 
-      triggerFileDownload('sample.txt', 'text/plain', 'hello');
+        triggerFileDownload('sample.txt', 'text/plain', 'hello');
 
-      expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
-      expect(clickSpy).toHaveBeenCalledTimes(1);
+        expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+        expect(clickSpy).toHaveBeenCalledTimes(1);
+        expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(1000);
+        expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
+        expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:test-download');
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });
