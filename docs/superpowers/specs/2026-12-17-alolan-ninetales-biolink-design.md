@@ -13,7 +13,7 @@
 Minh Đạt wants a 100% self-owned personal bio-link website hosted statically on **GitHub Pages** that faithfully reproduces the layout, content, and interactive flows of `https://linktr.ee/mdat.ths04` while:
 
 1. Removing all Linktree branding, upsell prompts, and promotional chrome.
-2. Removing all Linktree platform restrictions — specifically unlocking **all 7 display modes** (including Linktree Pro modes: `Carousel`, `Profile`, `Single`, alongside `Classic`, `Featured`, `Cards`, `Grid`) and allowing **unlimited** sections, links, social accounts, follower entries, and collection media items.
+2. Removing all Linktree platform restrictions — specifically unlocking **all 5 header layouts** (`Classic`, `Hero`, `Banner`, `Cutout`, `Shape`), **all 7 display modes** (`Classic`, `Featured`, `Cards`, `Grid`, `Carousel`, `Profile`, `Single`), **all content, web & file categories** (`Social`, `Media`, `Commerce`, `Contact`, `Events`, `Text`, arbitrary web URLs/iframes, and any file type including PDF/audio/video/documents/downloads), and allowing **unlimited** sections, links, social accounts, follower entries, and collection media items.
 3. Re-theming the entire experience around **Pokémon Alolan Ninetales** in a **pastel cream-yellow (`kem-vàng pastel`)** palette (*Buttercream Aurora*) where the Pokémon identity appears **subtly and tastefully**, never overpowering personal photos or link readability.
 4. Providing a **password-protected Studio** hidden inside the top-left Alolan Ninetales button so the owner can visually switch display modes, add/edit/reorder content, live-preview changes in the browser, and export updated `profile.config.json` to commit to GitHub — while keeping the public site clean and uneditable by visitors.
 
@@ -29,8 +29,10 @@ Minh Đạt wants a 100% self-owned personal bio-link website hosted statically 
   - All 3 initial sections (`🩵ˇsoziale Medien`, `💛ˇMusik`, `🩷ˇArbeitszimmer`) and all 16 exact links/playlists/thumbnails/icons seeded out of the box in `src/data/profile.config.json`.
   - Complete interactive modal flows: Share Profile modal, per-link 3-dot Share modal, Followers breakdown modal, in-page Spotify embed player modal, and Top-Left Alolan Ninetales / hidden Studio modal.
 - **Zero Linktree Limits:**
-  - Support all **7 display modes** (`classic`, `featured`, `cards`, `grid`, `carousel`, `profile`, `single`) freely on any item, with zero paywall locks or item count caps.
-  - Data-driven architecture: every profile field, social icon, follower entry, section, and link item comes from `profile.config.json`.
+  - Support all **5 header styles** (`classic`, `hero`, `banner`, `cutout`, `shape`) freely configurable in `profile.config.json` and live-switchable in Studio.
+  - Support all **7 display modes** (`classic`, `featured`, `cards`, `grid`, `carousel`, `profile`, `single`) freely on any link/media item, with zero paywall locks or item count caps.
+  - Support **all content, web, and file block types** mirroring Linktree's full add-content catalog (`Suggested`, `Social`, `Media`, `Commerce`, `Contact`, `Events`, `Text`, plus arbitrary web links, generic iframes, and downloadable/previewable files of any extension).
+  - Data-driven architecture: every profile field, header configuration, social icon, follower entry, section, and content block comes from `profile.config.json`.
 - **Buttercream Aurora Theme with Subtle Alolan Ninetales Identity:**
   - Pastel cream-yellow primary palette (`#FFF8E0` → `#FFFDF4` → whisper-thin `#F6FAFD` icy aurora base on card; `#EAE0C5` sunlit-butter + soft-ice backdrop on desktop).
   - Refined, subtle Pokémon cues: delicate low-opacity flowing nine-tail line-art filigree in the outer desktop space, soft frost-buttercream halo around avatar, minimalist 9-point frost/nine-tail crest icon in the top-left button, gentle slow-drifting snow/light motes (toggleable and disabled under `prefers-reduced-motion`), and understated Pokédex `#038` detail in the About card/footer.
@@ -124,6 +126,20 @@ All initial content is pre-populated to clone `https://linktr.ee/mdat.ths04` 100
   - `bio`: `"bạc 'hà' xỉu"`
   - `avatarUrl`: `./assets/media/avatar.gif` (vendored from `https://ugc.production.linktr.ee/5e387d72-9190-4075-b91a-45f26aa39eff_Cat-Kitty-GIF.gif?io=true&size=avatar-v3_0`)
   - `pageTitle`: `"Minh Đạt (@mdat.ths04) · Alolan Ninetales Bio-Link"`
+  - `headerStyle`: `"classic"` (initial default matching `mdat.ths04`, switchable across all 5 unlocked styles below)
+  - `bannerUrl` (optional, used by `banner` style; falls back to Buttercream Aurora frosted-wave gradient if unset)
+  - `heroUrl` (optional, used by `hero` style; falls back to `avatarUrl` if unset)
+  - `headerShape` (optional, used by `shape` style: `"lobe"` default matching Linktree's double-lobe organic preview, plus `"squircle"`, `"arch"`, `"flower"`, `"hexagon"`, `"star"`)
+
+### 5.2B All 5 Unlocked Header Styles
+
+Every Linktree header layout (including all 4 Pro layouts) is natively supported and switchable live inside Studio:
+
+1. **`classic`** *(initial default)* — Centered `96x96px` circular avatar with soft Buttercream Aurora halo, display name, bio, social icons, and followers pill.
+2. **`hero`** *(Pro unlocked)* — Full-width rounded top portrait/banner (`heroUrl` or `avatarUrl`) with a smooth bottom gradient feather dissolve directly into the `#FFF8E0` Buttercream Aurora card surface, with display name and bio seated seamlessly over the soft fade edge. Top floating buttons remain legible with frosted glass backing.
+3. **`banner`** *(Pro unlocked)* — Wide top cover image (`bannerUrl`, or a delicate Buttercream Aurora frost-wave graphic if none provided) spanning the card top, with the circular `96x96px` avatar overlapping the bottom border (`-mt-12` + cream ring), followed by display name and bio.
+4. **`cutout`** *(Pro unlocked)* — Frameless portrait presentation without a circular border, featuring a soft lower-edge alpha feather fade (`mask-image: linear-gradient(...)`) and subtle aurora backlight halo behind the avatar (works best with transparent PNG/WebP cutouts while also feathering standard images gracefully).
+5. **`shape`** *(Pro unlocked)* — Sculpted organic clip-path mask frame around the header portrait, defaulting to Linktree's signature wavy horizontal double-lobe silhouette (`lobe`), with optional preset shapes (`squircle`, `arch`, `flower`, `hexagon`, `star`) selectable in Studio.
 - **Social Icons Row** (rendered above sections, unlimited count supported, `48x48px` hit targets, `hover:scale-[1.075]`):
   1. Instagram → `https://instagram.com/ths04.mdat__`
   2. Facebook → `https://www.facebook.com/mdatchuyenhoa`
@@ -173,6 +189,32 @@ Every link item in `profile.config.json` has a `displayMode` field accepting any
 
 *(Builder call: If an owner switches an existing `classic` link with only 1 thumbnail into `cards`, `grid`, `carousel`, `profile`, or `single` inside Studio before adding extra media items, the mode still renders gracefully using that single thumbnail/avatar and soft buttercream-aurora placeholder panels rather than breaking or appearing empty.)*
 
+### 5.3B Universal Content, Web & File Block Catalog (Zero Restrictions)
+
+Beyond standard links, `profile.config.json` supports an unrestricted `contentType` system matching and surpassing Linktree's full **Add Content** catalog (`Suggested`, `Commerce`, `Social`, `Media`, `Contact`, `Events`, `Text`, `View all`) — allowing any website URL, embed, rich block, or file type to be added:
+
+1. **`social` / `link` (Any Website or Social Platform):**
+   - Accepts any valid URL (`https://`, `http://`, or custom app deep links). Ships with crisp vector icons for major platforms (Instagram, Facebook, TikTok, YouTube, Threads, X, GitHub, Reddit, Telegram, Locket, Discord, LinkedIn, Twitch, Pinterest, Spotify, SoundCloud, Apple Music, Notion, Figma, Behance, Dribbble, Zalo, Email, Globe, Award, File) plus custom thumbnail upload/URL. Compatible with all 7 display modes.
+2. **`media` (Music, Video, Audio, Image & Web Embeds):**
+   - **Smart URL Auto-Embed:** Pasting a Spotify track/album/playlist, YouTube video/playlist, SoundCloud, Vimeo, Apple Music, Figma, Google Maps, or CodePen URL automatically offers in-page embed mode (inside the modal player or inline) while preserving the direct external link.
+   - **Generic Web Iframe Embed (`embed`):** Embed any arbitrary embeddable web page inside the modal viewer with a prominent `"Open in new tab"` button in case the destination sets `X-Frame-Options` / `frame-ancestors`.
+   - **Native Media Files:** Direct audio files (`.mp3`, `.wav`, `.ogg`, `.m4a`) render a clean themed HTML5 audio player modal/card; direct video files (`.mp4`, `.webm`) render a clean video player modal; images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) open in a crisp lightbox modal.
+3. **`file` (Universal Document & File Attachment):**
+   - Supports **any file type** (`.pdf`, `.doc/.docx`, `.xls/.xlsx`, `.ppt/.pptx`, `.zip/.rar`, `.txt`, `.md`, `.csv`, `.json`, `.apk`, etc.) hosted either in `public/assets/files/` or via any external URL.
+   - Displays an automatic file-type pill badge (e.g., `PDF`, `DOCX`, `ZIP`, plus optional file size label).
+   - For `.pdf` and text/image files, supports an in-page **File Preview Modal** (embedded PDF/image/text viewer + `"Download"` & `"Open in new tab"` buttons); for binary/archive files (`.zip`, `.docx`, etc.), triggers direct download cleanly.
+   - *(Builder Call for Studio file picker on static GitHub Pages):* Inside Studio, picking a local file lets the owner either (a) preview immediately via object/data URL for images/small files (with a `250 KB` safety threshold warning before embedding base64 in JSON) OR (b) save the standardized repo path `./assets/files/<filename>` with a 1-click reminder to place that file in `public/assets/files/` when committing to GitHub.
+4. **`commerce` (Product, Shop, Tip Jar & Payment Card):**
+   - Structured product/offer card with image(s), title, price + currency badge (e.g. `199.000₫` / `$19`), optional original price / tag (`Sale`, `New`, `Digital`), description, and external checkout/store CTA (`Shopee`, `Gumroad`, `Ko-fi`, `Buy Me a Coffee`, `PayPal`, or custom URL / VietQR image modal). Works in `classic`, `featured`, `cards`, `grid`, `carousel`, and `single` modes.
+5. **`contact` (Direct Contact & Dynamic vCard):**
+   - Supports `mailto:`, `tel:`, SMS, WhatsApp/Telegram/Zalo direct links, **1-click Copy Contact** (email, Discord handle, bank account number with toast confirmation), and **Save Contact (`.vcf`)** which generates and downloads a valid vCard 3.0 file purely client-side from configured contact fields (name, role, email, phone, website, note).
+6. **`event` (Event, Schedule & Calendar Card):**
+   - Displays event title, date & time, venue/online location badge, optional live countdown badge when in the future, RSVP/ticket link, and **1-click "Add to Calendar (`.ics`)"** file download generated purely client-side.
+7. **`text` (Rich Note / Announcement / Bio Callout / Divider):**
+   - Renders clean non-link content directly in the feed: announcement/note card (optional title, multi-line text with basic links/emphasis, left/center alignment, optional soft Buttercream or Aurora tint) or a subtle Alolan Ninetales frost hairline divider.
+
+*(Note: All 16 seeded `mdat.ths04` items render identically to the original Linktree page on first load; item #16 `My best Achievement` links to its PDF with exact Linktree appearance while also benefiting from the optional PDF modal/download capabilities if toggled in Studio.)*
+
 ### 5.4 Interactive Modals & Footer
 
 1. **Share Profile Modal** (top-right button & footer Share action):
@@ -195,8 +237,8 @@ Every link item in `profile.config.json` has a `displayMode` field accepting any
    - **Unlocked Studio Workspace:**
      - **Auth-Gated Draft Visibility (Builder Call):** When Studio is locked (default on fresh tabs or after clicking `Lock Studio`), the page strictly renders the deployed public `profile.config.json` with **zero** draft banner or Studio hint — keeping the public site clean even on the owner's browser. When unlocked (`sessionStorage`), any saved `localStorage` draft activates immediately with live preview and displays the owner-only `"Studio Draft · Unsaved to GitHub"` floating bar (`Reopen Studio`, `Export JSON`, `Discard Draft`). Each saved draft records the base `configVersion`/fingerprint of the deployed config; if a newer `profile.config.json` is deployed later, unlocking Studio prompts the owner to either keep their local draft or load the newer deployed config. Clicking `Lock Studio` returns the tab immediately to the clean public view while safely preserving the local draft until re-unlocked or discarded.
      - **4 Clean Tabs inside Studio:**
-       1. **Links & Sections:** Add/rename/reorder/delete unlimited sections; add/edit/duplicate/reorder/delete unlimited link items; visual **7-Mode Display Picker** mirroring Linktree's icon cards (`Classic`, `Featured`, `Cards`, `Grid`, `Carousel`, `Profile`, `Single`); manage unlimited `mediaItems` (image URL, caption, item URL), `icon`, `actionType` (`link` vs `embed`), `embedUrl`, and `profileMeta`.
-       2. **Profile & Socials:** Edit display name, handle, bio, avatar URL, page title; add/edit/reorder/delete unlimited social icon buttons and follower breakdown entries.
+       1. **Links & Content:** Add/rename/reorder/delete unlimited sections; Linktree-style **Add Content Catalog** grouped by `Suggested`, `Commerce`, `Social`, `Media`, `Contact`, `Events`, `Text`, and `View all` (supporting any website URL, iframe embed, or file attachment); edit/duplicate/reorder/delete unlimited items; visual **7-Mode Display Picker** mirroring Linktree's icon cards (`Classic`, `Featured`, `Cards`, `Grid`, `Carousel`, `Profile`, `Single`); manage unlimited `mediaItems` (image URL, caption, item URL), `contentType`-specific fields (price, file metadata, event date/location, vCard contact fields, rich text body, embed URL), and `profileMeta`.
+       2. **Profile & Header:** Visual **5-Mode Header Layout Picker** (`Classic`, `Hero`, `Banner`, `Cutout`, `Shape` + preset shape selector) mirroring Linktree's Header UI; edit display name, handle, bio, avatar URL, banner/hero URLs, page title; add/edit/reorder/delete unlimited social icon buttons and follower breakdown entries.
        3. **Theme & Password:** Toggle default snowfall intensity/visibility; **Change Studio Password** helper that lets the owner enter a new password locally, generates a fresh random salt + PBKDF2-SHA256 hash in-browser, and embeds the new `studioAuth` object directly into the exported config (so Minh Đạt never even has to touch a terminal to rotate passwords, while `npm run studio:hash-password` is also provided for CLI convenience).
        4. **Export & Import:** One-click **Download `profile.config.json`**, **Copy JSON**, **Import JSON** (with schema validation), **Discard Local Draft** (revert to repo config), and **Lock Studio**.
 6. **Personalized Footer** (zero Linktree links):
