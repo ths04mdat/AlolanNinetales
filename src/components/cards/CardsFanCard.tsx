@@ -80,6 +80,7 @@ export function CardsFanCard({
               <div className="an-fan-card an-fan-front relative w-[156px] sm:w-[176px] h-[156px] sm:h-[176px] rounded-[20px] overflow-hidden border-2 border-[#FFFDF4] shadow-lg bg-[#FFFDF4]">
                 <SafeImage
                   src={frontSrc}
+                  fallbackSrc={!mediaList[0]?.imageUrl ? item.fallbackThumbnailUrl : undefined}
                   alt=""
                   fallbackLabel={item.title}
                   fallbackIcon={

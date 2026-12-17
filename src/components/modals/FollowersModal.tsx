@@ -1,8 +1,8 @@
-import { resolveAssetUrl, sanitizeExternalUrl } from '../../lib/configValidation';
+import { resolveAssetUrl, sanitizeExternalUrl, sanitizeImageUrl } from '../../lib/configValidation';
 import type { FollowerAccount, ProfileIdentity } from '../../types/config';
 import { ModalShell } from '../common/ModalShell';
 import { SafeImage } from '../common/SafeImage';
-import { ExternalLinkIcon, PlatformIcon } from '../icons/BrandIcons';
+import { CheckIcon, ExternalLinkIcon, PlatformIcon } from '../icons/BrandIcons';
 
 export interface FollowersModalProps {
   isOpen: boolean;
@@ -14,7 +14,7 @@ export interface FollowersModalProps {
 
 /**
  * Displays the aggregated follower breakdown across connected accounts
- * with sanitized external Follow / Subscribe links.
+ * with Confirmed-Connected badges, synced avatar thumbnails, and sanitized Follow/Subscribe links.
  */
 export function FollowersModal({
   isOpen,
@@ -42,6 +42,7 @@ export function FollowersModal({
           >
             <SafeImage
               src={profile.avatarUrl}
+              fallbackSrc={profile.fallbackAvatarUrl}
               alt={profile.displayName}
               fallbackLabel={profile.displayName}
               loading="eager"
@@ -70,6 +71,12 @@ export function FollowersModal({
                 account.ctaLabel?.trim() ||
                 (account.unit === 'subscribers' ? 'Subscribe' : 'Follow');
               const countText = `${account.count.toLocaleString('en-US')} ${account.unit}`;
+              const isConfirmed = account.connectedAccount?.confirmed === true;
+              const hasSyncedAvatar = Boolean(
+                typeof account.avatarUrl === 'string' &&
+                  account.avatarUrl.trim() &&
+                  sanitizeImageUrl(account.avatarUrl),
+              );
 
               return (
                 <li
@@ -77,13 +84,49 @@ export function FollowersModal({
                   className="flex items-center justify-between gap-3 rounded-[22px] border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 px-3.5 py-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-[#FFF8E0] to-[#D6EEFC]/75 border border-[rgba(216,198,152,0.7)] text-[var(--ink-primary)] shrink-0">
-                      <PlatformIcon name={account.platform} className="w-5 h-5" />
-                    </span>
+                    {hasSyncedAvatar ? (
+                      <div className="relative w-10 h-10 shrink-0">
+                        <div className="w-10 h-10 rounded-full overflow-hidden border border-[rgba(216,198,152,0.75)] bg-[#FFFDF4]">
+                          <SafeImage
+                            src={account.avatarUrl}
+                            fallbackSrc={account.fallbackAvatarUrl}
+                            alt={`${account.displayName} avatar`}
+                            fallbackLabel={account.displayName}
+                            fallbackIcon={
+                              <PlatformIcon name={account.platform} className="w-5 h-5" />
+                            }
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <span
+                          aria-hidden="true"
+                          className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#FFFDF4] border border-[rgba(216,198,152,0.85)] flex items-center justify-center text-[var(--ink-primary)] shadow-xs"
+                        >
+                          <PlatformIcon name={account.platform} className="w-2.5 h-2.5" />
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-[#FFF8E0] to-[#D6EEFC]/75 border border-[rgba(216,198,152,0.7)] text-[var(--ink-primary)] shrink-0">
+                        <PlatformIcon name={account.platform} className="w-5 h-5" />
+                      </span>
+                    )}
+
                     <div className="min-w-0">
-                      <p className="text-[14px] font-medium text-[var(--ink-primary)] truncate">
-                        {account.displayName}
-                      </p>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-[14px] font-medium text-[var(--ink-primary)] truncate">
+                          {account.displayName}
+                        </p>
+                        {isConfirmed && (
+                          <span
+                            title={account.connectedAccount?.verifiedLabel || 'Confirmed Connected'}
+                            aria-label="Confirmed Connected"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[rgba(214,238,252,0.75)] border border-[rgba(140,188,216,0.9)] text-[#244256] shrink-0"
+                          >
+                            <CheckIcon className="w-2.5 h-2.5" aria-hidden="true" />
+                            <span>Confirmed</span>
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[12px] text-[var(--ink-secondary)]">
                         {countText}
                       </p>

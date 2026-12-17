@@ -878,6 +878,77 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       fireEvent.change(followerUrlInput, { target: { value: 'https://instagram.com/ths04.mdat__' } });
       expect(screen.queryByRole('alert')).toBeNull();
     });
+
+    it('supports Confirmed-Connected avatar import in StudioItemEditor, Profile Avatar, and Follower Sync Now', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      const onToast = vi.fn();
+
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === 'https://api.github.com/users/ths04mdat') {
+          return new Response(
+            JSON.stringify({
+              avatar_url: 'https://avatars.githubusercontent.com/u/555?v=4',
+              followers: 99,
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response('Not Found', { status: 404 });
+      });
+
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} onToast={onToast} />);
+
+      // 1. Item editor: expand Facebook item in section 1, import avatar via Confirmed Connected
+      await user.click(screen.getByRole('button', { name: 'Edit Facebook' }));
+      expect(screen.getByText(/import avatar from profile/i)).toBeInTheDocument();
+      const itemHandleInput = screen.getByLabelText(/connected handle/i);
+      await user.clear(itemHandleInput);
+      await user.type(itemHandleInput, 'mdatchuyenhoa');
+      await user.click(screen.getByRole('button', { name: /^connect & import$/i }));
+
+      await waitFor(() => {
+        const latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+        const fbItem = latest.sections[0].items[1];
+        expect(fbItem.thumbnailUrl).toBe('https://unavatar.io/facebook/mdatchuyenhoa');
+        expect(fbItem.fallbackThumbnailUrl).toBe('./assets/media/facebook.jpeg');
+        expect(fbItem.connectedAccount?.confirmed).toBe(true);
+      });
+      expect(screen.getByText('Confirmed Connected')).toBeInTheDocument();
+
+      // 2. Profile & Header tab: Profile avatar import + Follower Sync Now
+      await user.click(screen.getByRole('tab', { name: /profile & header/i }));
+      await user.selectOptions(screen.getByLabelText(/profile avatar connected platform/i), 'github');
+      const profileHandleInput = screen.getByLabelText(/profile avatar connected handle/i);
+      await user.clear(profileHandleInput);
+      await user.type(profileHandleInput, 'ths04mdat');
+      await user.click(screen.getByRole('button', { name: /connect & import avatar/i }));
+
+      await waitFor(() => {
+        const latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+        expect(latest.profile.avatarUrl).toBe('https://avatars.githubusercontent.com/u/555?v=4');
+        expect(latest.profile.fallbackAvatarUrl).toBe('./assets/media/avatar.gif');
+        expect(latest.profile.connectedAvatar?.confirmed).toBe(true);
+      });
+
+      // Add a GitHub follower account, connect & sync live count
+      await user.click(screen.getByRole('button', { name: /add follower account/i }));
+      await user.selectOptions(screen.getByLabelText('Follower 4 platform'), 'github');
+      const followerHandleInput = screen.getByLabelText('Follower 4 connected handle');
+      await user.clear(followerHandleInput);
+      await user.type(followerHandleInput, 'ths04mdat');
+      await user.click(screen.getByRole('button', { name: /sync follower 4/i }));
+
+      await waitFor(() => {
+        const latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+        expect(latest.followers[3].count).toBe(99);
+        expect(latest.followers[3].avatarUrl).toBe(
+          'https://avatars.githubusercontent.com/u/555?v=4',
+        );
+        expect(latest.followers[3].connectedAccount?.confirmed).toBe(true);
+      });
+    });
   });
 
   describe('Theme & Password tab', () => {
@@ -944,6 +1015,30 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(/at least 6 characters/i);
       expect(onConfigSpy).not.toHaveBeenCalled();
       expect(onToast).not.toHaveBeenCalled();
+    });
+
+    it('lets owner toggle Live Profile Sync autoSyncOnLoad and validate customSyncEndpoint', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      await user.click(screen.getByRole('tab', { name: /theme.*sync/i }));
+
+      const autoSyncSwitch = screen.getByRole('switch', { name: /auto-sync on page refresh/i });
+      expect(autoSyncSwitch).toHaveAttribute('aria-checked', 'true');
+      await user.click(autoSyncSwitch);
+
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.syncSettings?.autoSyncOnLoad).toBe(false);
+
+      const endpointInput = screen.getByLabelText(/custom live sync endpoint url/i);
+      fireEvent.change(endpointInput, { target: { value: 'javascript:alert(1)' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+
+      fireEvent.change(endpointInput, { target: { value: 'https://sync.example.com/feed.json' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.syncSettings?.customSyncEndpoint).toBe('https://sync.example.com/feed.json');
     });
   });
 

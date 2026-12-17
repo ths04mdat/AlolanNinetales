@@ -26,7 +26,8 @@ import {
   setStudioUnlocked,
   type ResolvedActiveConfig,
 } from './lib/draftStorage';
-import type { LinkItem, ProfileConfig } from './types/config';
+import { applyLiveSyncToConfig, fetchLiveSyncSnapshot } from './lib/socialSync';
+import type { LinkItem, LiveSyncEntry, ProfileConfig } from './types/config';
 
 export interface AppProps {
   deployedConfig?: ProfileConfig;
@@ -136,6 +137,13 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const isMountedRef = useRef(true);
+  const [liveSyncSnapshot, setLiveSyncSnapshot] = useState<Record<string, LiveSyncEntry> | null>(
+    null,
+  );
+  const hasLiveSnapshotRef = useRef(false);
+  hasLiveSnapshotRef.current = liveSyncSnapshot !== null;
+  const latestActiveConfigRef = useRef(activeConfig);
+  latestActiveConfigRef.current = activeConfig;
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -159,14 +167,71 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
     };
   }, []);
 
+  const autoSyncEnabled = activeConfig.syncSettings?.autoSyncOnLoad !== false;
+  const syncTriggerSignature = useMemo(
+    () =>
+      JSON.stringify({
+        autoSyncEnabled,
+        staticSyncPath: activeConfig.syncSettings?.staticSyncPath ?? '',
+        customSyncEndpoint: activeConfig.syncSettings?.customSyncEndpoint ?? '',
+        profileRef: activeConfig.profile.connectedAvatar ?? null,
+        followerRefs: activeConfig.followers.map((f) => f.connectedAccount ?? null),
+        itemRefs: activeConfig.sections.flatMap((s) =>
+          s.items.map((i) => i.connectedAccount ?? null),
+        ),
+      }),
+    [activeConfig, autoSyncEnabled],
+  );
+
+  useEffect(() => {
+    if (!autoSyncEnabled) {
+      if (hasLiveSnapshotRef.current) {
+        setLiveSyncSnapshot(null);
+      }
+      return;
+    }
+
+    if (typeof fetch !== 'function') {
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    void fetchLiveSyncSnapshot(latestActiveConfigRef.current, controller.signal)
+      .then((snapshot) => {
+        if (cancelled || controller.signal.aborted || !isMountedRef.current) return;
+        if (Object.keys(snapshot).length > 0) {
+          setLiveSyncSnapshot(snapshot);
+        } else if (hasLiveSnapshotRef.current) {
+          setLiveSyncSnapshot(null);
+        }
+      })
+      .catch(() => {
+        // Silently preserve vendored fallback assets and seeded follower counts.
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [autoSyncEnabled, syncTriggerSignature]);
+
+  const syncedConfig = useMemo(() => {
+    if (!autoSyncEnabled || !liveSyncSnapshot) {
+      return activeConfig;
+    }
+    return applyLiveSyncToConfig(activeConfig, liveSyncSnapshot);
+  }, [activeConfig, autoSyncEnabled, liveSyncSnapshot]);
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const fallbackTitle = `${activeConfig.profile.displayName} (@${activeConfig.profile.handle})`;
-    document.title = activeConfig.profile.pageTitle?.trim() || fallbackTitle;
+    const fallbackTitle = `${syncedConfig.profile.displayName} (@${syncedConfig.profile.handle})`;
+    document.title = syncedConfig.profile.pageTitle?.trim() || fallbackTitle;
   }, [
-    activeConfig.profile.displayName,
-    activeConfig.profile.handle,
-    activeConfig.profile.pageTitle,
+    syncedConfig.profile.displayName,
+    syncedConfig.profile.handle,
+    syncedConfig.profile.pageTitle,
   ]);
 
   const handleToggleSnow = useCallback(() => {
@@ -286,7 +351,7 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
     });
   }, []);
 
-  const totalFollowers = useMemo(() => computeTotalFollowers(activeConfig), [activeConfig]);
+  const totalFollowers = useMemo(() => computeTotalFollowers(syncedConfig), [syncedConfig]);
   const pageUrl =
     typeof window !== 'undefined' && window.location?.href
       ? window.location.href
@@ -294,9 +359,9 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
 
   const effectiveSnowIntensity: 'subtle' | 'gentle' | 'off' = !effectiveSnowEnabled
     ? 'off'
-    : activeConfig.theme.snowIntensity === 'off'
+    : syncedConfig.theme.snowIntensity === 'off'
       ? 'subtle'
-      : (activeConfig.theme.snowIntensity ?? 'subtle');
+      : (syncedConfig.theme.snowIntensity ?? 'subtle');
 
   return (
     <div className="relative min-h-screen">
@@ -328,19 +393,19 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
           />
 
           <ProfileHeader
-            profile={activeConfig.profile}
-            socials={activeConfig.socials}
+            profile={syncedConfig.profile}
+            socials={syncedConfig.socials}
             totalFollowers={totalFollowers}
             onOpenFollowers={() => setIsFollowersOpen(true)}
           />
 
           <div className="px-3.5 sm:px-7 pb-8 flex-1 flex flex-col justify-between">
             <div className="flex flex-col gap-7">
-              {activeConfig.sections.map((section) => (
+              {syncedConfig.sections.map((section) => (
                 <CollectionSection
                   key={section.id}
                   section={section}
-                  fallbackOwnerName={activeConfig.profile.displayName}
+                  fallbackOwnerName={syncedConfig.profile.displayName}
                   isUnlocked={isUnlocked}
                   onOpenEmbed={setMediaModalItem}
                   onOpenFilePreview={setMediaModalItem}
@@ -351,7 +416,7 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
             </div>
 
             <ProfileFooter
-              displayName={activeConfig.profile.displayName}
+              displayName={syncedConfig.profile.displayName}
               snowEnabled={effectiveSnowEnabled}
               onOpenShare={() => handleOpenProfileShare('share')}
               onOpenQr={() => handleOpenProfileShare('qr')}
@@ -362,7 +427,7 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
         </div>
       </main>
 
-      {activeConfig.theme.showQrWidget !== false && <DesktopQrWidget url={pageUrl} />}
+      {syncedConfig.theme.showQrWidget !== false && <DesktopQrWidget url={pageUrl} />}
 
       {isUnlocked && (
         <>
@@ -394,8 +459,8 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
 
       <FollowersModal
         isOpen={isFollowersOpen}
-        profile={activeConfig.profile}
-        followers={activeConfig.followers}
+        profile={syncedConfig.profile}
+        followers={syncedConfig.followers}
         totalFollowers={totalFollowers}
         onClose={() => setIsFollowersOpen(false)}
       />
@@ -410,7 +475,7 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
       <ShareModal
         isOpen={shareModalState.isOpen}
         mode={shareModalState.mode}
-        profile={activeConfig.profile}
+        profile={syncedConfig.profile}
         item={shareModalState.item}
         pageUrl={pageUrl}
         initialTab={shareModalState.initialTab}
@@ -420,7 +485,7 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
 
       <AlolanAboutModal
         isOpen={isAboutOpen}
-        profile={activeConfig.profile}
+        profile={syncedConfig.profile}
         studioAuth={activeConfig.studioAuth}
         snowEnabled={effectiveSnowEnabled}
         isUnlocked={isUnlocked}

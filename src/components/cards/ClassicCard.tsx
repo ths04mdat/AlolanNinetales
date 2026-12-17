@@ -39,6 +39,7 @@ export function ClassicCard({
             >
               <SafeImage
                 src={item.thumbnailUrl}
+                fallbackSrc={item.fallbackThumbnailUrl}
                 alt=""
                 fallbackLabel={item.title}
                 fallbackIcon={

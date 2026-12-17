@@ -94,6 +94,7 @@ export function GridBentoCard({
                 >
                   <SafeImage
                     src={tile.imageUrl}
+                    fallbackSrc={idx === 0 && !item.mediaItems?.length ? item.fallbackThumbnailUrl : undefined}
                     alt=""
                     fallbackLabel={tile.caption || item.title}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"

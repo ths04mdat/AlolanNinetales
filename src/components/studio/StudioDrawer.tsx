@@ -24,11 +24,21 @@ import {
   Lock,
   MoreVertical,
   Plus,
+  RefreshCw,
   RotateCcw,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { validateProfileConfig } from '../../lib/configValidation';
+import {
+  CONNECTABLE_PLATFORMS,
+  extractSocialFromUrl,
+  fetchLiveSyncSnapshot,
+  makeSyncAccountKey,
+  normalizeSocialHandle,
+  normalizeSocialPlatform,
+  verifyAndFetchConnection,
+} from '../../lib/socialSync';
 import { hashStudioPassword } from '../../lib/studioCrypto';
 import type {
   CollectionLayout,
@@ -40,6 +50,7 @@ import type {
 } from '../../types/config';
 import {
   AlolanCrestIcon,
+  CheckIcon,
   CloseIcon,
   SUPPORTED_PLATFORM_NAMES,
 } from '../icons/BrandIcons';
@@ -66,7 +77,7 @@ type StudioTabId = 'links' | 'profile' | 'theme' | 'export';
 const STUDIO_TABS: readonly { id: StudioTabId; label: string }[] = [
   { id: 'links', label: 'Links & Content' },
   { id: 'profile', label: 'Profile & Header' },
-  { id: 'theme', label: 'Theme & Password' },
+  { id: 'theme', label: 'Theme & Password · Sync' },
   { id: 'export', label: 'Export & Import' },
 ];
 
@@ -1088,9 +1099,11 @@ function LinksContentTab({
 function ProfileHeaderTab({
   config,
   onChangeConfig,
+  onToast,
 }: {
   config: ProfileConfig;
   onChangeConfig: (next: ProfileConfig) => void;
+  onToast: (msg: string) => void;
 }) {
   const displayNameId = useId();
   const handleId = useId();
@@ -1103,23 +1116,220 @@ function ProfileHeaderTab({
   const avatarErrorId = useId();
   const heroErrorId = useId();
   const bannerErrorId = useId();
+  const profileConnectPlatformId = useId();
+  const profileConnectHandleId = useId();
+  const profileConnectAutoSyncId = useId();
+
+  const isMountedRef = useRef(true);
+  const latestConfigRef = useRef(config);
+  latestConfigRef.current = config;
+  const connectAbortRef = useRef<AbortController | null>(null);
+
+  const [avatarConnectPlatform, setAvatarConnectPlatform] = useState<string>(
+    () => config.profile.connectedAvatar?.platform || 'instagram',
+  );
+  const [avatarConnectHandle, setAvatarConnectHandle] = useState<string>(
+    () => config.profile.connectedAvatar?.handle || '',
+  );
+  const [avatarAutoSync, setAvatarAutoSync] = useState<boolean>(
+    () => config.profile.connectedAvatar?.autoSyncAvatar ?? true,
+  );
+  const [isConnectingAvatar, setIsConnectingAvatar] = useState(false);
+  const [avatarConnectStatus, setAvatarConnectStatus] = useState<{
+    kind: 'ok' | 'error';
+    message: string;
+  } | null>(null);
+
+  const [followerHandleDrafts, setFollowerHandleDrafts] = useState<Record<string, string>>({});
+  const [syncingFollowerIds, setSyncingFollowerIds] = useState<Record<string, boolean>>({});
+  const followerAbortMapRef = useRef<Map<string, AbortController>>(new Map());
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    const abortMap = followerAbortMapRef.current;
+    return () => {
+      isMountedRef.current = false;
+      connectAbortRef.current?.abort();
+      for (const ctrl of abortMap.values()) {
+        ctrl.abort();
+      }
+      abortMap.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (config.profile.connectedAvatar) {
+      setAvatarConnectPlatform(config.profile.connectedAvatar.platform || 'instagram');
+      setAvatarConnectHandle(config.profile.connectedAvatar.handle || '');
+      setAvatarAutoSync(config.profile.connectedAvatar.autoSyncAvatar ?? true);
+    }
+  }, [
+    config.profile.connectedAvatar?.platform,
+    config.profile.connectedAvatar?.handle,
+    config.profile.connectedAvatar?.autoSyncAvatar,
+  ]);
 
   const updateProfile = (patch: Partial<ProfileConfig['profile']>) => {
+    const latest = latestConfigRef.current;
     onChangeConfig({
-      ...config,
+      ...latest,
       profile: {
-        ...config.profile,
+        ...latest.profile,
         ...patch,
       },
     });
   };
 
   const updateSocials = (nextSocials: SocialLink[]) => {
-    onChangeConfig({ ...config, socials: nextSocials });
+    const latest = latestConfigRef.current;
+    onChangeConfig({ ...latest, socials: nextSocials });
   };
 
   const updateFollowers = (nextFollowers: FollowerAccount[]) => {
-    onChangeConfig({ ...config, followers: nextFollowers });
+    const latest = latestConfigRef.current;
+    onChangeConfig({ ...latest, followers: nextFollowers });
+  };
+
+  const handleConnectProfileAvatar = async () => {
+    const normPlatform = normalizeSocialPlatform(avatarConnectPlatform);
+    const cleanHandle = normalizeSocialHandle(avatarConnectHandle);
+    if (!cleanHandle) {
+      setAvatarConnectStatus({
+        kind: 'error',
+        message: 'Enter a valid social handle (e.g. ths04mdat).',
+      });
+      return;
+    }
+
+    connectAbortRef.current?.abort();
+    const controller = new AbortController();
+    connectAbortRef.current = controller;
+    setIsConnectingAvatar(true);
+    setAvatarConnectStatus(null);
+
+    try {
+      const res = await verifyAndFetchConnection(normPlatform, cleanHandle, controller.signal);
+      if (!isMountedRef.current || controller.signal.aborted) return;
+
+      if (!res.ok || !res.avatarUrl) {
+        setAvatarConnectStatus({
+          kind: 'error',
+          message: res.note || 'Could not import avatar for that profile.',
+        });
+        return;
+      }
+
+      const currentProfile = latestConfigRef.current.profile;
+      const nextFallback =
+        currentProfile.fallbackAvatarUrl ??
+        (currentProfile.avatarUrl && currentProfile.avatarUrl !== res.avatarUrl
+          ? currentProfile.avatarUrl
+          : undefined);
+
+      updateProfile({
+        avatarUrl: res.avatarUrl,
+        ...(nextFallback ? { fallbackAvatarUrl: nextFallback } : {}),
+        connectedAvatar: {
+          platform: normPlatform,
+          handle: cleanHandle,
+          confirmed: true,
+          autoSyncAvatar: avatarAutoSync,
+          autoSyncFollowers: false,
+          lastSyncedAt: new Date().toISOString(),
+          verifiedLabel: 'Confirmed Connected',
+        },
+      });
+      setAvatarConnectHandle(cleanHandle);
+      setAvatarConnectStatus({
+        kind: 'ok',
+        message: `Confirmed Connected — imported profile avatar (${res.source}).`,
+      });
+      onToast(`Connected ${normPlatform}/@${cleanHandle} as profile avatar`);
+    } finally {
+      if (isMountedRef.current && connectAbortRef.current === controller) {
+        setIsConnectingAvatar(false);
+      }
+    }
+  };
+
+  const handleSyncFollowerAccount = async (accountId: string) => {
+    const latest = latestConfigRef.current;
+    const target = latest.followers.find((f) => f.id === accountId);
+    if (!target) return;
+
+    const rawHandle =
+      followerHandleDrafts[accountId] ??
+      target.connectedAccount?.handle ??
+      extractSocialFromUrl(target.url)?.handle ??
+      '';
+    const normPlatform = normalizeSocialPlatform(target.platform);
+    const cleanHandle = normalizeSocialHandle(rawHandle);
+
+    if (!cleanHandle) {
+      onToast('Enter a connected handle for this follower account before syncing.');
+      return;
+    }
+
+    followerAbortMapRef.current.get(accountId)?.abort();
+    const controller = new AbortController();
+    followerAbortMapRef.current.set(accountId, controller);
+    setSyncingFollowerIds((prev) => ({ ...prev, [accountId]: true }));
+
+    try {
+      const [directRes, snapshot] = await Promise.all([
+        verifyAndFetchConnection(normPlatform, cleanHandle, controller.signal),
+        fetchLiveSyncSnapshot(latest, controller.signal),
+      ]);
+      if (!isMountedRef.current || controller.signal.aborted) return;
+
+      const snapshotEntry = snapshot[makeSyncAccountKey(normPlatform, cleanHandle)];
+      const nextCount =
+        directRes.followersCount ?? snapshotEntry?.followersCount ?? target.count;
+      const nextAvatar = snapshotEntry?.avatarUrl ?? directRes.avatarUrl ?? target.avatarUrl;
+      const ok = Boolean(directRes.ok || snapshotEntry);
+
+      if (!ok) {
+        onToast(directRes.note || 'Unable to verify this account right now.');
+        return;
+      }
+
+      const freshFollowers = latestConfigRef.current.followers.map((entry) => {
+        if (entry.id !== accountId) return entry;
+        const nextFallback =
+          nextAvatar && entry.avatarUrl && nextAvatar !== entry.avatarUrl
+            ? entry.fallbackAvatarUrl ?? entry.avatarUrl
+            : entry.fallbackAvatarUrl;
+        const prevAutoFollowers = entry.connectedAccount?.autoSyncFollowers ?? true;
+        const prevAutoAvatar = entry.connectedAccount?.autoSyncAvatar ?? true;
+
+        return {
+          ...entry,
+          count: nextCount,
+          ...(nextAvatar ? { avatarUrl: nextAvatar } : {}),
+          ...(nextFallback ? { fallbackAvatarUrl: nextFallback } : {}),
+          connectedAccount: {
+            platform: normPlatform,
+            handle: cleanHandle,
+            confirmed: true,
+            autoSyncFollowers: prevAutoFollowers,
+            autoSyncAvatar: prevAutoAvatar,
+            lastSyncedAt: new Date().toISOString(),
+            verifiedLabel: 'Confirmed Connected',
+          },
+        };
+      });
+
+      updateFollowers(freshFollowers);
+      setFollowerHandleDrafts((prev) => ({ ...prev, [accountId]: cleanHandle }));
+      onToast(`Synced ${normPlatform}/@${cleanHandle} (${nextCount.toLocaleString('en-US')})`);
+    } finally {
+      if (followerAbortMapRef.current.get(accountId) === controller) {
+        followerAbortMapRef.current.delete(accountId);
+      }
+      if (isMountedRef.current) {
+        setSyncingFollowerIds((prev) => ({ ...prev, [accountId]: false }));
+      }
+    }
   };
 
   return (
@@ -1225,30 +1435,137 @@ function ProfileHeaderTab({
           </div>
         </div>
 
-        <div>
-          <label htmlFor={followerOverrideId} className={LABEL_CLASS}>
-            Total follower count override (leave empty to auto-sum accounts)
-          </label>
-          <input
-            id={followerOverrideId}
-            type="number"
-            min={0}
-            value={config.profile.followerCountOverride ?? ''}
-            onChange={(e) => {
-              const raw = e.target.value.trim();
-              if (!raw) {
-                updateProfile({ followerCountOverride: undefined });
-                return;
-              }
-              const parsed = Number(raw);
-              if (Number.isFinite(parsed) && parsed >= 0) {
-                updateProfile({ followerCountOverride: Math.round(parsed) });
-              }
-            }}
-            className={INPUT_CLASS}
-          />
+          <div>
+            <label htmlFor={followerOverrideId} className={LABEL_CLASS}>
+              Total follower count override (leave empty to auto-sum accounts)
+            </label>
+            <input
+              id={followerOverrideId}
+              type="number"
+              min={0}
+              value={config.profile.followerCountOverride ?? ''}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                if (!raw) {
+                  updateProfile({ followerCountOverride: undefined });
+                  return;
+                }
+                const parsed = Number(raw);
+                if (Number.isFinite(parsed) && parsed >= 0) {
+                  updateProfile({ followerCountOverride: Math.round(parsed) });
+                }
+              }}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="rounded-2xl border border-[rgba(216,198,152,0.85)] bg-[#FFF8E0]/45 p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[12px] font-semibold text-[var(--ink-primary)]">
+                Import Profile Avatar (Confirmed Connected)
+              </p>
+              {config.profile.connectedAvatar?.confirmed && (
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(214,238,252,0.78)] border border-[rgba(140,188,216,0.9)] text-[#244256]">
+                    <CheckIcon className="w-3 h-3" aria-hidden="true" />
+                    <span>Confirmed Connected</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAvatarConnectStatus(null);
+                      updateProfile({ connectedAvatar: undefined });
+                    }}
+                    className="px-2 py-0.5 rounded-full text-[11px] font-medium border border-[rgba(216,198,152,0.85)] bg-white text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr_auto] gap-2 items-end">
+              <div>
+                <label htmlFor={profileConnectPlatformId} className={LABEL_CLASS}>
+                  Profile avatar connected platform
+                </label>
+                <select
+                  id={profileConnectPlatformId}
+                  value={avatarConnectPlatform}
+                  onChange={(e) => setAvatarConnectPlatform(e.target.value)}
+                  className={INPUT_CLASS}
+                >
+                  {CONNECTABLE_PLATFORMS.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={profileConnectHandleId} className={LABEL_CLASS}>
+                  Profile avatar connected handle
+                </label>
+                <input
+                  id={profileConnectHandleId}
+                  type="text"
+                  value={avatarConnectHandle}
+                  onChange={(e) => setAvatarConnectHandle(e.target.value)}
+                  placeholder="@handle or username"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <button
+                type="button"
+                disabled={isConnectingAvatar}
+                onClick={() => void handleConnectProfileAvatar()}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-semibold bg-[#211B14] text-[#FFFDF4] hover:bg-[#3A3025] disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isConnectingAvatar ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{isConnectingAvatar ? 'Importing…' : 'Connect & Import Avatar'}</span>
+              </button>
+            </div>
+
+            <label
+              htmlFor={profileConnectAutoSyncId}
+              className="inline-flex items-center gap-2 text-[12px] text-[var(--ink-secondary)] cursor-pointer select-none"
+            >
+              <input
+                id={profileConnectAutoSyncId}
+                type="checkbox"
+                checked={avatarAutoSync}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setAvatarAutoSync(checked);
+                  if (config.profile.connectedAvatar) {
+                    updateProfile({
+                      connectedAvatar: {
+                        ...config.profile.connectedAvatar,
+                        autoSyncAvatar: checked,
+                      },
+                    });
+                  }
+                }}
+                className="rounded border-[rgba(216,198,152,0.9)]"
+              />
+              <span>Auto-sync profile avatar on refresh</span>
+            </label>
+
+            {avatarConnectStatus && (
+              <p
+                role="status"
+                className={`rounded-xl px-3 py-1.5 text-[12px] ${
+                  avatarConnectStatus.kind === 'ok'
+                    ? 'border border-[rgba(182,214,232,0.9)] bg-[rgba(214,238,252,0.45)] text-[#244256]'
+                    : 'border border-amber-200 bg-amber-50 text-amber-900'
+                }`}
+              >
+                {avatarConnectStatus.message}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
 
       <div className="rounded-[24px] border border-[rgba(216,198,152,0.9)] bg-[#FFFDF7]/95 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -1484,19 +1801,123 @@ function ProfileHeaderTab({
                   />
                   <UrlValidationHint value={account.url} required />
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Delete follower ${idx + 1}`}
-                  onClick={() =>
-                    updateFollowers(config.followers.filter((_, fIdx) => fIdx !== idx))
-                  }
-                  className="w-8 h-8 rounded-full flex items-center justify-center border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer justify-self-end"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete follower ${idx + 1}`}
+                    onClick={() =>
+                      updateFollowers(config.followers.filter((_, fIdx) => fIdx !== idx))
+                    }
+                    className="w-8 h-8 rounded-full flex items-center justify-center border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer justify-self-end"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                {(() => {
+                  const inferredHandle =
+                    followerHandleDrafts[account.id] ??
+                    account.connectedAccount?.handle ??
+                    extractSocialFromUrl(account.url)?.handle ??
+                    '';
+                  const isConfirmed = account.connectedAccount?.confirmed === true;
+                  const isAutoSync =
+                    account.connectedAccount?.autoSyncFollowers ??
+                    account.connectedAccount?.autoSyncAvatar ??
+                    true;
+                  const isSyncing = Boolean(syncingFollowerIds[account.id]);
+
+                  return (
+                    <div className="pt-2 border-t border-[rgba(216,198,152,0.5)] flex flex-wrap items-center gap-2">
+                      {isConfirmed && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(214,238,252,0.78)] border border-[rgba(140,188,216,0.9)] text-[#244256] shrink-0">
+                          <CheckIcon className="w-3 h-3" aria-hidden="true" />
+                          <span>Confirmed Connected</span>
+                        </span>
+                      )}
+
+                      <input
+                        type="text"
+                        aria-label={`Follower ${idx + 1} connected handle`}
+                        value={inferredHandle}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFollowerHandleDrafts((prev) => ({ ...prev, [account.id]: val }));
+                          if (account.connectedAccount) {
+                            const next = config.followers.map((entry, fIdx) =>
+                              fIdx === idx && entry.connectedAccount
+                                ? {
+                                    ...entry,
+                                    connectedAccount: {
+                                      ...entry.connectedAccount,
+                                      handle: val,
+                                    },
+                                  }
+                                : entry,
+                            );
+                            updateFollowers(next);
+                          }
+                        }}
+                        placeholder="Connected handle"
+                        className="min-w-[140px] flex-1 rounded-xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7] px-2.5 py-1 text-[12px] text-[var(--ink-primary)] focus:outline-none focus:border-[#5B7E96]"
+                      />
+
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)] cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          aria-label={`Follower ${idx + 1} auto-sync on refresh`}
+                          checked={isAutoSync}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            const cleanHandle =
+                              normalizeSocialHandle(inferredHandle) ?? inferredHandle;
+                            const next = config.followers.map((entry, fIdx) => {
+                              if (fIdx !== idx) return entry;
+                              return {
+                                ...entry,
+                                connectedAccount: entry.connectedAccount
+                                  ? {
+                                      ...entry.connectedAccount,
+                                      autoSyncFollowers: checked,
+                                      autoSyncAvatar: checked,
+                                    }
+                                  : {
+                                      platform: normalizeSocialPlatform(entry.platform),
+                                      handle: cleanHandle,
+                                      confirmed: false,
+                                      autoSyncFollowers: checked,
+                                      autoSyncAvatar: checked,
+                                    },
+                              };
+                            });
+                            updateFollowers(next);
+                          }}
+                          className="rounded border-[rgba(216,198,152,0.9)]"
+                        />
+                        <span>Auto-sync on refresh</span>
+                      </label>
+
+                      <button
+                        type="button"
+                        disabled={isSyncing}
+                        aria-label={
+                          isConfirmed
+                            ? `Sync Now — Follower ${idx + 1}`
+                            : `Connect & Sync follower ${idx + 1}`
+                        }
+                        onClick={() => void handleSyncFollowerAccount(account.id)}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#211B14] text-[#FFFDF4] hover:bg-[#3A3025] disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                      >
+                        <RefreshCw
+                          className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`}
+                          aria-hidden="true"
+                        />
+                        <span>{isSyncing ? 'Syncing…' : isConfirmed ? 'Sync Now' : 'Connect & Sync'}</span>
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
-            </div>
-          ))}
+            ))}
         </div>
       </div>
     </div>
@@ -1515,9 +1936,20 @@ function ThemePasswordTab({
   const newPassId = useId();
   const confirmPassId = useId();
   const intensityId = useId();
+  const customSyncEndpointId = useId();
+  const customSyncEndpointErrorId = useId();
+  const staticSyncPathId = useId();
+  const staticSyncPathErrorId = useId();
   const isMountedRef = useRef(true);
   const latestConfigRef = useRef(config);
   latestConfigRef.current = config;
+
+  const syncSettings = config.syncSettings ?? {
+    autoSyncOnLoad: true,
+    staticSyncPath: './assets/live-sync.json',
+  };
+  const customEndpointInvalid = isUrlInputInvalid(syncSettings.customSyncEndpoint, false, true);
+  const staticPathInvalid = isUrlInputInvalid(syncSettings.staticSyncPath, false, true);
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -1659,6 +2091,109 @@ function ThemePasswordTab({
           >
             {config.theme.showQrWidget !== false ? 'Shown' : 'Hidden'}
           </button>
+        </div>
+      </div>
+
+      <div className="rounded-[24px] border border-[rgba(216,198,152,0.9)] bg-[#FFFDF7]/95 p-4 space-y-3.5">
+        <div>
+          <h3 className="text-[13px] font-semibold text-[var(--ink-primary)]">
+            Live Profile Sync
+          </h3>
+          <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5">
+            Automatically refreshes confirmed-connected avatars and follower counts on page load
+            via GitHub/Reddit CORS APIs, static GitHub Actions snapshots, or a custom JSON feed.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[13px] font-medium text-[var(--ink-primary)]">
+              Auto-sync on page refresh
+            </p>
+            <p className="text-[11px] text-[var(--ink-secondary)]">
+              Silently falls back to vendored local assets when offline or rate-limited
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-label="Auto-sync on page refresh"
+            aria-checked={syncSettings.autoSyncOnLoad}
+            onClick={() =>
+              onChangeConfig({
+                ...config,
+                syncSettings: {
+                  ...syncSettings,
+                  autoSyncOnLoad: !syncSettings.autoSyncOnLoad,
+                },
+              })
+            }
+            className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer shrink-0 ${
+              syncSettings.autoSyncOnLoad
+                ? 'bg-[rgba(214,238,252,0.85)] border-[rgba(140,188,216,0.9)] text-[#244256]'
+                : 'bg-[rgba(246,229,175,0.45)] border-[rgba(216,198,152,0.85)] text-[var(--ink-secondary)]'
+            }`}
+          >
+            {syncSettings.autoSyncOnLoad ? 'On' : 'Off'}
+          </button>
+        </div>
+
+        <div>
+          <label htmlFor={customSyncEndpointId} className={LABEL_CLASS}>
+            Custom Live Sync Endpoint URL (optional)
+          </label>
+          <input
+            id={customSyncEndpointId}
+            type="text"
+            value={syncSettings.customSyncEndpoint ?? ''}
+            aria-invalid={customEndpointInvalid || undefined}
+            aria-describedby={customEndpointInvalid ? customSyncEndpointErrorId : undefined}
+            onChange={(e) =>
+              onChangeConfig({
+                ...config,
+                syncSettings: {
+                  ...syncSettings,
+                  customSyncEndpoint: e.target.value || undefined,
+                },
+              })
+            }
+            placeholder="https://your-worker.example.com/live-sync.json"
+            className={INPUT_CLASS}
+          />
+          <UrlValidationHint
+            id={customSyncEndpointErrorId}
+            value={syncSettings.customSyncEndpoint}
+            httpOrRelativeOnly
+          />
+        </div>
+
+        <div>
+          <label htmlFor={staticSyncPathId} className={LABEL_CLASS}>
+            Static snapshot JSON path (GitHub Actions output)
+          </label>
+          <input
+            id={staticSyncPathId}
+            type="text"
+            value={syncSettings.staticSyncPath ?? ''}
+            aria-invalid={staticPathInvalid || undefined}
+            aria-describedby={staticPathInvalid ? staticSyncPathErrorId : undefined}
+            onChange={(e) =>
+              onChangeConfig({
+                ...config,
+                syncSettings: {
+                  ...syncSettings,
+                  staticSyncPath: e.target.value || undefined,
+                },
+              })
+            }
+            placeholder="./assets/live-sync.json"
+            className={INPUT_CLASS}
+          />
+          <UrlValidationHint
+            id={staticSyncPathErrorId}
+            value={syncSettings.staticSyncPath}
+            httpOrRelativeOnly
+          />
         </div>
       </div>
 
@@ -2147,7 +2682,11 @@ export function StudioDrawer({
             )}
 
             {activeTab === 'profile' && (
-              <ProfileHeaderTab config={config} onChangeConfig={onChangeConfig} />
+              <ProfileHeaderTab
+                config={config}
+                onChangeConfig={onChangeConfig}
+                onToast={onToast}
+              />
             )}
 
             {activeTab === 'theme' && (

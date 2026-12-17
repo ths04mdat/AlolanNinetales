@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
-import { ArrowDown, ArrowUp, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
 import {
   ACTION_TYPES,
   CONTENT_TYPES,
   sanitizeExternalUrl,
 } from '../../lib/configValidation';
 import { detectSmartEmbed, inspectFileUrl, type FilePreviewKind } from '../../lib/contentUtils';
+import {
+  CONNECTABLE_PLATFORMS,
+  extractSocialFromUrl,
+  normalizeSocialHandle,
+  normalizeSocialPlatform,
+  verifyAndFetchConnection,
+} from '../../lib/socialSync';
 import type {
   CommerceMeta,
   ContactMeta,
@@ -16,7 +23,7 @@ import type {
   MediaItem,
   ProfileCardMeta,
 } from '../../types/config';
-import { SUPPORTED_PLATFORM_NAMES } from '../icons/BrandIcons';
+import { CheckIcon, SUPPORTED_PLATFORM_NAMES } from '../icons/BrandIcons';
 import { DisplayModePicker } from './DisplayModePicker';
 import { UrlValidationHint, isUrlInputInvalid } from './UrlValidationHint';
 
@@ -640,6 +647,9 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
   const badgeId = useId();
   const thumbId = useId();
   const localFileId = useId();
+  const connectPlatformId = useId();
+  const connectHandleId = useId();
+  const connectAutoSyncId = useId();
   const embedUrlId = useId();
   const embedProviderId = useId();
   const textBodyId = useId();
@@ -666,10 +676,26 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
   const [smallImageChoice, setSmallImageChoice] = useState<SmallImageChoiceState | null>(null);
   const [repoReminder, setRepoReminder] = useState<RepoFileReminderState | null>(null);
 
+  const initialSocialGuess = extractSocialFromUrl(item.url);
+  const [connectPlatform, setConnectPlatform] = useState<string>(
+    () => item.connectedAccount?.platform || initialSocialGuess?.platform || 'instagram',
+  );
+  const [connectHandle, setConnectHandle] = useState<string>(
+    () => item.connectedAccount?.handle || initialSocialGuess?.handle || '',
+  );
+  const [connectAutoSync, setConnectAutoSync] = useState<boolean>(
+    () => item.connectedAccount?.autoSyncAvatar ?? true,
+  );
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [connectStatus, setConnectStatus] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null);
+  const handleEditedRef = useRef(Boolean(item.connectedAccount?.handle));
+  const connectAbortRef = useRef<AbortController | null>(null);
+
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      connectAbortRef.current?.abort();
     };
   }, []);
 
@@ -681,6 +707,15 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
       setLocalMedia(item.mediaItems ?? []);
       setSmallImageChoice(null);
       setRepoReminder(null);
+
+      connectAbortRef.current?.abort();
+      const guess = extractSocialFromUrl(item.url);
+      setConnectPlatform(item.connectedAccount?.platform || guess?.platform || 'instagram');
+      setConnectHandle(item.connectedAccount?.handle || guess?.handle || '');
+      setConnectAutoSync(item.connectedAccount?.autoSyncAvatar ?? true);
+      setIsConnecting(false);
+      setConnectStatus(null);
+      handleEditedRef.current = Boolean(item.connectedAccount?.handle);
       return;
     }
 
@@ -688,7 +723,79 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
       lastEmittedMediaJsonRef.current = incomingJson;
       setLocalMedia(item.mediaItems ?? []);
     }
-  }, [item.id, item.mediaItems]);
+  }, [item.id, item.mediaItems, item.url, item.connectedAccount]);
+
+  useEffect(() => {
+    if (item.connectedAccount?.confirmed || handleEditedRef.current) return;
+    const guess = extractSocialFromUrl(item.url);
+    if (guess) {
+      setConnectPlatform(guess.platform);
+      setConnectHandle(guess.handle);
+    }
+  }, [item.url, item.connectedAccount?.confirmed]);
+
+  const handleConnectAndImport = async () => {
+    const cleanHandle = normalizeSocialHandle(connectHandle);
+    const normPlatform = normalizeSocialPlatform(connectPlatform);
+    if (!cleanHandle) {
+      setConnectStatus({
+        kind: 'error',
+        message: 'Enter a valid profile handle (e.g. mdatchuyenhoa or ths04mdat).',
+      });
+      return;
+    }
+
+    connectAbortRef.current?.abort();
+    const controller = new AbortController();
+    connectAbortRef.current = controller;
+    setIsConnecting(true);
+    setConnectStatus(null);
+
+    try {
+      const result = await verifyAndFetchConnection(normPlatform, cleanHandle, controller.signal);
+      if (!isMountedRef.current || controller.signal.aborted) return;
+
+      if (!result.ok || !result.avatarUrl) {
+        setConnectStatus({
+          kind: 'error',
+          message: result.note || 'Could not import avatar for that profile.',
+        });
+        return;
+      }
+
+      const current = latestItemRef.current;
+      const nextFallback =
+        current.fallbackThumbnailUrl ??
+        (current.thumbnailUrl && current.thumbnailUrl !== result.avatarUrl
+          ? current.thumbnailUrl
+          : undefined);
+
+      onChangeRef.current({
+        ...current,
+        thumbnailUrl: result.avatarUrl,
+        ...(nextFallback ? { fallbackThumbnailUrl: nextFallback } : {}),
+        connectedAccount: {
+          platform: normPlatform,
+          handle: cleanHandle,
+          confirmed: true,
+          autoSyncAvatar: connectAutoSync,
+          autoSyncFollowers: false,
+          lastSyncedAt: new Date().toISOString(),
+          verifiedLabel: 'Confirmed Connected',
+        },
+      });
+      setConnectHandle(cleanHandle);
+      setConnectStatus({
+        kind: 'ok',
+        message: `Confirmed Connected — imported avatar (${result.source}).`,
+      });
+      onToast?.(`Connected ${normPlatform}/@${cleanHandle} and imported avatar`);
+    } finally {
+      if (isMountedRef.current && connectAbortRef.current === controller) {
+        setIsConnecting(false);
+      }
+    }
+  };
 
   const commitMediaList = (nextList: MediaItem[]) => {
     setLocalMedia(nextList);
@@ -1104,6 +1211,132 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
                   : `Set to ${repoReminder.repoPath}. `}
                 Copy <strong>{repoReminder.fileName}</strong> into{' '}
                 <code>public/assets/files/</code> before committing to GitHub.
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[12px] font-semibold text-[var(--ink-primary)]">
+                Import Avatar from Profile (Confirmed Connected)
+              </p>
+              <div className="flex items-center gap-1.5">
+                {item.connectedAccount?.confirmed && (
+                  <>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(214,238,252,0.78)] border border-[rgba(140,188,216,0.9)] text-[#244256]">
+                      <CheckIcon className="w-3 h-3" aria-hidden="true" />
+                      <span>Confirmed Connected</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConnectStatus(null);
+                        onChange({ ...item, connectedAccount: undefined });
+                      }}
+                      className="px-2 py-0.5 rounded-full text-[11px] font-medium border border-[rgba(216,198,152,0.85)] bg-white text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                    >
+                      Disconnect
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr_auto] gap-2 items-end">
+              <div>
+                <label htmlFor={connectPlatformId} className={LABEL_CLASS}>
+                  Connected platform
+                </label>
+                <select
+                  id={connectPlatformId}
+                  value={connectPlatform}
+                  onChange={(e) => setConnectPlatform(e.target.value)}
+                  className={INPUT_CLASS}
+                >
+                  {CONNECTABLE_PLATFORMS.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={connectHandleId} className={LABEL_CLASS}>
+                  Connected handle
+                </label>
+                <input
+                  id={connectHandleId}
+                  type="text"
+                  value={connectHandle}
+                  onChange={(e) => {
+                    handleEditedRef.current = true;
+                    setConnectHandle(e.target.value);
+                  }}
+                  placeholder="@handle or username"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <button
+                type="button"
+                disabled={isConnecting}
+                onClick={() => void handleConnectAndImport()}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-semibold bg-[#211B14] text-[#FFFDF4] hover:bg-[#3A3025] disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isConnecting ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{isConnecting ? 'Connecting…' : 'Connect & Import'}</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor={connectAutoSyncId}
+                className="inline-flex items-center gap-2 text-[12px] text-[var(--ink-secondary)] cursor-pointer select-none"
+              >
+                <input
+                  id={connectAutoSyncId}
+                  type="checkbox"
+                  checked={connectAutoSync}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setConnectAutoSync(checked);
+                    if (item.connectedAccount) {
+                      onChange({
+                        ...item,
+                        connectedAccount: {
+                          ...item.connectedAccount,
+                          autoSyncAvatar: checked,
+                        },
+                      });
+                    }
+                  }}
+                  className="rounded border-[rgba(216,198,152,0.9)]"
+                />
+                <span>Auto-sync avatar on refresh</span>
+              </label>
+
+              {initialSocialGuess && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleEditedRef.current = true;
+                    setConnectPlatform(initialSocialGuess.platform);
+                    setConnectHandle(initialSocialGuess.handle);
+                  }}
+                  className="text-[11px] font-medium text-[#4A6B82] hover:underline cursor-pointer"
+                >
+                  Use handle from Destination URL (@{initialSocialGuess.handle})
+                </button>
+              )}
+            </div>
+
+            {connectStatus && (
+              <p
+                role="status"
+                className={`rounded-xl px-3 py-1.5 text-[12px] ${
+                  connectStatus.kind === 'ok'
+                    ? 'border border-[rgba(182,214,232,0.9)] bg-[rgba(214,238,252,0.45)] text-[#244256]'
+                    : 'border border-amber-200 bg-amber-50 text-amber-900'
+                }`}
+              >
+                {connectStatus.message}
               </p>
             )}
           </div>

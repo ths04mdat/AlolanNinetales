@@ -123,6 +123,40 @@ export function sanitizeExternalUrl(raw: string): string | null {
 }
 
 /**
+ * Validates a fetchable sync endpoint or static JSON path (`http://`, `https://`, or relative
+ * `./` / `../` / `/` path), rejecting unsafe schemes (`javascript:`, `data:`, `mailto:`, etc.).
+ */
+export function sanitizeSyncEndpointUrl(raw: string): string | null {
+  const safe = sanitizeExternalUrl(raw);
+  if (!safe) return null;
+
+  if (safe.startsWith('./') || safe.startsWith('../') || safe.startsWith('/')) {
+    return safe;
+  }
+
+  try {
+    const parsed = new URL(safe);
+    const protocol = parsed.protocol.toLowerCase();
+    return protocol === 'http:' || protocol === 'https:' ? safe : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Validates an image/avatar URL (`http://`, `https://`, relative path, or safe raster data URL),
+ * rejecting contact schemes (`mailto:`, `tel:`, `sms:`) and active scripts.
+ */
+export function sanitizeImageUrl(raw: string): string | null {
+  const safe = sanitizeExternalUrl(raw);
+  if (!safe) return null;
+  if (/^(?:mailto|tel|sms|blob):/i.test(safe)) {
+    return null;
+  }
+  return safe;
+}
+
+/**
  * Resolves a relative `./assets/...` path against Vite's `BASE_URL` (supporting both `./`
  * and GitHub Pages repository subpaths like `/AlolanNinetales/`). External and absolute URLs
  * pass through unchanged.
@@ -228,6 +262,68 @@ function validateOptionalUrlField(
   }
 }
 
+function validateConnectedProfileRef(
+  raw: unknown,
+  pathPrefix: string,
+  errors: string[],
+): void {
+  if (!isPlainObject(raw)) {
+    errors.push(`${pathPrefix} must be an object`);
+    return;
+  }
+
+  if (!isNonEmptyString(raw.platform)) {
+    errors.push(`${pathPrefix}.platform must be a non-empty string`);
+  }
+  if (typeof raw.handle !== 'string' || (raw.confirmed === true && !raw.handle.trim())) {
+    errors.push(`${pathPrefix}.handle must be a valid handle string`);
+  }
+  if (typeof raw.confirmed !== 'boolean') {
+    errors.push(`${pathPrefix}.confirmed must be a boolean`);
+  }
+  if (raw.autoSyncAvatar !== undefined && typeof raw.autoSyncAvatar !== 'boolean') {
+    errors.push(`${pathPrefix}.autoSyncAvatar must be a boolean`);
+  }
+  if (raw.autoSyncFollowers !== undefined && typeof raw.autoSyncFollowers !== 'boolean') {
+    errors.push(`${pathPrefix}.autoSyncFollowers must be a boolean`);
+  }
+  if (raw.lastSyncedAt !== undefined && typeof raw.lastSyncedAt !== 'string') {
+    errors.push(`${pathPrefix}.lastSyncedAt must be a string`);
+  }
+  if (raw.verifiedLabel !== undefined && typeof raw.verifiedLabel !== 'string') {
+    errors.push(`${pathPrefix}.verifiedLabel must be a string`);
+  }
+}
+
+function validateSyncSettings(raw: unknown, errors: string[]): void {
+  if (!isPlainObject(raw)) {
+    errors.push('syncSettings must be an object');
+    return;
+  }
+
+  if (typeof raw.autoSyncOnLoad !== 'boolean') {
+    errors.push('syncSettings.autoSyncOnLoad must be a boolean');
+  }
+
+  if (raw.customSyncEndpoint !== undefined && raw.customSyncEndpoint !== '') {
+    if (
+      typeof raw.customSyncEndpoint !== 'string' ||
+      sanitizeSyncEndpointUrl(raw.customSyncEndpoint) === null
+    ) {
+      errors.push('syncSettings.customSyncEndpoint must be a valid safe http(s) or relative URL');
+    }
+  }
+
+  if (raw.staticSyncPath !== undefined && raw.staticSyncPath !== '') {
+    if (
+      typeof raw.staticSyncPath !== 'string' ||
+      sanitizeSyncEndpointUrl(raw.staticSyncPath) === null
+    ) {
+      errors.push('syncSettings.staticSyncPath must be a valid safe http(s) or relative path');
+    }
+  }
+}
+
 function validateProfileSection(
   profileRaw: unknown,
   errors: string[],
@@ -266,8 +362,13 @@ function validateProfileSection(
     errors.push(`profile.headerShape must be one of: ${HEADER_SHAPES.join(', ')}`);
   }
 
+  validateOptionalUrlField(profileRaw, 'fallbackAvatarUrl', 'profile', errors);
   validateOptionalUrlField(profileRaw, 'bannerUrl', 'profile', errors);
   validateOptionalUrlField(profileRaw, 'heroUrl', 'profile', errors);
+
+  if (profileRaw.connectedAvatar !== undefined) {
+    validateConnectedProfileRef(profileRaw.connectedAvatar, 'profile.connectedAvatar', errors);
+  }
 
   if (
     profileRaw.followerCountOverride !== undefined &&
@@ -318,6 +419,11 @@ function validateLinkItem(
   validateOptionalUrlField(itemRaw, 'url', pathPrefix, errors);
   validateOptionalUrlField(itemRaw, 'embedUrl', pathPrefix, errors);
   validateOptionalUrlField(itemRaw, 'thumbnailUrl', pathPrefix, errors);
+  validateOptionalUrlField(itemRaw, 'fallbackThumbnailUrl', pathPrefix, errors);
+
+  if (itemRaw.connectedAccount !== undefined) {
+    validateConnectedProfileRef(itemRaw.connectedAccount, `${pathPrefix}.connectedAccount`, errors);
+  }
 
   if (itemRaw.mediaItems !== undefined) {
     if (!Array.isArray(itemRaw.mediaItems)) {
@@ -437,6 +543,15 @@ export function validateProfileConfig(
       if (!isNonEmptyString(account.url) || sanitizeExternalUrl(account.url) === null) {
         errors.push(`followers[${idx}].url must be a valid safe URL`);
       }
+      validateOptionalUrlField(account, 'avatarUrl', `followers[${idx}]`, errors);
+      validateOptionalUrlField(account, 'fallbackAvatarUrl', `followers[${idx}]`, errors);
+      if (account.connectedAccount !== undefined) {
+        validateConnectedProfileRef(
+          account.connectedAccount,
+          `followers[${idx}].connectedAccount`,
+          errors,
+        );
+      }
     });
   }
 
@@ -477,6 +592,10 @@ export function validateProfileConfig(
     errors.push('theme must be an object');
   } else if (typeof input.theme.snowEnabled !== 'boolean') {
     errors.push('theme.snowEnabled must be a boolean');
+  }
+
+  if (input.syncSettings !== undefined) {
+    validateSyncSettings(input.syncSettings, errors);
   }
 
   if (!isPlainObject(input.studioAuth)) {

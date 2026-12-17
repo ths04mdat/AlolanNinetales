@@ -90,6 +90,42 @@ export interface ProfileCardMeta {
   ctaLabel?: string;
 }
 
+/** Verified / Confirmed-Connected social profile linkage for avatars and live stats sync. */
+export interface ConnectedProfileRef {
+  platform: string;
+  handle: string;
+  confirmed: boolean;
+  autoSyncAvatar?: boolean;
+  autoSyncFollowers?: boolean;
+  lastSyncedAt?: string;
+  verifiedLabel?: string;
+}
+
+/** Root live-sync configuration governing refresh-time browser sync and static/custom feeds. */
+export interface SyncSettings {
+  autoSyncOnLoad: boolean;
+  customSyncEndpoint?: string;
+  staticSyncPath?: string;
+}
+
+/** Single normalized account snapshot entry stored in `live-sync.json` or fetched live. */
+export interface LiveSyncEntry {
+  key: string;
+  platform: string;
+  handle: string;
+  avatarUrl?: string;
+  followersCount?: number;
+  displayBio?: string;
+  updatedAt: string;
+  source: string;
+}
+
+/** Payload schema for `public/assets/live-sync.json` and custom live-sync JSON endpoints. */
+export interface LiveSyncPayload {
+  updatedAt: string;
+  accounts: Record<string, LiveSyncEntry>;
+}
+
 /** Single bio-link card or universal content block rendered inside a `Section`. */
 export interface LinkItem {
   id: string;
@@ -102,6 +138,7 @@ export interface LinkItem {
   embedUrl?: string;
   embedProvider?: string;
   thumbnailUrl?: string;
+  fallbackThumbnailUrl?: string;
   icon?: string;
   platformBadge?: string;
   mediaItems?: MediaItem[];
@@ -113,6 +150,7 @@ export interface LinkItem {
   eventMeta?: EventMeta;
   fileMeta?: FileMeta;
   profileMeta?: ProfileCardMeta;
+  connectedAccount?: ConnectedProfileRef;
   enabled?: boolean;
 }
 
@@ -141,6 +179,9 @@ export interface FollowerAccount {
   unit: 'followers' | 'subscribers';
   ctaLabel?: string;
   url: string;
+  avatarUrl?: string;
+  fallbackAvatarUrl?: string;
+  connectedAccount?: ConnectedProfileRef;
 }
 
 /** Salted PBKDF2-SHA256 credential verifier for the hidden Studio. */
@@ -164,12 +205,14 @@ export interface ProfileIdentity {
   handle: string;
   bio: string;
   avatarUrl: string;
+  fallbackAvatarUrl?: string;
   pageTitle: string;
   headerStyle: HeaderStyle;
   headerShape?: HeaderShape;
   bannerUrl?: string;
   heroUrl?: string;
   followerCountOverride?: number;
+  connectedAvatar?: ConnectedProfileRef;
 }
 
 /** Root configuration schema stored in `src/data/profile.config.json`. */
@@ -180,5 +223,6 @@ export interface ProfileConfig {
   followers: FollowerAccount[];
   sections: Section[];
   theme: ThemeSettings;
+  syncSettings?: SyncSettings;
   studioAuth: StudioAuth;
 }

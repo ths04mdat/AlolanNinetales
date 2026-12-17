@@ -87,4 +87,29 @@ describe('SafeImage', () => {
     expect(recovered.tagName).toBe('IMG');
     expect(recovered).toHaveAttribute('src', resolveAssetUrl('./assets/media/instagram-featured.jpeg'));
   });
+
+  it('falls back to fallbackSrc before rendering monogram when primary src fails', () => {
+    render(
+      <SafeImage
+        src="https://unavatar.io/facebook/mdatchuyenhoa"
+        fallbackSrc="./assets/media/facebook.jpeg"
+        alt="Facebook Avatar"
+        fallbackLabel="Facebook"
+        className="w-12 h-12 rounded-full"
+      />,
+    );
+
+    const primaryImg = screen.getByRole('img', { name: 'Facebook Avatar' });
+    expect(primaryImg).toHaveAttribute('src', 'https://unavatar.io/facebook/mdatchuyenhoa');
+
+    fireEvent.error(primaryImg);
+
+    const fallbackImg = screen.getByRole('img', { name: 'Facebook Avatar' });
+    expect(fallbackImg.tagName).toBe('IMG');
+    expect(fallbackImg).toHaveAttribute('src', resolveAssetUrl('./assets/media/facebook.jpeg'));
+
+    // If fallbackSrc also errors, falls back cleanly to pastel monogram
+    fireEvent.error(fallbackImg);
+    expect(screen.getByText('F')).toBeInTheDocument();
+  });
 });

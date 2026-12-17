@@ -476,6 +476,43 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       expect(screen.getByText('Unsafe Account')).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Follow' })).toBeNull();
     });
+
+    it('renders Confirmed badge and synced avatar thumbnail with fallback for connected follower accounts', () => {
+      render(
+        <FollowersModal
+          isOpen={true}
+          profile={seedConfig.profile}
+          followers={[
+            {
+              id: 'followers-github',
+              platform: 'github',
+              displayName: 'Minh Đạt GH',
+              count: 42,
+              unit: 'followers',
+              ctaLabel: 'Follow',
+              url: 'https://github.com/ths04mdat',
+              avatarUrl: 'https://avatars.githubusercontent.com/u/12345?v=4',
+              fallbackAvatarUrl: './assets/media/avatar.gif',
+              connectedAccount: {
+                platform: 'github',
+                handle: 'ths04mdat',
+                confirmed: true,
+                verifiedLabel: 'Confirmed Connected',
+              },
+            },
+          ]}
+          totalFollowers={42}
+          onClose={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByText('Confirmed')).toBeInTheDocument();
+      const syncedAvatar = screen.getByRole('img', { name: /Minh Đạt GH avatar/i });
+      expect(syncedAvatar).toHaveAttribute(
+        'src',
+        'https://avatars.githubusercontent.com/u/12345?v=4',
+      );
+    });
   });
 
   describe('MediaEmbedModal', () => {

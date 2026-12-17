@@ -1,9 +1,15 @@
-import { sanitizeExternalUrl } from '../../lib/configValidation';
+import { sanitizeExternalUrl, sanitizeSyncEndpointUrl } from '../../lib/configValidation';
 
-export function isUrlInputInvalid(value: string | undefined, required = false): boolean {
+export function isUrlInputInvalid(
+  value: string | undefined,
+  required = false,
+  httpOrRelativeOnly = false,
+): boolean {
   const trimmed = value?.trim() ?? '';
   if (!trimmed) return required;
-  return sanitizeExternalUrl(trimmed) === null;
+  return httpOrRelativeOnly
+    ? sanitizeSyncEndpointUrl(trimmed) === null
+    : sanitizeExternalUrl(trimmed) === null;
 }
 
 export interface UrlValidationHintProps {
@@ -11,6 +17,7 @@ export interface UrlValidationHintProps {
   value?: string;
   required?: boolean;
   allowContactSchemes?: boolean;
+  httpOrRelativeOnly?: boolean;
 }
 
 /**
@@ -22,8 +29,9 @@ export function UrlValidationHint({
   value,
   required = false,
   allowContactSchemes = false,
+  httpOrRelativeOnly = false,
 }: UrlValidationHintProps) {
-  if (!isUrlInputInvalid(value, required)) return null;
+  if (!isUrlInputInvalid(value, required, httpOrRelativeOnly)) return null;
 
   return (
     <p

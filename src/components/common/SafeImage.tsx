@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { resolveAssetUrl, sanitizeExternalUrl } from '../../lib/configValidation';
+import { resolveAssetUrl, sanitizeImageUrl } from '../../lib/configValidation';
 
 export interface SafeImageProps {
   src?: string | null;
+  fallbackSrc?: string | null;
   alt: string;
   className?: string;
   fallbackLabel?: string;
@@ -29,11 +30,12 @@ function getMonogram(source: string): string {
 }
 
 /**
- * Renders an image using sanitized + base-resolved URLs and falls back cleanly
- * to a Buttercream Aurora monogram or custom icon if missing, unsafe, or errored.
+ * Renders an image using sanitized + base-resolved URLs, falling back seamlessly to
+ * `fallbackSrc` (e.g., local `./assets/media/...`) and then to a Buttercream Aurora monogram or icon.
  */
 export function SafeImage({
   src,
+  fallbackSrc,
   alt,
   className = '',
   fallbackLabel,
@@ -41,15 +43,30 @@ export function SafeImage({
   loading = 'lazy',
   draggable,
 }: SafeImageProps) {
-  const safeSrc = typeof src === 'string' ? sanitizeExternalUrl(src) : null;
-  const resolvedSrc = safeSrc ? resolveAssetUrl(safeSrc) : null;
-  const [hasError, setHasError] = useState(false);
+  const safePrimary = typeof src === 'string' ? sanitizeImageUrl(src) : null;
+  const resolvedPrimary = safePrimary ? resolveAssetUrl(safePrimary) : null;
+
+  const safeFallback = typeof fallbackSrc === 'string' ? sanitizeImageUrl(fallbackSrc) : null;
+  const resolvedFallbackRaw = safeFallback ? resolveAssetUrl(safeFallback) : null;
+  const resolvedFallback =
+    resolvedFallbackRaw && resolvedFallbackRaw !== resolvedPrimary ? resolvedFallbackRaw : null;
+
+  const [primaryError, setPrimaryError] = useState(false);
+  const [fallbackError, setFallbackError] = useState(false);
 
   useEffect(() => {
-    setHasError(false);
-  }, [resolvedSrc]);
+    setPrimaryError(false);
+    setFallbackError(false);
+  }, [resolvedPrimary, resolvedFallback]);
 
-  if (!resolvedSrc || hasError) {
+  const activeSrc =
+    resolvedPrimary && !primaryError
+      ? resolvedPrimary
+      : resolvedFallback && !fallbackError
+        ? resolvedFallback
+        : null;
+
+  if (!activeSrc) {
     const monogram = getMonogram(fallbackLabel || alt || 'AN');
     const decorative = alt.trim().length === 0;
 
@@ -73,14 +90,22 @@ export function SafeImage({
     );
   }
 
+  const usingFallback = activeSrc === resolvedFallback;
+
   return (
     <img
-      src={resolvedSrc}
+      src={activeSrc}
       alt={alt}
       loading={loading}
       draggable={draggable}
       className={className}
-      onError={() => setHasError(true)}
+      onError={() => {
+        if (!usingFallback && resolvedPrimary) {
+          setPrimaryError(true);
+        } else {
+          setFallbackError(true);
+        }
+      }}
     />
   );
 }

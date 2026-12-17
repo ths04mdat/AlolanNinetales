@@ -47,6 +47,7 @@ export function SingleSpotlightCard({
         >
           <SafeImage
             src={currentPost?.imageUrl ?? ''}
+            fallbackSrc={safeIndex === 0 && !item.mediaItems?.length ? item.fallbackThumbnailUrl : undefined}
             alt={currentPost?.caption || item.title}
             fallbackLabel={currentPost?.caption || item.title}
             fallbackIcon={

@@ -77,6 +77,7 @@ function CollectionItemTile({
               {hasThumbnail ? (
                 <SafeImage
                   src={thumbSrc}
+                  fallbackSrc={item.fallbackThumbnailUrl}
                   alt=""
                   fallbackLabel={item.title}
                   fallbackIcon={

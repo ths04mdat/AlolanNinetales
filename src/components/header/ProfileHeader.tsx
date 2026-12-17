@@ -133,6 +133,7 @@ export function ProfileHeader({
           >
             <SafeImage
               src={profile.avatarUrl}
+              fallbackSrc={profile.fallbackAvatarUrl}
               alt={profile.displayName}
               fallbackLabel={profile.displayName}
               loading="eager"
@@ -148,6 +149,7 @@ export function ProfileHeader({
           <div className="relative w-full h-[252px] sm:h-[292px] overflow-hidden bg-[#FFF8E0]">
             <SafeImage
               src={effectiveHeroUrl}
+              fallbackSrc={effectiveHeroUrl === profile.avatarUrl ? profile.fallbackAvatarUrl : undefined}
               alt={profile.displayName}
               fallbackLabel={profile.displayName}
               loading="eager"
@@ -187,6 +189,7 @@ export function ProfileHeader({
             >
               <SafeImage
                 src={profile.avatarUrl}
+                fallbackSrc={profile.fallbackAvatarUrl}
                 alt={profile.displayName}
                 fallbackLabel={profile.displayName}
                 loading="eager"
@@ -211,6 +214,7 @@ export function ProfileHeader({
             />
             <SafeImage
               src={profile.avatarUrl}
+              fallbackSrc={profile.fallbackAvatarUrl}
               alt={profile.displayName}
               fallbackLabel={profile.displayName}
               loading="eager"
@@ -238,6 +242,7 @@ export function ProfileHeader({
             >
               <SafeImage
                 src={profile.avatarUrl}
+                fallbackSrc={profile.fallbackAvatarUrl}
                 alt={profile.displayName}
                 fallbackLabel={profile.displayName}
                 loading="eager"

@@ -161,6 +161,38 @@ describe('seed profile.config.json and validateProfileConfig', () => {
       expect(badRes.errors.some((e) => e.includes('sections[0].layout'))).toBe(true);
     }
   });
+
+  it('validates syncSettings and connectedAccount references, rejecting unsafe sync endpoints', () => {
+    const validCfg = structuredClone(seedConfig) as unknown as ProfileConfig;
+    validCfg.syncSettings = {
+      autoSyncOnLoad: true,
+      staticSyncPath: './assets/live-sync.json',
+      customSyncEndpoint: 'https://sync.example.com/feed.json',
+    };
+    expect(validateProfileConfig(validCfg).ok).toBe(true);
+
+    const badEndpointCfg = structuredClone(seedConfig) as unknown as ProfileConfig;
+    badEndpointCfg.syncSettings = {
+      autoSyncOnLoad: true,
+      customSyncEndpoint: 'javascript:alert(1)',
+    };
+    const badEndpointRes = validateProfileConfig(badEndpointCfg);
+    expect(badEndpointRes.ok).toBe(false);
+    if (!badEndpointRes.ok) {
+      expect(badEndpointRes.errors.some((e) => e.includes('customSyncEndpoint'))).toBe(true);
+    }
+
+    const badStaticCfg = structuredClone(seedConfig) as unknown as ProfileConfig;
+    badStaticCfg.syncSettings = {
+      autoSyncOnLoad: false,
+      staticSyncPath: 'mailto:bad@example.com',
+    };
+    const badStaticRes = validateProfileConfig(badStaticCfg);
+    expect(badStaticRes.ok).toBe(false);
+    if (!badStaticRes.ok) {
+      expect(badStaticRes.errors.some((e) => e.includes('staticSyncPath'))).toBe(true);
+    }
+  });
 });
 
 describe('sanitizeExternalUrl', () => {

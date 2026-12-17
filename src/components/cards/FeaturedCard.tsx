@@ -31,6 +31,7 @@ export function FeaturedCard({
             <div className="aspect-video w-full rounded-[20px] overflow-hidden border border-[rgba(216,198,152,0.55)] bg-[#FFFDF4]">
               <SafeImage
                 src={mediaSrc}
+                fallbackSrc={item.fallbackThumbnailUrl}
                 alt=""
                 fallbackLabel={item.title}
                 fallbackIcon={

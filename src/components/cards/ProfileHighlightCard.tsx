@@ -112,6 +112,7 @@ export function ProfileHighlightCard({
         >
           <SafeImage
             src={avatarSrc}
+            fallbackSrc={!item.profileMeta?.avatarUrl?.trim() ? item.fallbackThumbnailUrl : undefined}
             alt={item.title}
             fallbackLabel={item.title}
             fallbackIcon={

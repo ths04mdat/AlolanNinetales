@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import seedConfigJson from './data/profile.config.json';
-import { computeConfigFingerprint } from './lib/configValidation';
+import { computeConfigFingerprint, resolveAssetUrl } from './lib/configValidation';
 import {
   STUDIO_DRAFT_STORAGE_KEY,
   STUDIO_UNLOCKED_STORAGE_KEY,
@@ -527,5 +527,68 @@ describe('Task 10: End-to-End Application Integration', () => {
       screen.getByRole('heading', { name: 'v2 deployed live bio', level: 2 }),
     ).toBeInTheDocument();
     expect(document.querySelector('header[data-header-style="classic"]')).toBeInTheDocument();
+  });
+
+  it('auto-syncs confirmed-connected follower counts and avatars on page refresh and shows Confirmed badge in FollowersModal', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.startsWith(`${resolveAssetUrl('./assets/live-sync.json')}?t=`)) {
+        return new Response(
+          JSON.stringify({
+            updatedAt: '2026-12-17T08:00:00.000Z',
+            accounts: {
+              'instagram:ths04.mdat__': {
+                key: 'instagram:ths04.mdat__',
+                platform: 'instagram',
+                handle: 'ths04.mdat__',
+                avatarUrl: 'https://cdn.example.com/ig-fresh.jpg',
+                followersCount: 200,
+                updatedAt: '2026-12-17T08:00:00.000Z',
+                source: 'meta-graph',
+              },
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    });
+
+    render(<App />);
+
+    // Seed total 283 (168+113+2) updates to 315 (200+113+2) after live-sync.json resolves
+    const followersPill = await screen.findByRole('button', { name: '315 followers' });
+    await user.click(followersPill);
+
+    const followersDialog = screen.getByRole('dialog', { name: 'Followers' });
+    expect(within(followersDialog).getByText('200 followers')).toBeInTheDocument();
+    expect(within(followersDialog).getAllByText('Confirmed').length).toBeGreaterThanOrEqual(3);
+    const igAvatar = within(followersDialog).getByRole('img', {
+      name: /việt kiều rau má trà đá không em/i,
+    });
+    expect(igAvatar).toHaveAttribute('src', 'https://cdn.example.com/ig-fresh.jpg');
+  });
+
+  it('aborts in-flight live sync cleanly on rapid unmount without state-update warnings', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let capturedSignal: AbortSignal | undefined;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
+      capturedSignal = init?.signal ?? undefined;
+      return new Promise<Response>(() => {
+        // Never settles before unmount; relies on AbortController cleanup
+      });
+    });
+
+    const { unmount } = render(<App />);
+    await waitFor(() => {
+      expect(capturedSignal).toBeDefined();
+    });
+    expect(capturedSignal?.aborted).toBe(false);
+
+    unmount();
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
   });
 });

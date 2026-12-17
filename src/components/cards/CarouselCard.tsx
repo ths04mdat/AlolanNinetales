@@ -102,6 +102,7 @@ export function CarouselCard({
                     <div className="aspect-[16/10] w-full overflow-hidden bg-[#FFFDF4]">
                       <SafeImage
                         src={slide.imageUrl}
+                        fallbackSrc={idx === 0 && !item.mediaItems?.length ? item.fallbackThumbnailUrl : undefined}
                         alt=""
                         fallbackLabel={slide.caption || item.title}
                         className="w-full h-full object-cover"

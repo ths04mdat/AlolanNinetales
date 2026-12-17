@@ -294,6 +294,7 @@ export function ShareModal({
                 >
                   <SafeImage
                     src={profile.avatarUrl}
+                    fallbackSrc={profile.fallbackAvatarUrl}
                     alt={profile.displayName}
                     fallbackLabel={profile.displayName}
                     loading="eager"
@@ -320,6 +321,7 @@ export function ShareModal({
                 <div className="w-12 h-12 rounded-2xl overflow-hidden border border-[rgba(216,198,152,0.65)] shrink-0">
                   <SafeImage
                     src={linkThumbnail}
+                    fallbackSrc={item?.fallbackThumbnailUrl}
                     alt={item?.title || 'Shared link'}
                     fallbackLabel={item?.title || 'Link'}
                     fallbackIcon={

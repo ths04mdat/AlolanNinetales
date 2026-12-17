@@ -49,7 +49,15 @@
       "count": 168,
       "unit": "followers",
       "ctaLabel": "Follow",
-      "url": "https://www.instagram.com/ths04.mdat__"
+      "url": "https://www.instagram.com/ths04.mdat__",
+      "connectedAccount": {
+        "platform": "instagram",
+        "handle": "ths04.mdat__",
+        "confirmed": true,
+        "autoSyncAvatar": true,
+        "autoSyncFollowers": true,
+        "verifiedLabel": "Confirmed Connected"
+      }
     },
     {
       "id": "followers-tiktok",
@@ -58,7 +66,15 @@
       "count": 113,
       "unit": "followers",
       "ctaLabel": "Follow",
-      "url": "https://www.tiktok.com/@ths04.mdat__"
+      "url": "https://www.tiktok.com/@ths04.mdat__",
+      "connectedAccount": {
+        "platform": "tiktok",
+        "handle": "ths04.mdat__",
+        "confirmed": true,
+        "autoSyncAvatar": true,
+        "autoSyncFollowers": true,
+        "verifiedLabel": "Confirmed Connected"
+      }
     },
     {
       "id": "followers-youtube",
@@ -67,7 +83,15 @@
       "count": 2,
       "unit": "subscribers",
       "ctaLabel": "Subscribe",
-      "url": "https://www.youtube.com/channel/UCi3GeTmqiImBannM0-dm-zA?sub_confirmation=1"
+      "url": "https://www.youtube.com/channel/UCi3GeTmqiImBannM0-dm-zA?sub_confirmation=1",
+      "connectedAccount": {
+        "platform": "youtube",
+        "handle": "UCi3GeTmqiImBannM0-dm-zA",
+        "confirmed": true,
+        "autoSyncAvatar": true,
+        "autoSyncFollowers": true,
+        "verifiedLabel": "Confirmed Connected"
+      }
     }
   ],
   "sections": [
@@ -242,7 +266,15 @@
           "displayMode": "classic",
           "contentType": "link",
           "actionType": "link",
-          "icon": "github"
+          "icon": "github",
+          "connectedAccount": {
+            "platform": "github",
+            "handle": "ths04mdat",
+            "confirmed": true,
+            "autoSyncAvatar": false,
+            "autoSyncFollowers": false,
+            "verifiedLabel": "Confirmed Connected"
+          }
         },
         {
           "id": "item-achievement",
@@ -260,6 +292,10 @@
     "snowEnabled": true,
     "snowIntensity": "subtle",
     "showQrWidget": true
+  },
+  "syncSettings": {
+    "autoSyncOnLoad": true,
+    "staticSyncPath": "./assets/live-sync.json"
   },
   "studioAuth": {
     "algorithm": "PBKDF2-SHA256",

@@ -10,7 +10,8 @@
     "test": "vitest",
     "test:run": "vitest run",
     "typecheck": "tsc --noEmit",
-    "studio:hash-password": "tsx scripts/hash-password.ts"
+    "studio:hash-password": "tsx scripts/hash-password.ts",
+    "sync:profiles": "tsx scripts/sync-profiles.ts"
   },
   "dependencies": {
     "lucide-react": "^0.475.0",
