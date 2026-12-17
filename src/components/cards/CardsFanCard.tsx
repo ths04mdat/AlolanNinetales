@@ -1,0 +1,122 @@
+import { SafeImage } from '../common/SafeImage';
+import { PlatformIcon } from '../icons/BrandIcons';
+import {
+  ButtercreamAuroraFallback,
+  CardFooterMeta,
+  CardTitleContent,
+  ShareDotsButton,
+} from './cardShared';
+import type { DisplayCardProps } from './types';
+
+/**
+ * `cards` display mode matching Linktree's fanned `bière` collage:
+ * front center card plus `-7deg` left and `7deg` right fanned layers with hover spring spread,
+ * graceful Buttercream Aurora fallback side cards for sparse media, and an isolated Share button.
+ */
+export function CardsFanCard({
+  item,
+  onActivate,
+  onShare,
+  badgeText,
+  footerMeta,
+}: DisplayCardProps) {
+  const mediaList = Array.isArray(item.mediaItems) ? item.mediaItems : [];
+  const frontSrc = mediaList[0]?.imageUrl || item.thumbnailUrl?.trim() || '';
+  const leftSrc = mediaList[1]?.imageUrl || '';
+  const rightSrc = mediaList[2]?.imageUrl || '';
+  const extraCount = mediaList.length > 3 ? mediaList.length - 3 : 0;
+
+  return (
+    <div
+      data-display-mode="cards"
+      className="an-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
+    >
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => onActivate(item)}
+          className="w-full block cursor-pointer bg-transparent text-center"
+        >
+          <div className="px-6 pt-5 pb-2 flex items-center justify-center">
+            <div className="an-fan-stage w-[184px] sm:w-[216px] h-[160px] sm:h-[178px] mx-auto flex items-center justify-center">
+              <div className="an-fan-card an-fan-right absolute w-[144px] sm:w-[164px] h-[144px] sm:h-[164px] rounded-[20px] overflow-hidden border border-[rgba(216,198,152,0.82)] shadow-md bg-[#FFF8E0]">
+                {rightSrc ? (
+                  <SafeImage
+                    src={rightSrc}
+                    alt=""
+                    fallbackLabel={item.title}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div data-fallback-side="right" className="w-full h-full">
+                    <ButtercreamAuroraFallback
+                      iconName={item.platformBadge || item.icon || 'crest'}
+                      variant="aurora"
+                      className="w-full h-full"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="an-fan-card an-fan-left absolute w-[144px] sm:w-[164px] h-[144px] sm:h-[164px] rounded-[20px] overflow-hidden border border-[rgba(216,198,152,0.82)] shadow-md bg-[#F6FAFD]">
+                {leftSrc ? (
+                  <SafeImage
+                    src={leftSrc}
+                    alt=""
+                    fallbackLabel={item.title}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div data-fallback-side="left" className="w-full h-full">
+                    <ButtercreamAuroraFallback
+                      iconName={item.platformBadge || item.icon || 'crest'}
+                      variant="butter"
+                      className="w-full h-full"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="an-fan-card an-fan-front relative w-[156px] sm:w-[176px] h-[156px] sm:h-[176px] rounded-[20px] overflow-hidden border-2 border-[#FFFDF4] shadow-lg bg-[#FFFDF4]">
+                <SafeImage
+                  src={frontSrc}
+                  alt=""
+                  fallbackLabel={item.title}
+                  fallbackIcon={
+                    item.icon ? (
+                      <PlatformIcon name={item.icon} className="w-10 h-10 opacity-80" />
+                    ) : undefined
+                  }
+                  className="w-full h-full object-cover"
+                />
+                {extraCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#211B14]/75 text-[#FFFDF4] backdrop-blur-sm"
+                  >
+                    +{extraCount}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="min-h-[64px] px-14 pt-2 pb-3.5 flex flex-col items-center justify-center text-center">
+            <CardTitleContent
+              title={item.title}
+              subtitle={item.subtitle}
+              platformBadge={item.platformBadge}
+              badgeText={badgeText}
+            />
+          </div>
+        </button>
+
+        <div className="absolute right-3 bottom-3.5 z-10">
+          <ShareDotsButton title={item.title} onClick={() => onShare(item)} />
+        </div>
+      </div>
+
+      <CardFooterMeta footerMeta={footerMeta} />
+    </div>
+  );
+}
