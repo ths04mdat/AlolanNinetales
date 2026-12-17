@@ -13,6 +13,26 @@ export interface ModalShellProps {
 const openModalStack: symbol[] = [];
 let savedBodyOverflow: string | null = null;
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'area[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'iframe',
+  '[tabindex]:not([tabindex="-1"])',
+  '[contenteditable="true"]',
+].join(', ');
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.hasAttribute('disabled') || el.tabIndex < 0) return false;
+    if (el.hidden || el.closest('[hidden], [inert], [aria-hidden="true"]') !== null) return false;
+    return true;
+  });
+}
+
 function acquireModalLock(id: symbol): void {
   if (openModalStack.length === 0 && typeof document !== 'undefined') {
     savedBodyOverflow = document.body.style.overflow;
@@ -35,8 +55,8 @@ function releaseModalLock(id: symbol): void {
 }
 
 /**
- * Accessible Buttercream Aurora modal dialog with Escape key, backdrop click,
- * stacked modal support, and body scroll locking.
+ * Accessible Buttercream Aurora modal dialog with Escape key, Tab focus trap,
+ * backdrop click, stacked modal support, and body scroll locking.
  */
 export function ModalShell({
   isOpen,
@@ -66,10 +86,44 @@ export function ModalShell({
     acquireModalLock(modalId);
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
       if (openModalStack[openModalStack.length - 1] !== modalId) return;
-      event.stopPropagation();
-      onCloseRef.current();
+
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key === 'Tab') {
+        const panel = panelRef.current;
+        if (!panel) return;
+
+        const focusables = getFocusableElements(panel);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          panel.focus({ preventScroll: true });
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        const isInside = active !== null && panel.contains(active);
+        const activeIndex = active ? focusables.indexOf(active) : -1;
+
+        if (event.shiftKey) {
+          if (!isInside || activeIndex === -1 || active === first) {
+            event.preventDefault();
+            last.focus({ preventScroll: true });
+          }
+          return;
+        }
+
+        if (!isInside || activeIndex === -1 || active === last) {
+          event.preventDefault();
+          first.focus({ preventScroll: true });
+        }
+      }
     };
 
     document.addEventListener('keydown', handleKeyDown);

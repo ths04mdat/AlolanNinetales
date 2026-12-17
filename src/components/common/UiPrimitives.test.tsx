@@ -70,6 +70,100 @@ describe('ModalShell', () => {
     expect(dialog).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Close modal' })).toBeNull();
   });
+
+  it('traps Tab and Shift+Tab focus inside the modal without escaping to background elements', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <div>
+        <button type="button">Background link</button>
+        <ModalShell isOpen={true} onClose={vi.fn()} title="Focus Trap Dialog">
+          <button type="button">First action</button>
+          <button type="button">Last action</button>
+        </ModalShell>
+      </div>,
+    );
+
+    const closeBtn = screen.getByRole('button', { name: 'Close modal' });
+    const firstBtn = screen.getByRole('button', { name: 'First action' });
+    const lastBtn = screen.getByRole('button', { name: 'Last action' });
+    const backgroundBtn = screen.getByRole('button', { name: 'Background link' });
+
+    // Initial focus is on the dialog container; Shift+Tab wraps directly to last focusable item
+    expect(screen.getByRole('dialog', { name: 'Focus Trap Dialog' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(lastBtn).toHaveFocus();
+
+    // Tab from last wraps back to first (Close modal), never escaping to backgroundBtn
+    await user.tab();
+    expect(closeBtn).toHaveFocus();
+    expect(backgroundBtn).not.toHaveFocus();
+
+    // Tab forward through modal controls
+    await user.tab();
+    expect(firstBtn).toHaveFocus();
+    await user.tab();
+    expect(lastBtn).toHaveFocus();
+
+    // Shift+Tab backwards wraps from first back to last
+    await user.tab();
+    expect(closeBtn).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(lastBtn).toHaveFocus();
+    expect(backgroundBtn).not.toHaveFocus();
+  });
+
+  it('keeps focus on dialog panel on Tab and Shift+Tab when no focusable descendants exist', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <div>
+        <button type="button">Outside button</button>
+        <ModalShell isOpen={true} onClose={vi.fn()} title="Empty Focus Dialog" hideHeader>
+          <p>Static informational dialog</p>
+        </ModalShell>
+      </div>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Empty Focus Dialog' });
+    expect(dialog).toHaveFocus();
+
+    await user.tab();
+    expect(dialog).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(dialog).toHaveFocus();
+  });
+
+  it('traps focus only within the topmost stacked modal', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <div>
+        <ModalShell isOpen={true} onClose={vi.fn()} title="Parent Modal">
+          <button type="button">Parent Action</button>
+        </ModalShell>
+        <ModalShell isOpen={true} onClose={vi.fn()} title="Topmost Modal" hideHeader>
+          <button type="button">Top First</button>
+          <button type="button">Top Last</button>
+        </ModalShell>
+      </div>,
+    );
+
+    const topFirst = screen.getByRole('button', { name: 'Top First' });
+    const topLast = screen.getByRole('button', { name: 'Top Last' });
+    const parentAction = screen.getByRole('button', { name: 'Parent Action' });
+
+    await user.tab();
+    expect(topFirst).toHaveFocus();
+
+    await user.tab();
+    expect(topLast).toHaveFocus();
+
+    await user.tab();
+    expect(topFirst).toHaveFocus();
+    expect(parentAction).not.toHaveFocus();
+  });
 });
 
 describe('QrCodeSvg', () => {
