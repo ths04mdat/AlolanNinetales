@@ -1,4 +1,5 @@
 import type {
+  CollectionLayout,
   ContentType,
   DisplayMode,
   HeaderShape,
@@ -6,6 +7,13 @@ import type {
   LinkActionType,
   ProfileConfig,
 } from '../types/config';
+
+export const COLLECTION_LAYOUTS: readonly CollectionLayout[] = [
+  'list',
+  'grid',
+  'carousel',
+  'showcase',
+];
 
 export const HEADER_STYLES: readonly HeaderStyle[] = [
   'classic',
@@ -445,6 +453,15 @@ export function validateProfileConfig(
       }
       if (typeof section.title !== 'string') {
         errors.push(`sections[${sIdx}].title must be a string`);
+      }
+      if (
+        section.layout !== undefined &&
+        (typeof section.layout !== 'string' ||
+          !COLLECTION_LAYOUTS.includes(section.layout as CollectionLayout))
+      ) {
+        errors.push(
+          `sections[${sIdx}].layout must be one of: ${COLLECTION_LAYOUTS.join(', ')}`,
+        );
       }
       if (!Array.isArray(section.items)) {
         errors.push(`sections[${sIdx}].items must be an array`);

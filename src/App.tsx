@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ContentItemRenderer, triggerFileDownload } from './components/cards/ContentItemRenderer';
+import { triggerFileDownload } from './components/cards/ContentItemRenderer';
 import { ProfileHeader } from './components/header/ProfileHeader';
 import { TopBar } from './components/header/TopBar';
+import { CollectionSection } from './components/layout/CollectionSection';
 import { DesktopQrWidget } from './components/layout/DesktopQrWidget';
 import { ProfileFooter } from './components/layout/ProfileFooter';
 import { AlolanAboutModal } from './components/modals/AlolanAboutModal';
@@ -335,45 +336,18 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
 
           <div className="px-3.5 sm:px-7 pb-8 flex-1 flex flex-col justify-between">
             <div className="flex flex-col gap-7">
-              {activeConfig.sections.map((section) => {
-                const visibleItems = section.items.filter((item) => item.enabled !== false);
-                if (visibleItems.length === 0 && !isUnlocked) {
-                  return null;
-                }
-                const headingId = `section-heading-${section.id}`;
-                const hasTitle = section.title.trim().length > 0;
-
-                return (
-                  <section
-                    key={section.id}
-                    aria-labelledby={hasTitle ? headingId : undefined}
-                    className="flex flex-col gap-[14px]"
-                  >
-                    {hasTitle && (
-                      <h3
-                        id={headingId}
-                        className="text-[14px] sm:text-[16px] font-bold text-center text-[var(--ink-primary)] tracking-[-0.01em] pt-1"
-                      >
-                        {section.title}
-                      </h3>
-                    )}
-
-                    <div className="flex flex-col gap-[14px]">
-                      {visibleItems.map((item) => (
-                        <ContentItemRenderer
-                          key={item.id}
-                          item={item}
-                          fallbackOwnerName={activeConfig.profile.displayName}
-                          onOpenEmbed={setMediaModalItem}
-                          onOpenFilePreview={setMediaModalItem}
-                          onShare={handleOpenLinkShare}
-                          onCopyToast={showToast}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                );
-              })}
+              {activeConfig.sections.map((section) => (
+                <CollectionSection
+                  key={section.id}
+                  section={section}
+                  fallbackOwnerName={activeConfig.profile.displayName}
+                  isUnlocked={isUnlocked}
+                  onOpenEmbed={setMediaModalItem}
+                  onOpenFilePreview={setMediaModalItem}
+                  onShare={handleOpenLinkShare}
+                  onCopyToast={showToast}
+                />
+              ))}
             </div>
 
             <ProfileFooter

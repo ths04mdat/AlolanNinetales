@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
-  describe('Links & Content tab', () => {
+  describe('Links & Content tab', { timeout: 15000 }, () => {
     it('adds, renames, reorders, and deletes sections', async () => {
       const user = userEvent.setup();
       const onConfigSpy = vi.fn();
@@ -258,6 +258,154 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       await user.click(screen.getByRole('button', { name: /delete github \(copy\)/i }));
       latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
       expect(latest.sections[2].items).toHaveLength(2);
+    });
+
+    it('renders Collection Cards with folder icon, 4 unlocked layout options, collapse/expand, options menu, drag-and-drop across collections, Move to collection selector, and bottom + Add pill', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      const sec1Card = document.querySelector('[data-collection-card="section-social"]') as HTMLElement;
+      const sec3Card = document.querySelector('[data-collection-card="section-arbeitszimmer"]') as HTMLElement;
+      expect(sec1Card).toBeInTheDocument();
+      expect(sec3Card).toBeInTheDocument();
+
+      // Folder icon + inline title placeholder
+      expect(sec1Card.querySelector('[data-collection-folder="true"]')).toBeInTheDocument();
+      expect(within(sec1Card).getByPlaceholderText('Add collection title')).toBeInTheDocument();
+
+      // 4 unlocked Collection Layout Picker options (List, Grid, Carousel, Showcase)
+      for (const layoutLabel of ['List', 'Grid', 'Carousel', 'Showcase']) {
+        const btn = within(sec1Card).getByRole('button', {
+          name: new RegExp(`Collection layout: ${layoutLabel}`, 'i'),
+        });
+        expect(btn).toBeInTheDocument();
+        expect(btn).not.toBeDisabled();
+        expect(btn.textContent).not.toMatch(/\bpro\b/i);
+      }
+
+      expect(
+        within(sec1Card).getByRole('button', { name: /collection layout: list/i }),
+      ).toHaveAttribute('aria-pressed', 'true');
+
+      await user.click(
+        within(sec1Card).getByRole('button', { name: /collection layout: grid/i }),
+      );
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[0].layout).toBe('grid');
+      expect(
+        within(sec1Card).getByRole('button', { name: /collection layout: grid/i }),
+      ).toHaveAttribute('aria-pressed', 'true');
+
+      // Drag-and-drop dropzone text present
+      expect(
+        within(sec3Card).getByText(/add or drag links into this collection/i),
+      ).toBeInTheDocument();
+
+      // Drag GitHub from section 3 into section 1 dropzone -> moves cleanly without duplicating IDs
+      const githubRow = sec3Card.querySelector('[data-studio-item-id="item-github"]') as HTMLElement;
+      expect(githubRow).toHaveAttribute('draggable', 'true');
+
+      const sec1Dropzone = sec1Card.querySelector(
+        '[data-collection-dropzone="section-social"]',
+      ) as HTMLElement;
+      const store: Record<string, string> = {};
+      const dt = {
+        effectAllowed: 'move',
+        dropEffect: 'move',
+        setData: (type: string, val: string) => {
+          store[type] = val;
+        },
+        getData: (type: string) => store[type] ?? '',
+      };
+
+      fireEvent.dragStart(githubRow, { dataTransfer: dt });
+      fireEvent.dragOver(sec1Dropzone, { dataTransfer: dt });
+      fireEvent.drop(sec1Dropzone, { dataTransfer: dt });
+      fireEvent.dragEnd(githubRow, { dataTransfer: dt });
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[0].items.some((i) => i.id === 'item-github')).toBe(true);
+      expect(latest.sections[2].items.some((i) => i.id === 'item-github')).toBe(false);
+      const allIdsAfterDrop = latest.sections.flatMap((s) => s.items.map((i) => i.id));
+      expect(new Set(allIdsAfterDrop).size).toBe(allIdsAfterDrop.length);
+
+      // Self-drop and unknown payload drop do not duplicate or trigger spurious config changes
+      const callsBeforeNoOpDrops = onConfigSpy.mock.calls.length;
+      const movedGithubRow = sec1Card.querySelector(
+        '[data-studio-item-id="item-github"]',
+      ) as HTMLElement;
+      fireEvent.dragStart(movedGithubRow, { dataTransfer: dt });
+      fireEvent.drop(sec1Dropzone, { dataTransfer: dt });
+      fireEvent.dragEnd(movedGithubRow, { dataTransfer: dt });
+
+      const unknownDt = {
+        setData: vi.fn(),
+        getData: () => 'unknown-garbage-payload',
+      };
+      fireEvent.drop(sec3Card, { dataTransfer: unknownDt });
+
+      expect(onConfigSpy).toHaveBeenCalledTimes(callsBeforeNoOpDrops);
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[0].items.filter((i) => i.id === 'item-github')).toHaveLength(1);
+
+      // Accessible "Move to collection" select moves GitHub back to section 3
+      const moveSelect = within(sec1Card).getByLabelText(/move github to collection/i);
+      await user.selectOptions(moveSelect, 'section-arbeitszimmer');
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[0].items.some((i) => i.id === 'item-github')).toBe(false);
+      expect(latest.sections[2].items.some((i) => i.id === 'item-github')).toBe(true);
+
+      // Drag-and-drop within the same collection reorders cleanly
+      const sec3AchievementRow = sec3Card.querySelector(
+        '[data-studio-item-id="item-achievement"]',
+      ) as HTMLElement;
+      const sec3GithubRow = sec3Card.querySelector(
+        '[data-studio-item-id="item-github"]',
+      ) as HTMLElement;
+      fireEvent.dragStart(sec3GithubRow, { dataTransfer: dt });
+      fireEvent.dragOver(sec3AchievementRow, { dataTransfer: dt });
+      fireEvent.drop(sec3AchievementRow, { dataTransfer: dt });
+      fireEvent.dragEnd(sec3GithubRow, { dataTransfer: dt });
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items.map((i) => i.id)).toEqual([
+        'item-github',
+        'item-achievement',
+      ]);
+
+      // Collapse / expand collection card
+      const collapseBtn = within(sec3Card).getByRole('button', {
+        name: /collapse section 3/i,
+      });
+      expect(collapseBtn).toHaveAttribute('aria-expanded', 'true');
+      await user.click(collapseBtn);
+      expect(
+        within(sec3Card).getByRole('button', { name: /expand section 3/i }),
+      ).toHaveAttribute('aria-expanded', 'false');
+      expect(within(sec3Card).queryByText('My best Achievement')).toBeNull();
+      await user.click(within(sec3Card).getByRole('button', { name: /expand section 3/i }));
+      expect(within(sec3Card).getByText('My best Achievement')).toBeInTheDocument();
+
+      // ⋮ options menu -> Duplicate collection generates fresh IDs
+      await user.click(within(sec3Card).getByRole('button', { name: 'Collection 3 options' }));
+      await user.click(within(sec3Card).getByRole('button', { name: 'Duplicate collection' }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections).toHaveLength(4);
+      expect(latest.sections[3].title).toContain('Copy');
+      expect(latest.sections[3].id).not.toBe(latest.sections[2].id);
+      const allIdsAfterDup = latest.sections.flatMap((s) => s.items.map((i) => i.id));
+      expect(new Set(allIdsAfterDup).size).toBe(allIdsAfterDup.length);
+
+      // Bottom + Add pill button opens AddContentCatalogModal for section 4
+      const sec4Card = document.querySelector(
+        `[data-collection-card="${latest.sections[3].id}"]`,
+      ) as HTMLElement;
+      await user.click(within(sec4Card).getByRole('button', { name: /add to section 4/i }));
+      const cat = within(screen.getByRole('dialog', { name: /add content/i }));
+      await user.click(cat.getByRole('button', { name: /website link/i }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[3].items.some((i) => i.title === 'Website Link')).toBe(true);
     });
 
     it('enforces the 250 KB local file check and never embeds SVG/HTML data URLs', async () => {

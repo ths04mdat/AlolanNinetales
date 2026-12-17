@@ -4,6 +4,9 @@ export type HeaderStyle = 'classic' | 'hero' | 'banner' | 'cutout' | 'shape';
 /** Preset organic clip shapes available when `headerStyle` is `'shape'`. */
 export type HeaderShape = 'lobe' | 'squircle' | 'arch' | 'flower' | 'hexagon' | 'star';
 
+/** All 4 unlocked collection/section layouts. */
+export type CollectionLayout = 'list' | 'grid' | 'carousel' | 'showcase';
+
 /** All 7 unlocked link/content display modes. */
 export type DisplayMode =
   | 'classic'
@@ -117,6 +120,7 @@ export interface LinkItem {
 export interface Section {
   id: string;
   title: string;
+  layout?: CollectionLayout;
   items: LinkItem[];
 }
 

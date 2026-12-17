@@ -1,12 +1,28 @@
-import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+} from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Download,
   Eye,
   EyeOff,
+  Folder,
+  GripVertical,
   Lock,
+  MoreVertical,
   Plus,
   RotateCcw,
   Trash2,
@@ -15,6 +31,7 @@ import {
 import { validateProfileConfig } from '../../lib/configValidation';
 import { hashStudioPassword } from '../../lib/studioCrypto';
 import type {
+  CollectionLayout,
   FollowerAccount,
   LinkItem,
   ProfileConfig,
@@ -97,12 +114,386 @@ function moveArrayItem<T>(list: readonly T[], fromIdx: number, toIdx: number): T
   return copy;
 }
 
-function cloneLinkItem(source: LinkItem): LinkItem {
+function cloneLinkItem(source: LinkItem, preserveTitle = false): LinkItem {
   const cloned = JSON.parse(JSON.stringify(source)) as LinkItem;
   cloned.id = makeStudioId('item');
-  cloned.title = source.title ? `${source.title} (Copy)` : 'Untitled (Copy)';
+  if (Array.isArray(cloned.mediaItems)) {
+    cloned.mediaItems = cloned.mediaItems.map((media) =>
+      media.id ? { ...media, id: makeStudioId('media') } : media,
+    );
+  }
+  if (!preserveTitle) {
+    cloned.title = source.title ? `${source.title} (Copy)` : 'Untitled (Copy)';
+  }
   return cloned;
 }
+
+function cloneSection(source: Section): Section {
+  return {
+    id: makeStudioId('section'),
+    title: source.title ? `${source.title} (Copy)` : 'Collection (Copy)',
+    ...(source.layout ? { layout: source.layout } : {}),
+    items: source.items.map((item) => cloneLinkItem(item, true)),
+  };
+}
+
+/**
+ * Moves a link item within a collection or across two collections while guaranteeing
+ * unique IDs and ignoring unknown or self-drop no-op targets cleanly.
+ */
+export function moveItemBetweenSections(
+  sections: readonly Section[],
+  itemId: string,
+  fromSectionId: string,
+  targetSectionId: string,
+  targetIndex?: number,
+): Section[] {
+  const sourceSection = sections.find((sec) => sec.id === fromSectionId);
+  const targetSection = sections.find((sec) => sec.id === targetSectionId);
+  if (!sourceSection || !targetSection) return sections as Section[];
+
+  const sourceIdx = sourceSection.items.findIndex((item) => item.id === itemId);
+  if (sourceIdx === -1) return sections as Section[];
+
+  if (fromSectionId === targetSectionId) {
+    if (targetIndex === undefined || targetIndex === sourceIdx) {
+      return sections as Section[];
+    }
+    const clampedTarget = Math.max(0, Math.min(targetIndex, sourceSection.items.length - 1));
+    if (clampedTarget === sourceIdx) {
+      return sections as Section[];
+    }
+    return sections.map((sec) =>
+      sec.id === fromSectionId
+        ? { ...sec, items: moveArrayItem(sec.items, sourceIdx, clampedTarget) }
+        : sec,
+    );
+  }
+
+  const movedItem = sourceSection.items[sourceIdx];
+  return sections.map((sec) => {
+    if (sec.id === fromSectionId) {
+      return { ...sec, items: sec.items.filter((item) => item.id !== itemId) };
+    }
+    if (sec.id === targetSectionId) {
+      const cleaned = sec.items.filter((item) => item.id !== itemId);
+      const insertAt =
+        targetIndex === undefined
+          ? cleaned.length
+          : Math.max(0, Math.min(targetIndex, cleaned.length));
+      const nextItems = [...cleaned];
+      nextItems.splice(insertAt, 0, movedItem);
+      return { ...sec, items: nextItems };
+    }
+    return sec;
+  });
+}
+
+const DRAG_ITEM_MIME = 'application/x-alolan-link-item';
+
+interface DragItemPayload {
+  itemId: string;
+  fromSectionId: string;
+}
+
+const COLLECTION_LAYOUT_OPTIONS: readonly {
+  id: CollectionLayout;
+  label: string;
+}[] = [
+  { id: 'list', label: 'List' },
+  { id: 'grid', label: 'Grid' },
+  { id: 'carousel', label: 'Carousel' },
+  { id: 'showcase', label: 'Showcase' },
+];
+
+const CollectionLayoutMiniIcon = memo(function CollectionLayoutMiniIcon({
+  layout,
+  active,
+}: {
+  layout: CollectionLayout;
+  active: boolean;
+}) {
+  const accentColor = active ? '#5B7E96' : 'rgba(33, 27, 20, 0.45)';
+  const softColor = active ? '#D6EEFC' : 'rgba(246, 229, 175, 0.85)';
+
+  return (
+    <svg
+      viewBox="0 0 40 28"
+      aria-hidden="true"
+      className="w-11 h-8 rounded-lg border border-[rgba(216,198,152,0.7)] bg-gradient-to-b from-[#FFF8E0] to-[#F6FAFD]"
+    >
+      {layout === 'list' && (
+        <>
+          <path d="M6 5h28a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4Zm0 14h20a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4Z" fill={accentColor} />
+          <path d="M6 12h28a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4Z" fill={softColor} />
+        </>
+      )}
+      {layout === 'grid' && (
+        <>
+          <path d="M6 4h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm17 11h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H23a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z" fill={softColor} />
+          <path d="M23 4h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H23a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM6 15h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z" fill={accentColor} />
+        </>
+      )}
+      {layout === 'carousel' && (
+        <>
+          <path d="M6 4h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm31 0h3v20h-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill={softColor} />
+          <path d="M22 4h9a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill={accentColor} />
+        </>
+      )}
+      {layout === 'showcase' && (
+        <>
+          <path d="M6 4h28a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill={accentColor} />
+          <path d="M6 17h11a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Zm17 0h11a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H23a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z" fill={softColor} />
+        </>
+      )}
+    </svg>
+  );
+});
+
+const CollectionLayoutPicker = memo(function CollectionLayoutPicker({
+  sectionIndex,
+  currentLayout,
+  onSelectLayout,
+}: {
+  sectionIndex: number;
+  currentLayout: CollectionLayout;
+  onSelectLayout: (sectionIndex: number, layout: CollectionLayout) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={`Collection ${sectionIndex + 1} layout`}
+      className="grid grid-cols-4 gap-2"
+    >
+      {COLLECTION_LAYOUT_OPTIONS.map((opt) => {
+        const active = currentLayout === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            aria-label={`Collection layout: ${opt.label}`}
+            aria-pressed={active}
+            onClick={() => onSelectLayout(sectionIndex, opt.id)}
+            className={`rounded-2xl py-2 px-1.5 flex flex-col items-center justify-center gap-1 border transition-all cursor-pointer ${
+              active
+                ? 'border-[#5B7E96] bg-[#FFF8E0] ring-2 ring-[#D6EEFC] shadow-xs'
+                : 'border-[rgba(216,198,152,0.8)] bg-white/85 hover:bg-[#FFF8E0]/55'
+            }`}
+          >
+            <CollectionLayoutMiniIcon layout={opt.id} active={active} />
+            <span className="text-[11px] font-semibold text-[var(--ink-primary)]">
+              {opt.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+});
+
+interface CollectionSelectOption {
+  id: string;
+  label: string;
+}
+
+const StudioCollectionItemRow = memo(function StudioCollectionItemRow({
+  item,
+  sectionId,
+  itemIndex,
+  sectionIndex,
+  totalItemsInSection,
+  collectionOptions,
+  isExpanded,
+  isDragging,
+  isDropTarget,
+  onDragStartItem,
+  onDragEndItem,
+  onDragOverItem,
+  onDropOnItem,
+  onMoveToCollection,
+  onToggleVisibility,
+  onMoveItem,
+  onDuplicateItem,
+  onDeleteItem,
+  onToggleExpand,
+  onUpdateItem,
+  onToast,
+}: {
+  item: LinkItem;
+  sectionId: string;
+  itemIndex: number;
+  sectionIndex: number;
+  totalItemsInSection: number;
+  collectionOptions: readonly CollectionSelectOption[];
+  isExpanded: boolean;
+  isDragging: boolean;
+  isDropTarget: boolean;
+  onDragStartItem: (event: DragEvent<HTMLDivElement>, itemId: string, fromSectionId: string) => void;
+  onDragEndItem: () => void;
+  onDragOverItem: (event: DragEvent<HTMLDivElement>, sectionId: string, itemKey: string) => void;
+  onDropOnItem: (event: DragEvent<HTMLDivElement>, sectionId: string, itemIndex: number) => void;
+  onMoveToCollection: (itemId: string, fromSectionId: string, targetSectionId: string) => void;
+  onToggleVisibility: (sectionIndex: number, itemIndex: number, nextEnabled: boolean) => void;
+  onMoveItem: (sectionIndex: number, fromIndex: number, toIndex: number) => void;
+  onDuplicateItem: (sectionIndex: number, itemIndex: number, item: LinkItem) => void;
+  onDeleteItem: (sectionIndex: number, itemIndex: number, itemId: string) => void;
+  onToggleExpand: (itemId: string) => void;
+  onUpdateItem: (sectionIndex: number, itemIndex: number, updated: LinkItem) => void;
+  onToast: (msg: string) => void;
+}) {
+  const label = item.title.trim() || `item ${itemIndex + 1}`;
+  const isVisible = item.enabled !== false;
+  const itemKey = `${sectionId}:${item.id}`;
+
+  return (
+    <div
+      data-studio-item-id={item.id}
+      draggable={!isExpanded}
+      onDragStart={(event) => {
+        if (!isExpanded) {
+          onDragStartItem(event, item.id, sectionId);
+        }
+      }}
+      onDragEnd={onDragEndItem}
+      onDragOver={(event) => onDragOverItem(event, sectionId, itemKey)}
+      onDrop={(event) => onDropOnItem(event, sectionId, itemIndex)}
+      className={`rounded-2xl border p-3 transition-colors ${
+        isDropTarget
+          ? 'border-[#5B7E96] bg-[#FFF8E0] ring-2 ring-[#D6EEFC]'
+          : isVisible
+            ? 'border-[rgba(216,198,152,0.85)] bg-white/90'
+            : 'border-dashed border-[rgba(216,198,152,0.75)] bg-[#FFF8E0]/45 opacity-80'
+      } ${isDragging ? 'opacity-55' : ''}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="text-[var(--ink-secondary)]/70 shrink-0 cursor-grab"
+            title="Drag to reorder or move between collections"
+          >
+            <GripVertical className="w-4 h-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
+              {label}
+            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--ink-secondary)]">
+              <span className="px-2 py-0.5 rounded-full bg-[#FFF8E0] border border-[rgba(216,198,152,0.75)]">
+                {item.contentType}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[rgba(214,238,252,0.55)] border border-[rgba(182,214,232,0.75)]">
+                {item.displayMode}
+              </span>
+              {!isVisible && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                  Hidden
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1">
+          {collectionOptions.length > 1 && (
+            <select
+              aria-label={`Move ${label} to collection`}
+              value={sectionId}
+              onChange={(e) => {
+                const targetId = e.target.value;
+                if (targetId && targetId !== sectionId) {
+                  onMoveToCollection(item.id, sectionId, targetId);
+                }
+              }}
+              className="max-w-[136px] rounded-full border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-primary)] focus:outline-none focus:border-[#5B7E96] cursor-pointer"
+            >
+              {collectionOptions.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <button
+            type="button"
+            aria-label={`Toggle visibility for ${label}`}
+            aria-pressed={isVisible}
+            onClick={() => onToggleVisibility(sectionIndex, itemIndex, !isVisible)}
+            className="w-7 h-7 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.8)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+            title={isVisible ? 'Hide item' : 'Show item'}
+          >
+            {isVisible ? (
+              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-label={`Move ${label} up`}
+            disabled={itemIndex === 0}
+            onClick={() => onMoveItem(sectionIndex, itemIndex, itemIndex - 1)}
+            className="w-7 h-7 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.8)] text-[var(--ink-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            aria-label={`Move ${label} down`}
+            disabled={itemIndex === totalItemsInSection - 1}
+            onClick={() => onMoveItem(sectionIndex, itemIndex, itemIndex + 1)}
+            className="w-7 h-7 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.8)] text-[var(--ink-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            aria-label={`Duplicate ${label}`}
+            onClick={() => onDuplicateItem(sectionIndex, itemIndex, item)}
+            className="w-7 h-7 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.8)] text-[var(--ink-primary)] hover:bg-[#FFF8E0] cursor-pointer"
+          >
+            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            aria-label={`Delete ${label}`}
+            onClick={() => onDeleteItem(sectionIndex, itemIndex, item.id)}
+            className="w-7 h-7 rounded-full flex items-center justify-center border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            aria-label={`Edit ${label}`}
+            aria-expanded={isExpanded}
+            onClick={() => onToggleExpand(item.id)}
+            className={`px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
+              isExpanded
+                ? 'bg-[#211B14] border-[#211B14] text-[#FFFDF4]'
+                : 'bg-[#FFF8E0] border-[rgba(216,198,152,0.9)] text-[var(--ink-primary)] hover:bg-[#F6E5AF]'
+            }`}
+          >
+            {isExpanded ? 'Done' : 'Edit'}
+          </button>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <StudioItemEditor
+          item={item}
+          onToast={onToast}
+          onChange={(updatedItem) => onUpdateItem(sectionIndex, itemIndex, updatedItem)}
+        />
+      )}
+    </div>
+  );
+});
 
 function LinksContentTab({
   config,
@@ -118,10 +509,255 @@ function LinksContentTab({
   const newSectionInputId = useId();
   const [newSectionTitle, setNewSectionTitle] = useState('');
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
+  const [openMenuSectionId, setOpenMenuSectionId] = useState<string | null>(null);
+  const [draggingItemId, setDraggingItemId] = useState<string | null>(null);
+  const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
+  const [dragOverItemKey, setDragOverItemKey] = useState<string | null>(null);
+  const activeDragRef = useRef<DragItemPayload | null>(null);
+  const latestConfigRef = useRef(config);
+  latestConfigRef.current = config;
 
-  const updateSections = (nextSections: Section[]) => {
-    onChangeConfig({ ...config, sections: nextSections });
-  };
+  useEffect(() => {
+    if (!openMenuSectionId || typeof document === 'undefined') return;
+    const handleOutsideMouseDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest(`[data-collection-menu-container="${openMenuSectionId}"]`)) {
+        setOpenMenuSectionId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideMouseDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideMouseDown);
+    };
+  }, [openMenuSectionId]);
+
+  const updateSections = useCallback(
+    (nextSections: Section[]) => {
+      onChangeConfig({ ...latestConfigRef.current, sections: nextSections });
+    },
+    [onChangeConfig],
+  );
+
+  const resetDragState = useCallback(() => {
+    activeDragRef.current = null;
+    setDraggingItemId(null);
+    setDragOverSectionId(null);
+    setDragOverItemKey(null);
+  }, []);
+
+  const isKnownDragPayload = useCallback((candidate: unknown): candidate is DragItemPayload => {
+    if (!candidate || typeof candidate !== 'object') return false;
+    const record = candidate as Record<string, unknown>;
+    if (typeof record.itemId !== 'string' || typeof record.fromSectionId !== 'string') {
+      return false;
+    }
+    const sourceSec = latestConfigRef.current.sections.find(
+      (sec) => sec.id === record.fromSectionId,
+    );
+    return Boolean(sourceSec?.items.some((item) => item.id === record.itemId));
+  }, []);
+
+  const resolveDragPayload = useCallback(
+    (dataTransfer: DataTransfer | null | undefined): DragItemPayload | null => {
+      if (dataTransfer && typeof dataTransfer.getData === 'function') {
+        const rawCustom = dataTransfer.getData(DRAG_ITEM_MIME);
+        const rawJson = dataTransfer.getData('application/json');
+        const rawText = dataTransfer.getData('text/plain');
+        const raw = rawCustom || rawJson || rawText;
+
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw) as unknown;
+            return isKnownDragPayload(parsed) ? parsed : null;
+          } catch {
+            return null;
+          }
+        }
+      }
+
+      return isKnownDragPayload(activeDragRef.current) ? activeDragRef.current : null;
+    },
+    [isKnownDragPayload],
+  );
+
+  const handleDragStartItem = useCallback(
+    (event: DragEvent<HTMLDivElement>, itemId: string, fromSectionId: string) => {
+      const payload: DragItemPayload = { itemId, fromSectionId };
+      activeDragRef.current = payload;
+      setDraggingItemId(itemId);
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        const serialized = JSON.stringify(payload);
+        try {
+          event.dataTransfer.setData(DRAG_ITEM_MIME, serialized);
+        } catch {
+          /* ignore */
+        }
+        try {
+          event.dataTransfer.setData('application/json', serialized);
+        } catch {
+          /* ignore */
+        }
+        try {
+          event.dataTransfer.setData('text/plain', serialized);
+        } catch {
+          /* ignore */
+        }
+      }
+    },
+    [],
+  );
+
+  const handleDragOverItem = useCallback(
+    (event: DragEvent<HTMLDivElement>, sectionId: string, itemKey: string) => {
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+      }
+      setDragOverSectionId((prev) => (prev === sectionId ? prev : sectionId));
+      setDragOverItemKey((prev) => (prev === itemKey ? prev : itemKey));
+    },
+    [],
+  );
+
+  const handleDropOnItem = useCallback(
+    (event: DragEvent<HTMLDivElement>, targetSectionId: string, targetIndex: number) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const payload = resolveDragPayload(event.dataTransfer);
+      resetDragState();
+      if (!payload) return;
+
+      const currentSections = latestConfigRef.current.sections;
+      const nextSections = moveItemBetweenSections(
+        currentSections,
+        payload.itemId,
+        payload.fromSectionId,
+        targetSectionId,
+        targetIndex,
+      );
+      if (nextSections !== currentSections) {
+        updateSections(nextSections);
+      }
+    },
+    [resetDragState, resolveDragPayload, updateSections],
+  );
+
+  const handleMoveToCollection = useCallback(
+    (itemId: string, fromSectionId: string, targetSectionId: string) => {
+      const currentSections = latestConfigRef.current.sections;
+      const nextSections = moveItemBetweenSections(
+        currentSections,
+        itemId,
+        fromSectionId,
+        targetSectionId,
+      );
+      if (nextSections !== currentSections) {
+        updateSections(nextSections);
+      }
+    },
+    [updateSections],
+  );
+
+  const handleToggleVisibility = useCallback(
+    (secIdx: number, itemIdx: number, nextEnabled: boolean) => {
+      const nextSections = latestConfigRef.current.sections.map((sec, sIdx) => {
+        if (sIdx !== secIdx) return sec;
+        return {
+          ...sec,
+          items: sec.items.map((entry, idx) =>
+            idx === itemIdx ? { ...entry, enabled: nextEnabled } : entry,
+          ),
+        };
+      });
+      updateSections(nextSections);
+    },
+    [updateSections],
+  );
+
+  const handleMoveItem = useCallback(
+    (secIdx: number, fromIndex: number, toIndex: number) => {
+      const nextSections = latestConfigRef.current.sections.map((sec, sIdx) =>
+        sIdx === secIdx ? { ...sec, items: moveArrayItem(sec.items, fromIndex, toIndex) } : sec,
+      );
+      updateSections(nextSections);
+    },
+    [updateSections],
+  );
+
+  const handleDuplicateItem = useCallback(
+    (secIdx: number, itemIdx: number, item: LinkItem) => {
+      const copy = cloneLinkItem(item);
+      const nextSections = latestConfigRef.current.sections.map((sec, sIdx) => {
+        if (sIdx !== secIdx) return sec;
+        const nextItems = [...sec.items];
+        nextItems.splice(itemIdx + 1, 0, copy);
+        return { ...sec, items: nextItems };
+      });
+      updateSections(nextSections);
+    },
+    [updateSections],
+  );
+
+  const handleDeleteItem = useCallback(
+    (secIdx: number, itemIdx: number, itemId: string) => {
+      const nextSections = latestConfigRef.current.sections.map((sec, sIdx) =>
+        sIdx === secIdx
+          ? { ...sec, items: sec.items.filter((_, idx) => idx !== itemIdx) }
+          : sec,
+      );
+      setExpandedItemId((prev) => (prev === itemId ? null : prev));
+      updateSections(nextSections);
+    },
+    [updateSections],
+  );
+
+  const handleToggleExpand = useCallback((itemId: string) => {
+    setExpandedItemId((prev) => (prev === itemId ? null : itemId));
+  }, []);
+
+  const handleUpdateItem = useCallback(
+    (secIdx: number, itemIdx: number, updatedItem: LinkItem) => {
+      const nextSections = latestConfigRef.current.sections.map((sec, sIdx) => {
+        if (sIdx !== secIdx) return sec;
+        return {
+          ...sec,
+          items: sec.items.map((entry, idx) => (idx === itemIdx ? updatedItem : entry)),
+        };
+      });
+      updateSections(nextSections);
+    },
+    [updateSections],
+  );
+
+  const collectionOptionsCacheRef = useRef<{
+    key: string;
+    options: CollectionSelectOption[];
+  }>({ key: '', options: [] });
+  const collectionOptionsKey = config.sections
+    .map((sec, idx) => `${sec.id}:${sec.title.trim() || `Collection ${idx + 1}`}`)
+    .join('|');
+  if (collectionOptionsCacheRef.current.key !== collectionOptionsKey) {
+    collectionOptionsCacheRef.current = {
+      key: collectionOptionsKey,
+      options: config.sections.map((sec, idx) => ({
+        id: sec.id,
+        label: sec.title.trim() || `Collection ${idx + 1}`,
+      })),
+    };
+  }
+  const collectionOptions = collectionOptionsCacheRef.current.options;
+
+  const handleSelectSectionLayout = useCallback(
+    (sectionIndex: number, nextLayout: CollectionLayout) => {
+      const next = latestConfigRef.current.sections.map((sec, idx) =>
+        idx === sectionIndex ? { ...sec, layout: nextLayout } : sec,
+      );
+      updateSections(next);
+    },
+    [updateSections],
+  );
 
   const handleAddSection = (event: FormEvent) => {
     event.preventDefault();
@@ -129,6 +765,7 @@ function LinksContentTab({
     const newSec: Section = {
       id: makeStudioId('section'),
       title,
+      layout: 'list',
       items: [],
     };
     updateSections([...config.sections, newSec]);
@@ -163,245 +800,287 @@ function LinksContentTab({
         </button>
       </form>
 
-      {config.sections.map((section, sIdx) => (
-        <section
-          key={section.id}
-          className="rounded-[24px] border border-[rgba(216,198,152,0.9)] bg-[#FFFDF7]/95 p-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              aria-label={`Section ${sIdx + 1} title`}
-              value={section.title}
-              onChange={(e) => {
-                const next = config.sections.map((sec, idx) =>
-                  idx === sIdx ? { ...sec, title: e.target.value } : sec,
-                );
-                updateSections(next);
-              }}
-              className={`${INPUT_CLASS} flex-1 min-w-[180px] font-semibold`}
-            />
+      {config.sections.map((section, sIdx) => {
+        const currentLayout: CollectionLayout = section.layout ?? 'list';
+        const isCollapsed = Boolean(collapsedSections[section.id]);
+        const isMenuOpen = openMenuSectionId === section.id;
+        const isDragTarget = dragOverSectionId === section.id;
 
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-label={`Move section ${sIdx + 1} up`}
-                disabled={sIdx === 0}
-                onClick={() => updateSections(moveArrayItem(config.sections, sIdx, sIdx - 1))}
-                className="w-8 h-8 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.85)] bg-white text-[var(--ink-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label={`Move section ${sIdx + 1} down`}
-                disabled={sIdx === config.sections.length - 1}
-                onClick={() => updateSections(moveArrayItem(config.sections, sIdx, sIdx + 1))}
-                className="w-8 h-8 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.85)] bg-white text-[var(--ink-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label={`Delete section ${sIdx + 1}`}
-                onClick={() =>
-                  updateSections(config.sections.filter((_, idx) => idx !== sIdx))
-                }
-                className="w-8 h-8 rounded-full flex items-center justify-center border border-red-200 bg-white text-red-700 hover:bg-red-50 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label={`Add content to section ${sIdx + 1}`}
-                onClick={() => onOpenCatalogForSection(section.id)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-[#211B14] text-[#FFFDF4] hover:bg-[#3A3025] transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Add content</span>
-              </button>
-            </div>
-          </div>
+        const handleSectionDragOver = (event: DragEvent<HTMLElement>) => {
+          event.preventDefault();
+          if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'move';
+          }
+          if (dragOverSectionId !== section.id) {
+            setDragOverSectionId(section.id);
+          }
+        };
 
-          {section.items.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-[rgba(216,198,152,0.8)] py-4 px-3 text-center text-[12px] text-[var(--ink-secondary)]">
-              No items in this section yet. Click "Add content" to pick from all templates.
-            </p>
-          ) : (
-            <div className="space-y-2.5">
-              {section.items.map((item, iIdx) => {
-                const label = item.title.trim() || `item ${iIdx + 1}`;
-                const isExpanded = expandedItemId === item.id;
-                const isVisible = item.enabled !== false;
+        const handleSectionDragLeave = (event: DragEvent<HTMLElement>) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setDragOverSectionId((prev) => (prev === section.id ? null : prev));
+            setDragOverItemKey(null);
+          }
+        };
 
-                return (
-                  <div
-                    key={item.id}
-                    className={`rounded-2xl border p-3 transition-colors ${
-                      isVisible
-                        ? 'border-[rgba(216,198,152,0.85)] bg-white/90'
-                        : 'border-dashed border-[rgba(216,198,152,0.75)] bg-[#FFF8E0]/45 opacity-80'
-                    }`}
+        const handleSectionDrop = (event: DragEvent<HTMLElement>) => {
+          event.preventDefault();
+          const payload = resolveDragPayload(event.dataTransfer);
+          resetDragState();
+          if (!payload) return;
+
+          const nextSections = moveItemBetweenSections(
+            config.sections,
+            payload.itemId,
+            payload.fromSectionId,
+            section.id,
+          );
+          if (nextSections !== config.sections) {
+            updateSections(nextSections);
+          }
+        };
+
+        return (
+          <section
+            key={section.id}
+            data-collection-card={section.id}
+            onDragOver={handleSectionDragOver}
+            onDragLeave={handleSectionDragLeave}
+            onDrop={handleSectionDrop}
+            className={`rounded-[24px] border p-4 space-y-3 transition-colors ${
+              isDragTarget
+                ? 'border-[#5B7E96] bg-[#FFF8E0]/85 ring-2 ring-[#D6EEFC]'
+                : 'border-[rgba(216,198,152,0.9)] bg-[#FFFDF7]/95'
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                data-collection-folder="true"
+                aria-hidden="true"
+                className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#F6E5AF]/55 border border-[rgba(216,198,152,0.85)] text-[#5B7E96] shrink-0"
+              >
+                <Folder className="w-4 h-4" />
+              </span>
+
+              <input
+                type="text"
+                aria-label={`Section ${sIdx + 1} title`}
+                placeholder="Add collection title"
+                value={section.title}
+                onChange={(e) => {
+                  const next = config.sections.map((sec, idx) =>
+                    idx === sIdx ? { ...sec, title: e.target.value } : sec,
+                  );
+                  updateSections(next);
+                }}
+                className={`${INPUT_CLASS} flex-1 min-w-[160px] font-semibold`}
+              />
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  aria-label={`Add content to section ${sIdx + 1}`}
+                  title="Add content to collection"
+                  onClick={() => onOpenCatalogForSection(section.id)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center bg-[#211B14] text-[#FFFDF4] hover:bg-[#3A3025] transition-colors cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label={`Move section ${sIdx + 1} up`}
+                  disabled={sIdx === 0}
+                  onClick={() => updateSections(moveArrayItem(config.sections, sIdx, sIdx - 1))}
+                  className="w-8 h-8 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.85)] bg-white text-[var(--ink-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label={`Move section ${sIdx + 1} down`}
+                  disabled={sIdx === config.sections.length - 1}
+                  onClick={() => updateSections(moveArrayItem(config.sections, sIdx, sIdx + 1))}
+                  className="w-8 h-8 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.85)] bg-white text-[var(--ink-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label={`Delete section ${sIdx + 1}`}
+                  onClick={() =>
+                    updateSections(config.sections.filter((_, idx) => idx !== sIdx))
+                  }
+                  className="w-8 h-8 rounded-full flex items-center justify-center border border-red-200 bg-white text-red-700 hover:bg-red-50 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} section ${sIdx + 1}`}
+                  aria-expanded={!isCollapsed}
+                  onClick={() =>
+                    setCollapsedSections((prev) => ({
+                      ...prev,
+                      [section.id]: !isCollapsed,
+                    }))
+                  }
+                  className="w-8 h-8 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.85)] bg-white text-[var(--ink-primary)] hover:bg-[#FFF8E0] transition-colors cursor-pointer"
+                >
+                  {isCollapsed ? (
+                    <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+
+                <div className="relative" data-collection-menu-container={section.id}>
+                  <button
+                    type="button"
+                    aria-label={`Collection ${sIdx + 1} options`}
+                    aria-expanded={isMenuOpen}
+                    aria-haspopup="menu"
+                    onClick={() =>
+                      setOpenMenuSectionId((prev) => (prev === section.id ? null : section.id))
+                    }
+                    className="w-8 h-8 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.85)] bg-white text-[var(--ink-primary)] hover:bg-[#FFF8E0] transition-colors cursor-pointer"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
-                          {label}
-                        </p>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--ink-secondary)]">
-                          <span className="px-2 py-0.5 rounded-full bg-[#FFF8E0] border border-[rgba(216,198,152,0.75)]">
-                            {item.contentType}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full bg-[rgba(214,238,252,0.55)] border border-[rgba(182,214,232,0.75)]">
-                            {item.displayMode}
-                          </span>
-                          {!isVisible && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                              Hidden
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                    <MoreVertical className="w-4 h-4" aria-hidden="true" />
+                  </button>
 
-                      <div className="flex flex-wrap items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={`Toggle visibility for ${label}`}
-                          aria-pressed={isVisible}
-                          onClick={() => {
-                            const nextSections = config.sections.map((sec, secIdx) => {
-                              if (secIdx !== sIdx) return sec;
-                              return {
-                                ...sec,
-                                items: sec.items.map((entry, itemIdx) =>
-                                  itemIdx === iIdx ? { ...entry, enabled: !isVisible } : entry,
-                                ),
-                              };
-                            });
-                            updateSections(nextSections);
-                          }}
-                          className="w-7 h-7 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.8)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
-                          title={isVisible ? 'Hide item' : 'Show item'}
-                        >
-                          {isVisible ? (
-                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                          ) : (
-                            <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label={`Move ${label} up`}
-                          disabled={iIdx === 0}
-                          onClick={() => {
-                            const nextSections = config.sections.map((sec, secIdx) =>
-                              secIdx === sIdx
-                                ? { ...sec, items: moveArrayItem(sec.items, iIdx, iIdx - 1) }
-                                : sec,
-                            );
-                            updateSections(nextSections);
-                          }}
-                          className="w-7 h-7 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.8)] text-[var(--ink-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label={`Move ${label} down`}
-                          disabled={iIdx === section.items.length - 1}
-                          onClick={() => {
-                            const nextSections = config.sections.map((sec, secIdx) =>
-                              secIdx === sIdx
-                                ? { ...sec, items: moveArrayItem(sec.items, iIdx, iIdx + 1) }
-                                : sec,
-                            );
-                            updateSections(nextSections);
-                          }}
-                          className="w-7 h-7 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.8)] text-[var(--ink-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label={`Duplicate ${label}`}
-                          onClick={() => {
-                            const copy = cloneLinkItem(item);
-                            const nextSections = config.sections.map((sec, secIdx) => {
-                              if (secIdx !== sIdx) return sec;
-                              const nextItems = [...sec.items];
-                              nextItems.splice(iIdx + 1, 0, copy);
-                              return { ...sec, items: nextItems };
-                            });
-                            updateSections(nextSections);
-                          }}
-                          className="w-7 h-7 rounded-full flex items-center justify-center border border-[rgba(216,198,152,0.8)] text-[var(--ink-primary)] hover:bg-[#FFF8E0] cursor-pointer"
-                        >
-                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label={`Delete ${label}`}
-                          onClick={() => {
-                            const nextSections = config.sections.map((sec, secIdx) =>
-                              secIdx === sIdx
-                                ? { ...sec, items: sec.items.filter((_, idx) => idx !== iIdx) }
-                                : sec,
-                            );
-                            if (expandedItemId === item.id) {
-                              setExpandedItemId(null);
-                            }
-                            updateSections(nextSections);
-                          }}
-                          className="w-7 h-7 rounded-full flex items-center justify-center border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label={`Edit ${label}`}
-                          aria-expanded={isExpanded}
-                          onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
-                          className={`px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                            isExpanded
-                              ? 'bg-[#211B14] border-[#211B14] text-[#FFFDF4]'
-                              : 'bg-[#FFF8E0] border-[rgba(216,198,152,0.9)] text-[var(--ink-primary)] hover:bg-[#F6E5AF]'
-                          }`}
-                        >
-                          {isExpanded ? 'Done' : 'Edit'}
-                        </button>
-                      </div>
-                    </div>
-
-                    {isExpanded && (
-                      <StudioItemEditor
-                        item={item}
-                        onToast={onToast}
-                        onChange={(updatedItem) => {
-                          const nextSections = config.sections.map((sec, secIdx) => {
-                            if (secIdx !== sIdx) return sec;
-                            return {
-                              ...sec,
-                              items: sec.items.map((entry, idx) =>
-                                idx === iIdx ? updatedItem : entry,
-                              ),
-                            };
-                          });
-                          updateSections(nextSections);
+                  {isMenuOpen && (
+                    <div className="absolute right-0 mt-1.5 w-48 rounded-2xl border border-[rgba(216,198,152,0.95)] bg-[#FFFDF7] shadow-[0_12px_32px_rgba(64,52,32,0.16)] p-1.5 z-20 space-y-0.5">
+                      <button
+                        type="button"
+                        disabled={sIdx === 0}
+                        onClick={() => {
+                          updateSections(moveArrayItem(config.sections, sIdx, sIdx - 1));
+                          setOpenMenuSectionId(null);
                         }}
-                      />
-                    )}
-                  </div>
-                );
-              })}
+                        className="w-full px-3 py-1.5 rounded-xl text-left text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[#FFF8E0] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed flex items-center gap-2"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Move up</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sIdx === config.sections.length - 1}
+                        onClick={() => {
+                          updateSections(moveArrayItem(config.sections, sIdx, sIdx + 1));
+                          setOpenMenuSectionId(null);
+                        }}
+                        className="w-full px-3 py-1.5 rounded-xl text-left text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[#FFF8E0] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed flex items-center gap-2"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Move down</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const duplicated = cloneSection(section);
+                          const nextSections = [...config.sections];
+                          nextSections.splice(sIdx + 1, 0, duplicated);
+                          updateSections(nextSections);
+                          setOpenMenuSectionId(null);
+                        }}
+                        className="w-full px-3 py-1.5 rounded-xl text-left text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[#FFF8E0] cursor-pointer flex items-center gap-2"
+                      >
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Duplicate collection</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateSections(config.sections.filter((_, idx) => idx !== sIdx));
+                          setOpenMenuSectionId(null);
+                        }}
+                        className="w-full px-3 py-1.5 rounded-xl text-left text-[12px] font-medium text-red-700 hover:bg-red-50 cursor-pointer flex items-center gap-2"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Delete collection</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          )}
-        </section>
-      ))}
+
+            {isCollapsed ? (
+              <p className="text-[11px] font-medium text-[var(--ink-secondary)] px-1">
+                {section.items.length} {section.items.length === 1 ? 'link' : 'links'} ·{' '}
+                {COLLECTION_LAYOUT_OPTIONS.find((opt) => opt.id === currentLayout)?.label ?? 'List'}{' '}
+                layout
+              </p>
+            ) : (
+              <>
+                <CollectionLayoutPicker
+                  sectionIndex={sIdx}
+                  currentLayout={currentLayout}
+                  onSelectLayout={handleSelectSectionLayout}
+                />
+
+                {section.items.length > 0 && (
+                  <div className="space-y-2.5">
+                    {section.items.map((item, iIdx) => {
+                      const itemKey = `${section.id}:${item.id}`;
+                      return (
+                        <StudioCollectionItemRow
+                          key={item.id}
+                          item={item}
+                          sectionId={section.id}
+                          itemIndex={iIdx}
+                          sectionIndex={sIdx}
+                          totalItemsInSection={section.items.length}
+                          collectionOptions={collectionOptions}
+                          isExpanded={expandedItemId === item.id}
+                          isDragging={draggingItemId === item.id}
+                          isDropTarget={dragOverItemKey === itemKey && draggingItemId !== item.id}
+                          onDragStartItem={handleDragStartItem}
+                          onDragEndItem={resetDragState}
+                          onDragOverItem={handleDragOverItem}
+                          onDropOnItem={handleDropOnItem}
+                          onMoveToCollection={handleMoveToCollection}
+                          onToggleVisibility={handleToggleVisibility}
+                          onMoveItem={handleMoveItem}
+                          onDuplicateItem={handleDuplicateItem}
+                          onDeleteItem={handleDeleteItem}
+                          onToggleExpand={handleToggleExpand}
+                          onUpdateItem={handleUpdateItem}
+                          onToast={onToast}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div
+                  data-collection-dropzone={section.id}
+                  className={`rounded-2xl border border-dashed py-3 px-3 text-center text-[12px] transition-colors ${
+                    isDragTarget
+                      ? 'border-[#5B7E96] bg-[rgba(214,238,252,0.55)] text-[#244256] font-medium'
+                      : 'border-[rgba(216,198,152,0.85)] bg-[#FFF8E0]/35 text-[var(--ink-secondary)]'
+                  }`}
+                >
+                  Add or drag links into this collection
+                </div>
+
+                <button
+                  type="button"
+                  aria-label={`Add to section ${sIdx + 1}`}
+                  onClick={() => onOpenCatalogForSection(section.id)}
+                  className="w-full py-2.5 px-4 rounded-full border border-[rgba(216,198,152,0.85)] bg-[#F6E5AF]/55 hover:bg-[#F6E5AF]/90 text-[13px] font-semibold text-[var(--ink-primary)] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Add</span>
+                </button>
+              </>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

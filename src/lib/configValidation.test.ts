@@ -142,6 +142,25 @@ describe('seed profile.config.json and validateProfileConfig', () => {
       expect(secRes.errors.some((e) => e.includes('sections'))).toBe(true);
     }
   });
+
+  it('accepts valid section.layout values (list, grid, carousel, showcase) and rejects invalid layout values', () => {
+    for (const layout of ['list', 'grid', 'carousel', 'showcase'] as const) {
+      const validCfg = structuredClone(seedConfig) as unknown as Record<string, unknown>;
+      const sections = validCfg.sections as Array<Record<string, unknown>>;
+      sections[0].layout = layout;
+      const res = validateProfileConfig(validCfg);
+      expect(res.ok, `Expected layout "${layout}" to be valid`).toBe(true);
+    }
+
+    const badLayoutCfg = structuredClone(seedConfig) as unknown as Record<string, unknown>;
+    const badSections = badLayoutCfg.sections as Array<Record<string, unknown>>;
+    badSections[0].layout = 'masonry';
+    const badRes = validateProfileConfig(badLayoutCfg);
+    expect(badRes.ok).toBe(false);
+    if (!badRes.ok) {
+      expect(badRes.errors.some((e) => e.includes('sections[0].layout'))).toBe(true);
+    }
+  });
 });
 
 describe('sanitizeExternalUrl', () => {

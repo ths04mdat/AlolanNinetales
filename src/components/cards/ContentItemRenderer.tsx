@@ -111,22 +111,30 @@ function inferActionType(item: LinkItem): LinkActionType {
   return 'link';
 }
 
+export interface ContentItemActionCallbacks {
+  fallbackOwnerName?: string;
+  onOpenEmbed: (item: LinkItem) => void;
+  onOpenFilePreview: (item: LinkItem) => void;
+  onCopyToast: (message: string) => void;
+}
+
+export interface ContentItemHandlers {
+  handleActivate: (activatedItem: LinkItem, subUrl?: string) => void;
+  handleCopy: (targetItem: LinkItem, value: string, label?: string) => Promise<void>;
+  handleDownloadVCard: (targetItem: LinkItem) => void;
+  handleDownloadIcs: (targetItem: LinkItem) => void;
+}
+
 /**
- * Unified feed item renderer supporting all 7 unlocked display modes and all unrestricted
- * content block types (`social`, `link`, `media`, `file`, `commerce`, `contact`, `event`, `text`, `divider`).
+ * Builds shared click, copy, embed, file-preview, vCard, and `.ics` handlers
+ * used across both `ContentItemRenderer` and `CollectionSection` layouts.
  */
-export function ContentItemRenderer({
-  item,
+export function createContentItemHandlers({
   fallbackOwnerName = '',
   onOpenEmbed,
   onOpenFilePreview,
-  onShare,
   onCopyToast,
-}: ContentItemRendererProps) {
-  if (item.enabled === false) {
-    return null;
-  }
-
+}: ContentItemActionCallbacks): ContentItemHandlers {
   const handleCopy = async (_targetItem: LinkItem, value: string, label?: string) => {
     const cleanValue = value.trim();
     if (!cleanValue) return;
@@ -238,6 +246,38 @@ export function ContentItemRenderer({
         return;
     }
   };
+
+  return {
+    handleActivate,
+    handleCopy,
+    handleDownloadVCard,
+    handleDownloadIcs,
+  };
+}
+
+/**
+ * Unified feed item renderer supporting all 7 unlocked display modes and all unrestricted
+ * content block types (`social`, `link`, `media`, `file`, `commerce`, `contact`, `event`, `text`, `divider`).
+ */
+export function ContentItemRenderer({
+  item,
+  fallbackOwnerName = '',
+  onOpenEmbed,
+  onOpenFilePreview,
+  onShare,
+  onCopyToast,
+}: ContentItemRendererProps) {
+  if (item.enabled === false) {
+    return null;
+  }
+
+  const { handleActivate, handleCopy, handleDownloadVCard, handleDownloadIcs } =
+    createContentItemHandlers({
+      fallbackOwnerName,
+      onOpenEmbed,
+      onOpenFilePreview,
+      onCopyToast,
+    });
 
   if (item.contentType === 'divider' || item.contentType === 'text') {
     return (
