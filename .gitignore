@@ -1,5 +1,6 @@
-# Superpowers visual companion & temp artifacts
+# Superpowers visual companion, worktrees & temp artifacts
 .superpowers/
+.worktrees/
 
 # Dependencies & builds
 node_modules/
