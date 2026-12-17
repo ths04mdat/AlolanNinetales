@@ -1,6 +1,7 @@
 import type { StudioAuth } from '../types/config';
 
 export const DEFAULT_PBKDF2_ITERATIONS = 100_000;
+export const MIN_PBKDF2_ITERATIONS = 10_000;
 
 const SALT_BYTES = 16;
 const HASH_BITS = 256;
@@ -94,8 +95,8 @@ export async function hashStudioPassword(
   if (typeof password !== 'string' || password.length === 0) {
     throw new Error('Studio password must be a non-empty string');
   }
-  if (!Number.isInteger(iterations) || iterations < 1) {
-    throw new Error('PBKDF2 iterations must be a positive integer');
+  if (!Number.isInteger(iterations) || iterations < MIN_PBKDF2_ITERATIONS) {
+    throw new Error(`PBKDF2 iterations must be an integer >= ${MIN_PBKDF2_ITERATIONS}`);
   }
 
   const cryptoApi = getWebCrypto();
@@ -132,7 +133,7 @@ export async function verifyStudioPassword(
   if (
     typeof auth.iterations !== 'number' ||
     !Number.isInteger(auth.iterations) ||
-    auth.iterations < 1
+    auth.iterations < MIN_PBKDF2_ITERATIONS
   ) {
     return false;
   }

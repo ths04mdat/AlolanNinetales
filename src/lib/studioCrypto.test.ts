@@ -54,11 +54,26 @@ describe('studioCrypto', () => {
       { ...valid, hash: valid.hash.slice(0, 32) }, // wrong byte length
       { ...valid, iterations: 0 },
       { ...valid, iterations: -100 },
+      { ...valid, iterations: 1 },
+      { ...valid, iterations: 9999 },
       { ...valid, algorithm: 'UNKNOWN' as StudioAuth['algorithm'] },
     ];
 
     for (const badAuth of malformedCases) {
       await expect(verifyStudioPassword('secret-frost-038', badAuth)).resolves.toBe(false);
     }
+  });
+
+  it('rejects low positive PBKDF2 iteration counts below 10000 in both hashStudioPassword and verifyStudioPassword', async () => {
+    await expect(hashStudioPassword('secret-frost-038', 1)).rejects.toThrow(/10000|10_000|minimum|iterations/i);
+    await expect(hashStudioPassword('secret-frost-038', 9999)).rejects.toThrow(/10000|10_000|minimum|iterations/i);
+
+    const valid = await hashStudioPassword('secret-frost-038');
+    await expect(
+      verifyStudioPassword('secret-frost-038', { ...valid, iterations: 1 }),
+    ).resolves.toBe(false);
+    await expect(
+      verifyStudioPassword('secret-frost-038', { ...valid, iterations: 9999 }),
+    ).resolves.toBe(false);
   });
 });
