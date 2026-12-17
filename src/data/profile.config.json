@@ -106,7 +106,17 @@
           "displayMode": "featured",
           "contentType": "social",
           "actionType": "link",
-          "thumbnailUrl": "./assets/media/instagram-featured.jpeg"
+          "thumbnailUrl": "https://unavatar.io/instagram/ths04.mdat__",
+          "fallbackThumbnailUrl": "./assets/media/instagram-featured.jpeg",
+          "connectedAccount": {
+            "platform": "instagram",
+            "handle": "ths04.mdat__",
+            "confirmed": true,
+            "autoSyncAvatar": true,
+            "autoSyncFollowers": false,
+            "lastSyncedAt": "2026-12-17T10:11:19.530Z",
+            "verifiedLabel": "Confirmed Connected"
+          }
         },
         {
           "id": "item-facebook",
@@ -115,7 +125,17 @@
           "displayMode": "classic",
           "contentType": "social",
           "actionType": "link",
-          "thumbnailUrl": "./assets/media/facebook.jpeg"
+          "thumbnailUrl": "https://unavatar.io/facebook/mdatchuyenhoa",
+          "fallbackThumbnailUrl": "./assets/media/facebook.jpeg",
+          "connectedAccount": {
+            "platform": "facebook",
+            "handle": "mdatchuyenhoa",
+            "confirmed": true,
+            "autoSyncAvatar": true,
+            "autoSyncFollowers": false,
+            "lastSyncedAt": "2026-12-17T10:11:09.374Z",
+            "verifiedLabel": "Confirmed Connected"
+          }
         },
         {
           "id": "item-tiktok",
