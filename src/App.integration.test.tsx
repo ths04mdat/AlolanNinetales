@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
-import seedConfigJson from './data/profile.config.json';
+import seedConfigJson from './test/fixtures/seed.profile.config.json';
 import { computeConfigFingerprint, resolveAssetUrl } from './lib/configValidation';
 import {
   STUDIO_DRAFT_STORAGE_KEY,
@@ -54,8 +54,15 @@ afterEach(() => {
 });
 
 describe('Task 10: End-to-End Application Integration', () => {
-  it('renders clean public page with 3 sections, 16 cloned items, 283 followers, QR widget, and zero Linktree or Studio Draft UI', () => {
+  it('renders the live deployed src/data/profile.config.json cleanly with zero Linktree branding', () => {
     render(<App />);
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(document.querySelector('main')).toBeInTheDocument();
+    assertZeroLinktreeBranding();
+  });
+
+  it('renders clean public page with 3 sections, 16 cloned items, 283 followers, QR widget, and zero Linktree or Studio Draft UI', () => {
+    render(<App deployedConfig={cloneSeedConfig()} />);
 
     expect(screen.getByRole('heading', { name: 'Minh Đạt', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "bạc 'hà' xỉu", level: 2 })).toBeInTheDocument();
@@ -107,7 +114,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
   it('opens Spotify MediaEmbedModal when clicking Dành hết xuân thì để chờ em...', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    render(<App deployedConfig={cloneSeedConfig()} />);
 
     await user.click(screen.getByRole('button', { name: /^Dành hết xuân thì để chờ em\.\.\.$/ }));
 
@@ -139,7 +146,7 @@ describe('Task 10: End-to-End Application Integration', () => {
       .spyOn(navigator.clipboard, 'writeText')
       .mockResolvedValue(undefined);
 
-    render(<App />);
+    render(<App deployedConfig={cloneSeedConfig()} />);
 
     // 1. FollowersModal
     await user.click(screen.getByRole('button', { name: '283 followers' }));
@@ -311,7 +318,7 @@ describe('Task 10: End-to-End Application Integration', () => {
       dispatchEvent: vi.fn(),
     }));
 
-    const { unmount } = render(<App />);
+    const { unmount } = render(<App deployedConfig={cloneSeedConfig()} />);
     expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(0);
     unmount();
 
@@ -327,7 +334,7 @@ describe('Task 10: End-to-End Application Integration', () => {
       dispatchEvent: vi.fn(),
     }));
 
-    render(<App />);
+    render(<App deployedConfig={cloneSeedConfig()} />);
     expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(12);
 
     const footerSnowBtn = screen.getByRole('button', { name: 'Snowfall' });
@@ -424,7 +431,7 @@ describe('Task 10: End-to-End Application Integration', () => {
       writable: true,
     });
 
-    render(<App />);
+    render(<App deployedConfig={cloneSeedConfig()} />);
     expect(screen.getByRole('heading', { name: 'Minh Đạt', level: 1 })).toBeInTheDocument();
     expect(document.querySelectorAll('main [data-display-mode]')).toHaveLength(16);
 
@@ -555,7 +562,7 @@ describe('Task 10: End-to-End Application Integration', () => {
       return new Response('Not Found', { status: 404 });
     });
 
-    render(<App />);
+    render(<App deployedConfig={cloneSeedConfig()} />);
 
     // Seed total 283 (168+113+2) updates to 315 (200+113+2) after live-sync.json resolves
     const followersPill = await screen.findByRole('button', { name: '315 followers' });
@@ -581,7 +588,7 @@ describe('Task 10: End-to-End Application Integration', () => {
       });
     });
 
-    const { unmount } = render(<App />);
+    const { unmount } = render(<App deployedConfig={cloneSeedConfig()} />);
     await waitFor(() => {
       expect(capturedSignal).toBeDefined();
     });

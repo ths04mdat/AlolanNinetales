@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "profile": {
+    "displayName": "Minh Đạt",
+    "handle": "mdat.ths04",
+    "bio": "bạc 'hà' xỉu",
+    "avatarUrl": "./assets/media/avatar.gif",
+    "pageTitle": "Minh Đạt (@mdat.ths04) · Alolan Ninetales Bio-Link",
+    "headerStyle": "classic",
+    "headerShape": "lobe"
+  },
+  "socials": [
+    {
+      "id": "social-instagram",
+      "platform": "instagram",
+      "url": "https://instagram.com/ths04.mdat__",
+      "label": "Instagram"
+    },
+    {
+      "id": "social-facebook",
+      "platform": "facebook",
+      "url": "https://www.facebook.com/mdatchuyenhoa",
+      "label": "Facebook"
+    },
+    {
+      "id": "social-tiktok",
+      "platform": "tiktok",
+      "url": "https://tiktok.com/@ths04.mdat__",
+      "label": "TikTok"
+    },
+    {
+      "id": "social-youtube",
+      "platform": "youtube",
+      "url": "https://www.youtube.com/channel/UCi3GeTmqiImBannM0-dm-zA",
+      "label": "YouTube"
+    },
+    {
+      "id": "social-threads",
+      "platform": "threads",
+      "url": "https://www.threads.com/ths04.mdat__",
+      "label": "Threads"
+    }
+  ],
+  "followers": [
+    {
+      "id": "followers-instagram",
+      "platform": "instagram",
+      "displayName": "việt kiều rau má trà đá không em 🍺",
+      "count": 168,
+      "unit": "followers",
+      "ctaLabel": "Follow",
+      "url": "https://www.instagram.com/ths04.mdat__",
+      "connectedAccount": {
+        "platform": "instagram",
+        "handle": "ths04.mdat__",
+        "confirmed": true,
+        "autoSyncAvatar": true,
+        "autoSyncFollowers": true,
+        "verifiedLabel": "Confirmed Connected"
+      }
+    },
+    {
+      "id": "followers-tiktok",
+      "platform": "tiktok",
+      "displayName": "em đã tìm quen người mới chưa?",
+      "count": 113,
+      "unit": "followers",
+      "ctaLabel": "Follow",
+      "url": "https://www.tiktok.com/@ths04.mdat__",
+      "connectedAccount": {
+        "platform": "tiktok",
+        "handle": "ths04.mdat__",
+        "confirmed": true,
+        "autoSyncAvatar": true,
+        "autoSyncFollowers": true,
+        "verifiedLabel": "Confirmed Connected"
+      }
+    },
+    {
+      "id": "followers-youtube",
+      "platform": "youtube",
+      "displayName": "mdat 🦦",
+      "count": 2,
+      "unit": "subscribers",
+      "ctaLabel": "Subscribe",
+      "url": "https://www.youtube.com/channel/UCi3GeTmqiImBannM0-dm-zA?sub_confirmation=1",
+      "connectedAccount": {
+        "platform": "youtube",
+        "handle": "UCi3GeTmqiImBannM0-dm-zA",
+        "confirmed": true,
+        "autoSyncAvatar": true,
+        "autoSyncFollowers": true,
+        "verifiedLabel": "Confirmed Connected"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "section-social",
+      "title": "🩵ˇsoziale Medien",
+      "items": [
+        {
+          "id": "item-instagram",
+          "title": "Instagram",
+          "url": "https://www.instagram.com/ths04.mdat__",
+          "displayMode": "featured",
+          "contentType": "social",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/instagram-featured.jpeg"
+        },
+        {
+          "id": "item-facebook",
+          "title": "Facebook",
+          "url": "https://www.facebook.com/mdatchuyenhoa",
+          "displayMode": "classic",
+          "contentType": "social",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/facebook.jpeg"
+        },
+        {
+          "id": "item-tiktok",
+          "title": "TikTok",
+          "url": "https://www.tiktok.com/@ths04.mdat__",
+          "displayMode": "classic",
+          "contentType": "social",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/tiktok.jpeg"
+        },
+        {
+          "id": "item-locket",
+          "title": "Locket",
+          "url": "https://locket.cam/mdat0409",
+          "displayMode": "classic",
+          "contentType": "social",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/locket.jpeg"
+        },
+        {
+          "id": "item-threads",
+          "title": "Threads",
+          "url": "https://www.threads.com/@ths04.mdat__",
+          "displayMode": "classic",
+          "contentType": "social",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/threads.jpeg"
+        },
+        {
+          "id": "item-youtube",
+          "title": "YouTube",
+          "url": "https://www.youtube.com/@ths04mdat",
+          "displayMode": "classic",
+          "contentType": "social",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/youtube.jpeg"
+        },
+        {
+          "id": "item-telegram",
+          "title": "Telegram",
+          "url": "https://t.me/ths04mdat",
+          "displayMode": "classic",
+          "contentType": "social",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/telegram.jpeg"
+        },
+        {
+          "id": "item-reddit",
+          "title": "Reddit",
+          "url": "https://www.reddit.com/user/ths04mdat/",
+          "displayMode": "classic",
+          "contentType": "social",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/reddit.jpeg"
+        },
+        {
+          "id": "item-x",
+          "title": "X",
+          "url": "https://x.com/ths04mdat",
+          "displayMode": "classic",
+          "contentType": "social",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/x.jpeg"
+        }
+      ]
+    },
+    {
+      "id": "section-musik",
+      "title": "💛ˇMusik",
+      "items": [
+        {
+          "id": "item-biere",
+          "title": "bière",
+          "subtitle": "YouTube · Bùi Công Nam - Topic",
+          "url": "https://youtube.com/playlist?list=PLKbdNhcZupNOQKh0SsXVhn1m6VMlJsdyf&si=FhI1QZD9iIHGQq87",
+          "displayMode": "cards",
+          "contentType": "media",
+          "actionType": "link",
+          "platformBadge": "youtube",
+          "thumbnailUrl": "./assets/media/biere-front.jpg",
+          "mediaItems": [
+            {
+              "id": "biere-front",
+              "imageUrl": "./assets/media/biere-front.jpg"
+            },
+            {
+              "id": "biere-left",
+              "imageUrl": "./assets/media/biere-left.jpg"
+            },
+            {
+              "id": "biere-right",
+              "imageUrl": "./assets/media/biere-right.jpg"
+            }
+          ]
+        },
+        {
+          "id": "item-spotify-1",
+          "title": "Dành hết xuân thì để chờ em...",
+          "url": "https://open.spotify.com/playlist/4gSAd0Lt6ik2UMDIPPhxOR?si=G-TzL-pkTOehDXpwEBMiug&utm_medium=share&utm_source=linktree",
+          "displayMode": "classic",
+          "contentType": "media",
+          "actionType": "embed",
+          "embedUrl": "https://open.spotify.com/embed/playlist/4gSAd0Lt6ik2UMDIPPhxOR",
+          "embedProvider": "Spotify",
+          "thumbnailUrl": "./assets/media/spotify-1.jpeg"
+        },
+        {
+          "id": "item-spotify-2",
+          "title": "Anh đếch cần gì nhiều ngoài em...",
+          "url": "https://open.spotify.com/playlist/2fI7YXlSmAX074rG0nc0O1?si=k-t4_kf3TxiOY0jG02kSiA&utm_medium=share&utm_source=linktree",
+          "displayMode": "classic",
+          "contentType": "media",
+          "actionType": "embed",
+          "embedUrl": "https://open.spotify.com/embed/playlist/2fI7YXlSmAX074rG0nc0O1",
+          "embedProvider": "Spotify",
+          "thumbnailUrl": "./assets/media/spotify-2.jpeg"
+        },
+        {
+          "id": "item-spotify-3",
+          "title": "Hay là em đi theo anh đến nơi...",
+          "url": "https://open.spotify.com/playlist/4BBprSCfqI0DLcuaIKztCZ?si=Vhgc7UqDTNeotwnCAmRfcQ&utm_medium=share&utm_source=linktree",
+          "displayMode": "classic",
+          "contentType": "media",
+          "actionType": "embed",
+          "embedUrl": "https://open.spotify.com/embed/playlist/4BBprSCfqI0DLcuaIKztCZ",
+          "embedProvider": "Spotify",
+          "thumbnailUrl": "./assets/media/spotify-3.jpeg"
+        },
+        {
+          "id": "item-yt-playlist-2",
+          "title": "Anh vẫn sẽ luôn yêu em dẫu ai chê bai ngu si...",
+          "url": "https://youtube.com/playlist?list=PLKbdNhcZupNPr7oEux3rVUuDUw0fWeTu3&si=ppTMaAkSThSZ7BmK",
+          "displayMode": "classic",
+          "contentType": "media",
+          "actionType": "link",
+          "thumbnailUrl": "./assets/media/yt-playlist-2.jpeg"
+        }
+      ]
+    },
+    {
+      "id": "section-arbeitszimmer",
+      "title": "🩷ˇArbeitszimmer",
+      "items": [
+        {
+          "id": "item-github",
+          "title": "GitHub",
+          "url": "https://github.com/ths04mdat",
+          "displayMode": "classic",
+          "contentType": "link",
+          "actionType": "link",
+          "icon": "github",
+          "connectedAccount": {
+            "platform": "github",
+            "handle": "ths04mdat",
+            "confirmed": true,
+            "autoSyncAvatar": false,
+            "autoSyncFollowers": false,
+            "verifiedLabel": "Confirmed Connected"
+          }
+        },
+        {
+          "id": "item-achievement",
+          "title": "My best Achievement",
+          "url": "https://iigvietnam.com/wp-content/uploads/2023/05/DSTS-dat-giai-W16.pdf",
+          "displayMode": "classic",
+          "contentType": "link",
+          "actionType": "link",
+          "icon": "award"
+        }
+      ]
+    }
+  ],
+  "theme": {
+    "snowEnabled": true,
+    "snowIntensity": "subtle",
+    "showQrWidget": true
+  },
+  "syncSettings": {
+    "autoSyncOnLoad": true,
+    "staticSyncPath": "./assets/live-sync.json"
+  },
+  "studioAuth": {
+    "algorithm": "PBKDF2-SHA256",
+    "iterations": 100000,
+    "salt": "37dc79506c59ad5d72d8024656aba0d4",
+    "hash": "d29478ed4473f9fe4c95b8170d62c27b95ede72f8d242d06ba733861e10eba65"
+  }
+}

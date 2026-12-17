@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import seedConfigJson from '../data/profile.config.json';
+import seedConfigJson from '../test/fixtures/seed.profile.config.json';
 import type { ProfileConfig, StudioAuth } from '../types/config';
 import { hashStudioPassword, verifyStudioPassword } from './studioCrypto';
 

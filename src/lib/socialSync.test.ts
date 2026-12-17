@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import seedConfigJson from '../data/profile.config.json';
+import seedConfigJson from '../test/fixtures/seed.profile.config.json';
 import { resolveAssetUrl } from './configValidation';
 import type { LiveSyncEntry, ProfileConfig } from '../types/config';
 import {

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import seedConfig from '../data/profile.config.json';
+import seedConfig from '../test/fixtures/seed.profile.config.json';
+import liveConfig from '../data/profile.config.json';
 import {
   sanitizeExternalUrl,
   resolveAssetUrl,
@@ -90,6 +91,11 @@ describe('seed profile.config.json and validateProfileConfig', () => {
       const diskPath = resolve(__dirname, '../../public', rel.replace(/^\.\//, ''));
       expect(existsSync(diskPath), `Missing vendored media ${rel}`).toBe(true);
     }
+  });
+
+  it('validates the live deployed src/data/profile.config.json cleanly across personal edits and password rotations', () => {
+    const result = validateProfileConfig(liveConfig);
+    expect(result.ok, result.ok ? '' : result.errors.join('; ')).toBe(true);
   });
 
   it('rejects unsafe URLs inside link items and mediaItems', () => {

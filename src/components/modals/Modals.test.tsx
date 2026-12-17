@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import seedConfigJson from '../../data/profile.config.json';
+import seedConfigJson from '../../test/fixtures/seed.profile.config.json';
 import { computeTotalFollowers, resolveAssetUrl } from '../../lib/configValidation';
 import { hashStudioPassword } from '../../lib/studioCrypto';
 import type { LinkItem, ProfileConfig } from '../../types/config';

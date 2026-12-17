@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import seedConfigJson from '../data/profile.config.json';
+import seedConfigJson from '../test/fixtures/seed.profile.config.json';
 import type { ProfileConfig } from '../types/config';
 import { computeConfigFingerprint } from './configValidation';
 import {
