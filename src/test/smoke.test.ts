@@ -59,4 +59,14 @@ describe('Task 1 smoke checks', () => {
     render(createElement(App));
     expect(screen.getByRole('heading', { name: 'Minh Đạt' })).toBeInTheDocument();
   });
+
+  it('uses an authentic Alolan Ninetales nine-tailed fox SVG in public/favicon.svg', () => {
+    const faviconPath = resolve(ROOT_DIR, 'public/favicon.svg');
+    expect(existsSync(faviconPath)).toBe(true);
+
+    const svg = readFileSync(faviconPath, 'utf8');
+    expect(svg).toMatch(/<svg[\s>]/i);
+    expect(svg).toContain('</svg>');
+    expect(svg).toContain('data-icon="alolan-ninetales-fox"');
+  });
 });

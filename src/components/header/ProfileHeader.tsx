@@ -1,6 +1,7 @@
 import { sanitizeExternalUrl } from '../../lib/configValidation';
 import type { HeaderShape, HeaderStyle, ProfileIdentity, SocialLink } from '../../types/config';
 import { SafeImage } from '../common/SafeImage';
+import { AlolanFoxHeaderWatermark } from '../icons/AlolanNinetalesArt';
 import { PlatformIcon } from '../icons/BrandIcons';
 
 export interface ProfileHeaderProps {
@@ -123,12 +124,13 @@ export function ProfileHeader({
   return (
     <header
       data-header-style={headerStyle}
-      className="w-full"
+      className="relative w-full overflow-hidden"
     >
       {headerStyle === 'classic' && (
-        <div className="px-3.5 sm:px-7 pt-12 sm:pt-14 flex flex-col items-center">
+        <div className="relative px-3.5 sm:px-7 pt-12 sm:pt-14 flex flex-col items-center">
+          <AlolanFoxHeaderWatermark className="absolute top-1 left-1/2 -translate-x-1/2 w-[336px] sm:w-[410px] h-auto opacity-[0.65] z-0" />
           <div
-            className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#FFFDF4]/95 bg-[#FFFDF4]"
+            className="relative z-10 w-24 h-24 rounded-full overflow-hidden border-2 border-[#FFFDF4]/95 bg-[#FFFDF4]"
             style={{ boxShadow: 'var(--avatar-halo)' }}
           >
             <SafeImage
@@ -140,7 +142,7 @@ export function ProfileHeader({
               className="w-full h-full object-cover"
             />
           </div>
-          {renderIdentityText(true)}
+          <div className="relative z-10 w-full">{renderIdentityText(true)}</div>
         </div>
       )}
 
@@ -161,7 +163,8 @@ export function ProfileHeader({
             />
           </div>
           <div className="relative z-10 -mt-10 px-3.5 sm:px-7">
-            {renderIdentityText(false)}
+            <AlolanFoxHeaderWatermark className="absolute -top-6 left-1/2 -translate-x-1/2 w-[320px] sm:w-[390px] h-auto opacity-[0.42] z-0" />
+            <div className="relative z-10 w-full">{renderIdentityText(false)}</div>
           </div>
         </div>
       )}
@@ -182,7 +185,8 @@ export function ProfileHeader({
               <ButtercreamBannerFallback />
             )}
           </div>
-          <div className="px-3.5 sm:px-7 flex flex-col items-center">
+          <div className="relative px-3.5 sm:px-7 flex flex-col items-center">
+            <AlolanFoxHeaderWatermark className="absolute -top-2 left-1/2 -translate-x-1/2 w-[320px] sm:w-[390px] h-auto opacity-[0.45] z-0" />
             <div
               className="relative z-10 -mt-12 w-24 h-24 rounded-full overflow-hidden ring-4 ring-[#FFFDF4] bg-[#FFFDF4]"
               style={{ boxShadow: 'var(--avatar-halo)' }}
@@ -196,14 +200,15 @@ export function ProfileHeader({
                 className="w-full h-full object-cover"
               />
             </div>
-            {renderIdentityText(true)}
+            <div className="relative z-10 w-full">{renderIdentityText(true)}</div>
           </div>
         </div>
       )}
 
       {headerStyle === 'cutout' && (
-        <div className="px-3.5 sm:px-7 pt-12 sm:pt-14 flex flex-col items-center">
-          <div className="relative w-40 h-40 sm:w-44 sm:h-44 flex items-end justify-center">
+        <div className="relative px-3.5 sm:px-7 pt-12 sm:pt-14 flex flex-col items-center">
+          <AlolanFoxHeaderWatermark className="absolute top-1 left-1/2 -translate-x-1/2 w-[336px] sm:w-[410px] h-auto opacity-[0.6] z-0" />
+          <div className="relative z-10 w-40 h-40 sm:w-44 sm:h-44 flex items-end justify-center">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-2 rounded-full blur-xl opacity-85"
@@ -221,13 +226,14 @@ export function ProfileHeader({
               className="relative z-10 w-36 h-36 sm:w-40 sm:h-40 rounded-t-2xl object-cover object-top an-cutout-feather"
             />
           </div>
-          <div className="mt-2">{renderIdentityText(false)}</div>
+          <div className="relative z-10 w-full mt-2">{renderIdentityText(false)}</div>
         </div>
       )}
 
       {headerStyle === 'shape' && (
-        <div className="px-3.5 sm:px-7 pt-12 sm:pt-14 flex flex-col items-center">
-          <div className="relative flex items-center justify-center">
+        <div className="relative px-3.5 sm:px-7 pt-12 sm:pt-14 flex flex-col items-center">
+          <AlolanFoxHeaderWatermark className="absolute top-1 left-1/2 -translate-x-1/2 w-[336px] sm:w-[410px] h-auto opacity-[0.6] z-0" />
+          <div className="relative z-10 flex items-center justify-center">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -inset-3 rounded-full blur-xl opacity-75"
@@ -250,11 +256,11 @@ export function ProfileHeader({
               />
             </div>
           </div>
-          {renderIdentityText(true)}
+          <div className="relative z-10 w-full">{renderIdentityText(true)}</div>
         </div>
       )}
 
-      <div className="px-3.5 sm:px-7 pb-6 flex flex-col items-center">
+      <div className="relative z-10 px-3.5 sm:px-7 pb-6 flex flex-col items-center">
         {safeSocials.length > 0 && (
           <nav
             aria-label="Social links"

@@ -1,4 +1,5 @@
 import { useId, type CSSProperties } from 'react';
+import { AlolanNinetalesCompanionArt } from '../icons/AlolanNinetalesArt';
 
 export interface AlolanAtmosphereProps {
   snowEnabled: boolean;
@@ -52,6 +53,7 @@ export function AlolanAtmosphere({
   const uid = useId();
   const leftGradId = `an-filigree-left-${uid}`;
   const rightGradId = `an-filigree-right-${uid}`;
+  const rightWispFillId = `an-wisp-fill-${uid}`;
   const moteCount =
     !snowEnabled || snowIntensity === 'off' ? 0 : snowIntensity === 'gentle' ? 22 : 12;
   const activeMotes = moteCount > 0 ? SNOW_MOTES.slice(0, moteCount) : [];
@@ -61,7 +63,7 @@ export function AlolanAtmosphere({
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
-      {/* Delicate low-opacity nine-tail SVG filigree tucked into desktop outer corners */}
+      {/* Delicate low-opacity nine-tail SVG filigree + pastel nine-tail wisps on desktop outer margins */}
       <div className="hidden sm:block">
         <svg
           viewBox="0 0 320 420"
@@ -91,29 +93,40 @@ export function AlolanAtmosphere({
           </g>
         </svg>
 
+        {/* Full-body seated Alolan Ninetales (Cửu Vĩ Hồ) flanking left outer desktop space */}
+        <AlolanNinetalesCompanionArt className="hidden min-[960px]:block fixed bottom-2 left-2 min-[960px]:w-[200px] lg:w-[244px] xl:left-7 xl:w-[276px] h-auto opacity-[0.88] pointer-events-none select-none" />
+
+        {/* Sweeping mirrored pastel nine-tail wisps on upper-right desktop margin */}
         <svg
-          viewBox="0 0 320 420"
+          viewBox="0 0 340 430"
           fill="none"
           data-filigree="right"
-          className="fixed top-0 right-0 w-64 lg:w-80 h-auto opacity-[0.18] text-[#5B7E96]"
+          className="fixed top-0 right-0 w-64 lg:w-80 xl:w-[340px] h-auto opacity-[0.34] text-[#5B7E96]"
         >
           <defs>
-            <linearGradient id={rightGradId} x1="300" y1="16" x2="20" y2="380" gradientUnits="userSpaceOnUse">
+            <linearGradient id={rightGradId} x1="320" y1="16" x2="20" y2="390" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#5B7E96" />
               <stop offset="55%" stopColor="#8A6D3B" />
               <stop offset="100%" stopColor="#7DAAC8" />
             </linearGradient>
+            <linearGradient id={rightWispFillId} x1="330" y1="12" x2="70" y2="280" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFF8E0" stopOpacity="0.82" />
+              <stop offset="55%" stopColor="#D6EEFC" stopOpacity="0.72" />
+              <stop offset="100%" stopColor="#9CCCE3" stopOpacity="0.22" />
+            </linearGradient>
           </defs>
-          <g stroke={`url(#${rightGradId})`} strokeWidth="1.35" strokeLinecap="round">
-            <path d="M332 14 C272 78, 288 168, 226 228 C192 260, 148 262, 114 288" />
-            <path d="M328 6 C256 60, 250 144, 188 196 C154 224, 110 222, 76 248" />
-            <path d="M316 0 C236 42, 214 118, 152 160 C120 182, 82 178, 50 202" />
-            <path d="M300 -4 C220 26, 184 86, 124 118 C92 134, 58 130, 28 150" />
+          <g fill={`url(#${rightWispFillId})`} stroke={`url(#${rightGradId})`} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M348 8 C294 64, 296 146, 240 202 C206 236, 166 242, 134 268 C164 268, 208 256, 248 220 C300 172, 314 96, 354 32 Z" />
+            <path d="M344 -2 C274 44, 256 122, 198 172 C164 202, 124 204, 92 228 C126 226, 174 214, 214 180 C268 134, 286 64, 348 14 Z" />
+            <path d="M332 -8 C252 28, 222 98, 162 140 C128 164, 88 166, 56 188 C92 184, 142 172, 182 144 C238 104, 266 42, 336 2 Z" />
+            <path d="M312 -12 C232 14, 190 68, 130 100 C98 118, 62 118, 32 138 C68 134, 114 122, 152 100 C208 66, 246 18, 318 -4 Z" />
+            <path d="M352 46 C312 106, 324 186, 274 246 C244 282, 204 294, 174 322 C206 314, 250 296, 284 256 C332 200, 328 128, 358 68 Z" />
           </g>
-          <g stroke="#5B7E96" strokeWidth="1.1" strokeLinecap="round" opacity="0.85">
-            <path d="M214 304 v16 M207 308 l14 8 M207 316 l14-8" />
-            <path d="M108 176 v12 M103 179 l10 6 M103 185 l10-6" />
-            <circle cx="174" cy="242" r="2" fill="#F6E5AF" stroke="none" />
+          <g stroke="#5B7E96" strokeWidth="1.15" strokeLinecap="round" opacity="0.88">
+            <path d="M234 316 v16 M227 320 l14 8 M227 328 l14-8" />
+            <path d="M114 184 v12 M109 187 l10 6 M109 193 l10-6" />
+            <circle cx="182" cy="248" r="2.4" fill="#F6E5AF" stroke="none" />
+            <path d="M266 260 L268 265 L273 267 L268 269 L266 274 L264 269 L259 267 L264 265 Z" fill="#F6E5AF" stroke="none" />
           </g>
         </svg>
       </div>

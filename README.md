@@ -7,8 +7,11 @@ Trang bio-link cá nhân tự chủ 100% của **Minh Đạt (`@mdat.ths04`)**, 
 - **Toàn bộ dữ liệu gốc:** 3 sections (`🩵ˇsoziale Medien`, `💛ˇMusik`, `🩷ˇArbeitszimmer`), 16 links/playlists, 5 social icons, 283 followers breakdown, toàn bộ 17 ảnh/GIF được vendor sẵn trong `public/assets/media/`.
 - **Mở khóa toàn bộ layout & display modes:**
   - **5 Header Styles:** `Classic`, `Hero`, `Banner`, `Cutout`, `Shape` (`lobe`, `squircle`, `arch`, `flower`, `hexagon`, `star`).
+  - **4 Collection Layouts:** Mỗi section/collection hỗ trợ 4 bố cục `List`, `Grid`, `Carousel`, `Showcase` hoàn toàn không giới hạn, kèm thẻ **Collection Card** trong Studio cho phép kéo-thả (drag-and-drop) sắp xếp hoặc chuyển link giữa các collection (và dropdown chuyển collection cho bàn phím/touch).
   - **7 Display Modes:** `Classic`, `Featured`, `Cards`, `Grid`, `Carousel`, `Profile`, `Single` (không giới hạn số lượng).
   - **Universal Content Catalog:** `Social / Website`, `Media` (Spotify/YouTube/SoundCloud/Vimeo/Apple Music/Figma/Maps/CodePen/Web iframe), `File` (PDF/audio/video/text preview + download), `Commerce`, `Contact` (1-click copy & `.vcf` vCard), `Events` (countdown & `.ics` calendar), `Text / Divider`.
+- **Confirmed-Connected Avatar Import & Live Auto-Sync:** Kết nối tài khoản MXH trong Studio để nhập trực tiếp avatar & follower count đã xác nhận (**Confirmed Connected**), đồng bộ tự động mỗi khi tải lại trang và qua GitHub Actions (`npm run sync:profiles` → `public/assets/live-sync.json`), luôn fallback an toàn về ảnh/số liệu local khi offline hoặc bị chặn CORS.
+- **Nhận diện Alolan Ninetales (Cửu Vĩ Hồ · `#038`):** Favicon & crest icon cáo chín đuôi đồng bộ trên TopBar/Studio/Footer, tranh vector toàn thân Alolan Ninetales ở khoảng trống desktop (`>= 960px`), watermark chín đuôi mờ dịu phía sau header, dải phân cách cáo chín đuôi ở footer (hiển thị rõ trên cả mobile & desktop), và khung tranh `#038` trong modal `About & Theme`.
 - **Hidden Studio (PBKDF2-SHA256):** Ẩn sau biểu tượng ổ khóa nhỏ trong modal Alolan Ninetales ở góc trên bên trái. Khách truy cập công khai chỉ thấy giao diện sạch; bản nháp (`localStorage`) chỉ kích hoạt khi chủ sở hữu mở khóa.
 
 ---
@@ -61,7 +64,7 @@ Repo đã tích hợp sẵn workflow GitHub Actions tại `.github/workflows/dep
 ### Cách A — Đổi trực tiếp trong Studio (không cần terminal)
 
 1. Mở khóa Studio bằng mật khẩu hiện tại.
-2. Chuyển sang tab **Theme & Password**.
+2. Chuyển sang tab **Theme & Password · Sync**.
 3. Nhập mật khẩu mới tại mục **Change Studio Password** → bấm **Update Studio password**.
 4. Sang tab **Export & Import** → bấm **Download `profile.config.json`** (hoặc bấm **Export JSON** trên thanh draft).
 5. Ghi đè file tải về vào `src/data/profile.config.json`, commit và push lên GitHub.
@@ -106,3 +109,18 @@ Bạn có thể đính kèm bất kỳ định dạng file nào (`.pdf`, `.docx`
 3. Khi chọn file cục bộ trong Studio:
    - Ảnh raster nhỏ (`< 250 KB`) có thể nhúng trực tiếp hoặc dùng đường dẫn `./assets/files/...`.
    - File lớn (`>= 250 KB`) hoặc file tài liệu/nhạc/video/archive sẽ tự động dùng đường dẫn `./assets/files/<ten-file>` — chỉ cần copy file thật vào `public/assets/files/` trước khi `git push`.
+
+---
+
+## 6. Đồng bộ Avatar & Followers tự động (Hybrid Static Sync)
+
+Vì trang host tĩnh trên GitHub Pages và các nền tảng như Instagram/Facebook/TikTok chặn CORS từ trình duyệt, hệ thống dùng kiến trúc đồng bộ lai (hybrid):
+
+1. **Trong trình duyệt khi tải/refresh trang:** Tự động làm mới các endpoint mở CORS (`api.github.com`, `reddit.com/.../about.json`, `unavatar.io`) kết hợp đọc file snapshot `./assets/live-sync.json` và **Custom Live Sync Endpoint URL** tùy chọn (cấu hình trong Studio → tab **Theme & Password · Sync**). Mọi URL avatar/endpoint đều được kiểm tra an toàn (`sanitizeImageUrl` / `sanitizeSyncEndpointUrl`) và âm thầm giữ nguyên asset local nếu mất mạng hoặc bị giới hạn.
+2. **Qua GitHub Actions định kỳ (`.github/workflows/sync-profiles.yml`):** Chạy mỗi 6 giờ (hoặc bấm **Run workflow** thủ công) bằng lệnh:
+
+   ```bash
+   npm run sync:profiles
+   ```
+
+   Script cập nhật `public/assets/live-sync.json` cho các tài khoản **Confirmed Connected** (GitHub/Reddit tự động; hỗ trợ thêm Repository Secrets tùy chọn `YOUTUBE_API_KEY` cho YouTube và `META_GRAPH_TOKEN` — cùng `META_IG_USER_ID` / `META_FB_PAGE_ID` nếu cần — cho Instagram/Facebook).

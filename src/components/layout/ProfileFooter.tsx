@@ -1,3 +1,4 @@
+import { AlolanFoxFooterDivider } from '../icons/AlolanNinetalesArt';
 import { AlolanCrestIcon } from '../icons/BrandIcons';
 
 export interface ProfileFooterProps {
@@ -10,8 +11,8 @@ export interface ProfileFooterProps {
 }
 
 /**
- * Personalized Buttercream Aurora card footer with Share CTA, compact utility actions,
- * and understated Alolan Ninetales #038 whisper (zero third-party branding).
+ * Personalized Buttercream Aurora card footer with Alolan Ninetales fox medallion divider,
+ * Share CTA, compact utility actions, and understated #038 whisper (zero third-party branding).
  */
 export function ProfileFooter({
   displayName,
@@ -26,6 +27,8 @@ export function ProfileFooter({
 
   return (
     <footer className="mt-8 pb-2 flex flex-col items-center gap-4 text-center">
+      <AlolanFoxFooterDivider />
+
       <button
         type="button"
         onClick={onOpenShare}

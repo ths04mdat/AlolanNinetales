@@ -1,15 +1,29 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import seedConfigJson from '../../data/profile.config.json';
+import type { ProfileConfig } from '../../types/config';
 import { ModalShell } from './ModalShell';
 import { QrCodeSvg } from './QrCodeSvg';
-import { AlolanAtmosphere } from '../theme/AlolanAtmosphere';
+import { ProfileHeader } from '../header/ProfileHeader';
 import { TopBar } from '../header/TopBar';
+import {
+  AlolanFoxCrestIcon,
+  AlolanFoxFooterDivider,
+  AlolanFoxHeaderWatermark,
+  AlolanNinetalesCompanionArt,
+  AlolanNinetalesPortrait,
+} from '../icons/AlolanNinetalesArt';
 import {
   AlolanCrestIcon,
   PlatformIcon,
   SUPPORTED_PLATFORM_NAMES,
 } from '../icons/BrandIcons';
+import { ProfileFooter } from '../layout/ProfileFooter';
+import { AlolanAboutModal } from '../modals/AlolanAboutModal';
+import { AlolanAtmosphere } from '../theme/AlolanAtmosphere';
+
+const seedConfig = seedConfigJson as ProfileConfig;
 
 afterEach(() => {
   cleanup();
@@ -198,6 +212,11 @@ describe('AlolanAtmosphere', () => {
     expect(container.querySelector('[data-filigree="right"]')).toBeInTheDocument();
     expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(12);
 
+    const companion = container.querySelector('[data-alolan-fox-art="companion"]');
+    expect(companion).toBeInTheDocument();
+    expect(companion).toHaveAttribute('aria-hidden', 'true');
+    expect(companion?.getAttribute('class') ?? '').toContain('pointer-events-none');
+
     rerender(<AlolanAtmosphere snowEnabled={true} snowIntensity="gentle" />);
     expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(22);
 
@@ -210,21 +229,26 @@ describe('AlolanAtmosphere', () => {
 });
 
 describe('TopBar & BrandIcons', () => {
-  it('renders About & Theme and Share profile buttons and invokes callbacks', async () => {
+  it('renders About & Theme and Share profile buttons with nine-tailed fox crest icon', async () => {
     const user = userEvent.setup();
     const onOpenAbout = vi.fn();
     const onOpenShare = vi.fn();
 
     render(<TopBar onOpenAbout={onOpenAbout} onOpenShare={onOpenShare} />);
 
-    await user.click(screen.getByRole('button', { name: 'About & Theme' }));
+    const aboutBtn = screen.getByRole('button', { name: 'About & Theme' });
+    const foxCrest = aboutBtn.querySelector('[data-icon="alolan-ninetales-fox"]');
+    expect(foxCrest).toBeInTheDocument();
+    expect(foxCrest).toHaveAttribute('aria-hidden', 'true');
+
+    await user.click(aboutBtn);
     await user.click(screen.getByRole('button', { name: 'Share profile' }));
 
     expect(onOpenAbout).toHaveBeenCalledTimes(1);
     expect(onOpenShare).toHaveBeenCalledTimes(1);
   });
 
-  it('renders AlolanCrestIcon and all supported platform icons cleanly', () => {
+  it('renders AlolanCrestIcon as nine-tailed fox crest and all supported platform icons cleanly', () => {
     const { container } = render(
       <div>
         <AlolanCrestIcon />
@@ -237,5 +261,97 @@ describe('TopBar & BrandIcons', () => {
 
     const svgs = container.querySelectorAll('svg');
     expect(svgs.length).toBe(SUPPORTED_PLATFORM_NAMES.length + 2);
+    expect(container.querySelector('[data-icon="alolan-ninetales-fox"]')).toBeInTheDocument();
+  });
+});
+
+describe('Alolan Ninetales (Cửu Vĩ Hồ) Artwork & Integration', () => {
+  it('renders standalone AlolanNinetalesArt primitives with accessible decorative attributes and unique gradient IDs', () => {
+    const { container } = render(
+      <div>
+        <AlolanFoxCrestIcon />
+        <AlolanFoxCrestIcon />
+        <AlolanNinetalesCompanionArt />
+        <AlolanFoxHeaderWatermark />
+        <AlolanFoxFooterDivider />
+        <AlolanNinetalesPortrait />
+        <AlolanNinetalesPortrait />
+      </div>,
+    );
+
+    const crests = container.querySelectorAll('[data-icon="alolan-ninetales-fox"]');
+    expect(crests).toHaveLength(2);
+    crests.forEach((el) => expect(el).toHaveAttribute('aria-hidden', 'true'));
+
+    const companion = container.querySelector('[data-alolan-fox-art="companion"]');
+    expect(companion).toHaveAttribute('aria-hidden', 'true');
+    expect(companion?.getAttribute('class') ?? '').toContain('pointer-events-none');
+
+    const headerWatermark = container.querySelector('[data-alolan-fox-art="header-watermark"]');
+    expect(headerWatermark).toHaveAttribute('aria-hidden', 'true');
+    expect(headerWatermark?.getAttribute('class') ?? '').toContain('pointer-events-none');
+
+    const footerDivider = container.querySelector('[data-alolan-fox-art="footer-divider"]');
+    expect(footerDivider).toHaveAttribute('aria-hidden', 'true');
+    expect(footerDivider?.getAttribute('class') ?? '').toContain('pointer-events-none');
+
+    const portraits = container.querySelectorAll('[data-alolan-fox-art="modal-portrait"]');
+    expect(portraits).toHaveLength(2);
+    portraits.forEach((el) => {
+      expect(el).toHaveAttribute('aria-hidden', 'true');
+      expect(el.getAttribute('class') ?? '').toContain('pointer-events-none');
+    });
+
+    // Every <linearGradient> / <radialGradient> id across multiple mounts must be unique
+    const gradientIds = Array.from(container.querySelectorAll('defs [id]')).map((n) => n.id);
+    expect(gradientIds.length).toBeGreaterThan(0);
+    expect(new Set(gradientIds).size).toBe(gradientIds.length);
+  });
+
+  it('wires non-intrusive header watermark, footer divider, and modal portrait across UI components', () => {
+    const { container } = render(
+      <div>
+        <ProfileHeader
+          profile={seedConfig.profile}
+          socials={seedConfig.socials}
+          totalFollowers={283}
+          onOpenFollowers={vi.fn()}
+        />
+        <ProfileFooter
+          displayName={seedConfig.profile.displayName}
+          snowEnabled={true}
+          onOpenShare={vi.fn()}
+          onOpenQr={vi.fn()}
+          onToggleSnow={vi.fn()}
+          onOpenAbout={vi.fn()}
+        />
+        <AlolanAboutModal
+          isOpen={true}
+          profile={seedConfig.profile}
+          studioAuth={seedConfig.studioAuth}
+          snowEnabled={true}
+          isUnlocked={false}
+          onToggleSnow={vi.fn()}
+          onUnlockSuccess={vi.fn()}
+          onOpenStudio={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </div>,
+    );
+
+    const headerWatermark = container.querySelector('[data-alolan-fox-art="header-watermark"]');
+    expect(headerWatermark).toBeInTheDocument();
+    expect(headerWatermark).toHaveAttribute('aria-hidden', 'true');
+    expect(headerWatermark?.getAttribute('class') ?? '').toContain('pointer-events-none');
+
+    const footerDivider = container.querySelector('[data-alolan-fox-art="footer-divider"]');
+    expect(footerDivider).toBeInTheDocument();
+    expect(footerDivider).toHaveAttribute('aria-hidden', 'true');
+    expect(footerDivider?.getAttribute('class') ?? '').toContain('pointer-events-none');
+
+    const modalPortrait = document.querySelector('[data-alolan-fox-art="modal-portrait"]');
+    expect(modalPortrait).toBeInTheDocument();
+    expect(modalPortrait).toHaveAttribute('aria-hidden', 'true');
+    expect(modalPortrait?.getAttribute('class') ?? '').toContain('pointer-events-none');
   });
 });

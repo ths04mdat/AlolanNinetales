@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { verifyStudioPassword } from '../../lib/studioCrypto';
 import type { ProfileIdentity, StudioAuth } from '../../types/config';
 import { ModalShell } from '../common/ModalShell';
+import { AlolanNinetalesPortrait } from '../icons/AlolanNinetalesArt';
 import {
   AlolanCrestIcon,
   LockIcon,
@@ -148,15 +149,16 @@ export function AlolanAboutModal({
       maxWidthClass="max-w-[420px]"
     >
       <div className="p-5 space-y-5">
-        <div className="rounded-[24px] border border-[rgba(216,198,152,0.85)] bg-gradient-to-br from-[#FFF8E0] via-[#FFFDF4] to-[#E5F4FC]/70 p-5 text-center space-y-3">
-          <div className="mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[var(--crest-bg)] border border-[rgba(182,214,232,0.85)] text-[#4A6B82] shadow-sm">
-            <AlolanCrestIcon className="w-8 h-8" />
-          </div>
+        <div className="rounded-[24px] border border-[rgba(216,198,152,0.85)] bg-gradient-to-br from-[#FFF8E0] via-[#FFFDF4] to-[#E5F4FC]/70 p-4 sm:p-5 text-center space-y-3.5">
+          <AlolanNinetalesPortrait />
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5B7E96]">
-              Pokédex #038
-            </p>
-            <h3 className="mt-1 text-[17px] font-semibold text-[var(--ink-primary)]">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--crest-bg)] border border-[rgba(182,214,232,0.8)]">
+              <AlolanCrestIcon className="w-3.5 h-3.5 text-[#4A6B82]" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4A6B82]">
+                Pokédex #038
+              </span>
+            </div>
+            <h3 className="mt-2 text-[17px] font-semibold text-[var(--ink-primary)]">
               Buttercream Aurora Edition
             </h3>
           </div>

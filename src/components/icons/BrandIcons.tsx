@@ -1,4 +1,3 @@
-import type { SVGProps } from 'react';
 import {
   AlignLeft,
   Award,
@@ -27,6 +26,7 @@ import {
   Video,
   X as CloseX,
 } from 'lucide-react';
+import { AlolanFoxCrestIcon } from './AlolanNinetalesArt';
 
 export interface IconProps {
   className?: string;
@@ -64,33 +64,10 @@ export const SUPPORTED_PLATFORM_NAMES = [
 ] as const;
 
 /**
- * Minimalist Alolan Ninetales nine-tail frost crest emblem.
- * Uses subtle radial tail plumes around a soft buttercream-frost core.
+ * Re-exports the authentic Alolan Ninetales (Cửu Vĩ Hồ) nine-tailed fox crest icon
+ * for TopBar, Studio, Footer CTA, dividers, and platform icon lookups.
  */
-export function AlolanCrestIcon({ className = 'w-5 h-5', ...rest }: SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-      {...rest}
-    >
-      <g stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M16 4.5 C17.8 8.2, 17.6 11.4, 16 14.5" />
-        <path d="M23.5 6.8 C22.1 10.4, 20.1 12.6, 17.1 14.8" />
-        <path d="M27.4 13.2 C24.1 14.8, 21 15.6, 17.7 15.9" />
-        <path d="M26.2 21.1 C22.5 20.3, 19.9 18.9, 17.5 16.9" />
-        <path d="M20.8 26.6 C18.9 23.2, 17.7 20.5, 16.6 17.6" />
-        <path d="M11.2 26.6 C13.1 23.2, 14.3 20.5, 15.4 17.6" />
-        <path d="M5.8 21.1 C9.5 20.3, 12.1 18.9, 14.5 16.9" />
-        <path d="M4.6 13.2 C7.9 14.8, 11 15.6, 14.3 15.9" />
-        <path d="M8.5 6.8 C9.9 10.4, 11.9 12.6, 14.9 14.8" />
-      </g>
-      <circle cx="16" cy="16" r="2.6" fill="#F6E5AF" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  );
-}
+export { AlolanFoxCrestIcon as AlolanCrestIcon };
 
 function InstagramIcon({ className = 'w-5 h-5' }: IconProps) {
   return (
@@ -509,7 +486,7 @@ export function PlatformIcon({
     case 'alolan':
     case 'ninetales':
     case 'crest':
-      return <AlolanCrestIcon className={className} />;
+      return <AlolanFoxCrestIcon className={className} />;
     case 'globe':
     case 'web':
     case 'website':
