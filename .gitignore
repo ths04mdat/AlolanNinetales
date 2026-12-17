@@ -1,0 +1,14 @@
+# Superpowers visual companion & temp artifacts
+.superpowers/
+
+# Dependencies & builds
+node_modules/
+dist/
+coverage/
+
+# Environment & OS files
+.env
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db
