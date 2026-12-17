@@ -190,6 +190,21 @@ describe('inspectFileUrl', () => {
       fileName: 'Hồ-sơ-Minh-Đạt.pdf',
     });
   });
+
+  it('does not treat domain hostnames or TLDs as filenames or extensions on root URLs', () => {
+    for (const rootUrl of [
+      'https://example.com',
+      'https://example.com/',
+      'https://readme.md/',
+    ]) {
+      expect(inspectFileUrl(rootUrl)).toEqual({
+        extension: '',
+        badge: 'FILE',
+        previewKind: 'download',
+        fileName: 'file',
+      });
+    }
+  });
 });
 
 describe('generateVCard', () => {

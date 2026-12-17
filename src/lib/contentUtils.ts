@@ -278,8 +278,20 @@ export function detectSmartEmbed(url: string): SmartEmbedResult | null {
  * its filename, uppercase badge, extension, and in-app preview mode.
  */
 export function inspectFileUrl(url: string, explicitMeta?: FileMeta): FileInspectionResult {
-  const withoutHashOrQuery = (url || '').split('#')[0].split('?')[0];
-  const segments = withoutHashOrQuery.split('/').filter(Boolean);
+  const trimmed = (url || '').trim();
+  let pathOnly: string;
+
+  if (/^https?:/i.test(trimmed)) {
+    try {
+      pathOnly = new URL(trimmed).pathname;
+    } catch {
+      pathOnly = '';
+    }
+  } else {
+    pathOnly = trimmed.split('#')[0].split('?')[0];
+  }
+
+  const segments = pathOnly.split('/').filter(Boolean);
   const rawLastSegment = segments[segments.length - 1] ?? '';
 
   let decodedName = rawLastSegment;
