@@ -300,7 +300,7 @@
   "studioAuth": {
     "algorithm": "PBKDF2-SHA256",
     "iterations": 100000,
-    "salt": "37dc79506c59ad5d72d8024656aba0d4",
-    "hash": "d29478ed4473f9fe4c95b8170d62c27b95ede72f8d242d06ba733861e10eba65"
+    "salt": "c0ff3b624ea8d3d818218770546d9610",
+    "hash": "87a336f781652a0d810162ccb249ad8edbefb3865e7e8fe048dea38bbae93598"
   }
 }
