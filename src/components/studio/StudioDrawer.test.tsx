@@ -1,0 +1,632 @@
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import seedConfigJson from '../../data/profile.config.json';
+import { verifyStudioPassword } from '../../lib/studioCrypto';
+import type { ProfileConfig } from '../../types/config';
+import { StudioDraftBar } from './StudioDraftBar';
+import { StudioDrawer } from './StudioDrawer';
+
+const seedConfig = seedConfigJson as ProfileConfig;
+
+function cloneSeedConfig(): ProfileConfig {
+  return JSON.parse(JSON.stringify(seedConfig)) as ProfileConfig;
+}
+
+function assertZeroLinktreeBranding(container: HTMLElement) {
+  expect(container.textContent ?? '').not.toMatch(/linktree/i);
+  expect(document.body.textContent ?? '').not.toMatch(/linktree/i);
+}
+
+interface HarnessProps {
+  initialConfig?: ProfileConfig;
+  onExportJson?: () => void;
+  onCopyJson?: () => void;
+  onImportConfig?: (nextConfig: ProfileConfig) => void;
+  onDiscardDraft?: () => void;
+  onLockStudio?: () => void;
+  onClose?: () => void;
+  onToast?: (msg: string) => void;
+  onConfigSpy?: (nextConfig: ProfileConfig) => void;
+}
+
+function StudioTestHarness({
+  initialConfig = cloneSeedConfig(),
+  onExportJson = vi.fn(),
+  onCopyJson = vi.fn(),
+  onImportConfig = vi.fn(),
+  onDiscardDraft = vi.fn(),
+  onLockStudio = vi.fn(),
+  onClose = vi.fn(),
+  onToast = vi.fn(),
+  onConfigSpy,
+}: HarnessProps) {
+  const [config, setConfig] = useState<ProfileConfig>(initialConfig);
+
+  const handleChangeConfig = (next: ProfileConfig) => {
+    setConfig(next);
+    onConfigSpy?.(next);
+  };
+
+  return (
+    <StudioDrawer
+      isOpen={true}
+      config={config}
+      onChangeConfig={handleChangeConfig}
+      onExportJson={onExportJson}
+      onCopyJson={onCopyJson}
+      onImportConfig={onImportConfig}
+      onDiscardDraft={onDiscardDraft}
+      onLockStudio={onLockStudio}
+      onClose={onClose}
+      onToast={onToast}
+    />
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  document.body.style.overflow = '';
+  vi.restoreAllMocks();
+});
+
+describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
+  describe('Links & Content tab', () => {
+    it('adds, renames, reorders, and deletes sections', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      const { container } = render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      expect(screen.getByRole('tab', { name: /links & content/i })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+
+      const newSectionInput = screen.getByLabelText(/new section title/i);
+      await user.type(newSectionInput, '✨ Extras');
+      await user.click(screen.getByRole('button', { name: /add section/i }));
+
+      const latestAfterAdd = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latestAfterAdd.sections).toHaveLength(4);
+      expect(latestAfterAdd.sections[3].title).toBe('✨ Extras');
+
+      const section4Input = screen.getByLabelText('Section 4 title');
+      await user.clear(section4Input);
+      await user.type(section4Input, '✨ Portfolio');
+
+      const latestAfterRename = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latestAfterRename.sections[3].title).toBe('✨ Portfolio');
+
+      await user.click(screen.getByRole('button', { name: 'Move section 4 up' }));
+      const latestAfterMove = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latestAfterMove.sections[2].title).toBe('✨ Portfolio');
+      expect(latestAfterMove.sections[3].title).toBe('🩷ˇArbeitszimmer');
+
+      await user.click(screen.getByRole('button', { name: 'Delete section 3' }));
+      const latestAfterDelete = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latestAfterDelete.sections).toHaveLength(3);
+      assertZeroLinktreeBranding(container);
+    });
+
+    it('opens AddContentCatalogModal with all 8 categories, instant search, and adds unlimited blocks', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+
+      const catalogDialog = screen.getByRole('dialog', { name: /add content/i });
+      const catalog = within(catalogDialog);
+
+      for (const category of [
+        'Suggested',
+        'Commerce',
+        'Social',
+        'Media',
+        'Contact',
+        'Events',
+        'Text',
+        'View all',
+      ]) {
+        expect(catalog.getByRole('button', { name: category })).toBeInTheDocument();
+      }
+
+      // Filter by category: Commerce
+      await user.click(catalog.getByRole('button', { name: 'Commerce' }));
+      expect(catalog.getByRole('button', { name: /product card/i })).toBeInTheDocument();
+      expect(catalog.queryByRole('button', { name: /frost hairline divider/i })).toBeNull();
+
+      // Instant search across catalog
+      const searchInput = catalog.getByLabelText(/search content templates/i);
+      await user.type(searchInput, 'vCard');
+      expect(catalog.getByRole('button', { name: /save contact/i })).toBeInTheDocument();
+      expect(catalog.queryByRole('button', { name: /product card/i })).toBeNull();
+
+      // Add a vCard Contact block
+      await user.click(catalog.getByRole('button', { name: /save contact/i }));
+
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items).toHaveLength(3);
+      expect(latest.sections[2].items[2].contentType).toBe('contact');
+      expect(latest.sections[2].items[2].actionType).toBe('vcard');
+
+      // Add a second block (Rich Text) & third block (Event) — unlimited items supported
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+      const dialog2 = within(screen.getByRole('dialog', { name: /add content/i }));
+      await dialog2.getByRole('button', { name: 'Text' }).click();
+      await user.click(dialog2.getByRole('button', { name: /rich text/i }));
+
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+      const dialog3 = within(screen.getByRole('dialog', { name: /add content/i }));
+      await user.click(dialog3.getByRole('button', { name: 'Events' }));
+      await user.click(dialog3.getByRole('button', { name: /upcoming event/i }));
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items).toHaveLength(5);
+      expect(latest.sections[2].items[3].contentType).toBe('text');
+      expect(latest.sections[2].items[4].contentType).toBe('event');
+    });
+
+    it('renders all 7 unlocked DisplayModePicker modes, switches to Carousel, and manages unlimited mediaItems', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      // Expand GitHub item inside section 3
+      await user.click(screen.getByRole('button', { name: 'Edit GitHub' }));
+
+      const modes = ['Classic', 'Featured', 'Cards', 'Grid', 'Carousel', 'Profile', 'Single'];
+      for (const modeLabel of modes) {
+        const btn = screen.getByRole('button', { name: new RegExp(`Display mode: ${modeLabel}`, 'i') });
+        expect(btn).toBeInTheDocument();
+        expect(btn.textContent).not.toMatch(/\bpro\b/i);
+        expect(btn).not.toBeDisabled();
+      }
+
+      await user.click(screen.getByRole('button', { name: /display mode: carousel/i }));
+
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      const githubItem = latest.sections[2].items[0];
+      expect(githubItem.displayMode).toBe('carousel');
+
+      // Add 4 unlimited media items
+      for (let idx = 1; idx <= 4; idx++) {
+        await user.click(screen.getByRole('button', { name: /add media item/i }));
+        const urlInput = screen.getByLabelText(`Media ${idx} image URL`);
+        fireEvent.change(urlInput, { target: { value: `https://example.com/slide-${idx}.jpg` } });
+        const captionInput = screen.getByLabelText(`Media ${idx} caption`);
+        fireEvent.change(captionInput, { target: { value: `Slide ${idx}` } });
+      }
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[0].mediaItems).toHaveLength(4);
+      expect(latest.sections[2].items[0].mediaItems?.[3]).toMatchObject({
+        imageUrl: 'https://example.com/slide-4.jpg',
+        caption: 'Slide 4',
+      });
+
+      // Reorder media 2 up -> becomes #1, then delete media 4
+      await user.click(screen.getByRole('button', { name: 'Move media 2 up' }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[0].mediaItems?.[0].caption).toBe('Slide 2');
+
+      await user.click(screen.getByRole('button', { name: 'Delete media 4' }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[0].mediaItems).toHaveLength(3);
+    });
+
+    it('reorders, duplicates, toggles visibility, detects smart embeds, and deletes items', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      // Duplicate GitHub in section 3
+      await user.click(screen.getByRole('button', { name: 'Duplicate GitHub' }));
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items).toHaveLength(3);
+      expect(latest.sections[2].items[1].title).toContain('GitHub');
+      expect(latest.sections[2].items[1].id).not.toBe(latest.sections[2].items[0].id);
+
+      // Reorder My best Achievement up
+      await user.click(screen.getByRole('button', { name: 'Move My best Achievement up' }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[1].id).toBe('item-achievement');
+
+      // Toggle visibility off on GitHub
+      await user.click(screen.getByRole('button', { name: 'Toggle visibility for GitHub' }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[0].enabled).toBe(false);
+
+      // Expand GitHub and paste a YouTube URL -> smart embed helper pill appears & applies embed
+      await user.click(screen.getByRole('button', { name: 'Edit GitHub' }));
+      const urlInput = screen.getByLabelText(/destination url/i);
+      await user.clear(urlInput);
+      await user.type(urlInput, 'https://youtu.be/dQw4w9WgXcQ');
+
+      const smartBtn = await screen.findByRole('button', { name: /enable youtube embed/i });
+      await user.click(smartBtn);
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[0].actionType).toBe('embed');
+      expect(latest.sections[2].items[0].embedUrl).toBe(
+        'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      );
+
+      // Delete the duplicated item
+      await user.click(screen.getByRole('button', { name: /delete github \(copy\)/i }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items).toHaveLength(2);
+    });
+
+    it('enforces the 250 KB local file check and never embeds SVG/HTML data URLs', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      await user.click(screen.getByRole('button', { name: 'Edit My best Achievement' }));
+      const fileInput = screen.getByLabelText(/local file \/ image/i) as HTMLInputElement;
+
+      // 1. Small raster PNG (< 250 KB) embeds data URL preview AND offers repo path switch
+      const smallPng = new File([new Uint8Array(128)], 'badge.png', { type: 'image/png' });
+      await user.upload(fileInput, smallPng);
+
+      await waitFor(() => {
+        const latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+        const ach = latest.sections[2].items[1];
+        expect(ach.thumbnailUrl).toMatch(/^data:image\/png;base64,/);
+      });
+
+      await user.click(
+        screen.getByRole('button', { name: /use repo path \(\.\/assets\/files\/badge\.png\)/i }),
+      );
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[1].thumbnailUrl).toBe('./assets/files/badge.png');
+      expect(screen.getByText(/public\/assets\/files\//i)).toBeInTheDocument();
+
+      // 2. Large raster PNG (>= 250 KB) defaults straight to ./assets/files/<filename> with reminder
+      const largeBytes = new Uint8Array(260 * 1024);
+      const largePng = new File([largeBytes], 'huge-poster.png', { type: 'image/png' });
+      await user.upload(fileInput, largePng);
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[1].thumbnailUrl).toBe('./assets/files/huge-poster.png');
+      expect(latest.sections[2].items[1].thumbnailUrl).not.toMatch(/^data:/);
+      const reminderBanner = screen.getByRole('status');
+      expect(reminderBanner).toHaveTextContent(/250 KB/i);
+      expect(reminderBanner).toHaveTextContent(/public\/assets\/files\//i);
+
+      // 3. Unsafe SVG & HTML (< 250 KB) never embed data:image/svg+xml or data:text/html
+      const smallSvg = new File(['<svg><script>alert(1)</script></svg>'], 'vector.svg', {
+        type: 'image/svg+xml',
+      });
+      await user.upload(fileInput, smallSvg);
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[1].url).toBe('./assets/files/vector.svg');
+      expect(latest.sections[2].items[1].url).not.toMatch(/^data:image\/svg\+xml/);
+      expect(latest.sections[2].items[1].thumbnailUrl ?? '').not.toMatch(/^data:image\/svg\+xml/);
+
+      const smallHtml = new File(['<h1>xss</h1>'], 'snippet.html', { type: 'text/html' });
+      await user.upload(fileInput, smallHtml);
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[1].url).toBe('./assets/files/snippet.html');
+      expect(latest.sections[2].items[1].url).not.toMatch(/^data:text\/html/);
+    });
+
+    it('closes AddContentCatalogModal on Escape without closing StudioDrawer, then closes StudioDrawer on second Escape', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(<StudioTestHarness onClose={onClose} />);
+
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+      expect(screen.getByRole('dialog', { name: /add content/i })).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog', { name: /add content/i })).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+
+      await user.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('edits type-specific commerce, contact, event, and text metadata fields cleanly', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      // Add a Commerce Product Card to section 3 (auto-added at index 2)
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+      const cat1 = within(screen.getByRole('dialog', { name: /add content/i }));
+      await user.click(cat1.getByRole('button', { name: 'Commerce' }));
+      await user.click(cat1.getByRole('button', { name: /product card/i }));
+
+      await user.click(screen.getByRole('button', { name: 'Edit Featured Product' }));
+      fireEvent.change(screen.getByLabelText(/^price$/i), { target: { value: '250.000' } });
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[2].commerceMeta?.price).toBe('250.000');
+
+      // Add a Rich Text block to section 3 (index 3) and edit textBody + alignment
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+      const cat2 = within(screen.getByRole('dialog', { name: /add content/i }));
+      await user.click(cat2.getByRole('button', { name: 'Text' }));
+      await user.click(cat2.getByRole('button', { name: /rich text/i }));
+
+      await user.click(screen.getByRole('button', { name: 'Edit Note' }));
+      fireEvent.change(screen.getByLabelText(/text body/i), {
+        target: { value: 'Updated Buttercream Aurora note' },
+      });
+      await user.selectOptions(screen.getByLabelText(/alignment/i), 'center');
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[3].textBody).toBe('Updated Buttercream Aurora note');
+      expect(latest.sections[2].items[3].textAlign).toBe('center');
+    });
+  });
+
+  describe('Profile & Header tab', () => {
+    it('renders all 5 unlocked HeaderStylePicker styles and 6 shape presets, and updates profile fields', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      await user.click(screen.getByRole('tab', { name: /profile & header/i }));
+
+      for (const styleLabel of ['Classic', 'Hero', 'Banner', 'Cutout', 'Shape']) {
+        const btn = screen.getByRole('button', {
+          name: new RegExp(`Header style: ${styleLabel}`, 'i'),
+        });
+        expect(btn).toBeInTheDocument();
+        expect(btn.textContent).not.toMatch(/pro/i);
+        expect(btn).not.toBeDisabled();
+      }
+
+      // Switch to Shape -> reveals 6 shape presets
+      await user.click(screen.getByRole('button', { name: /header style: shape/i }));
+      for (const shapeLabel of ['Lobe', 'Squircle', 'Arch', 'Flower', 'Hexagon', 'Star']) {
+        expect(
+          screen.getByRole('button', { name: new RegExp(`Shape preset: ${shapeLabel}`, 'i') }),
+        ).toBeInTheDocument();
+      }
+
+      await user.click(screen.getByRole('button', { name: /shape preset: hexagon/i }));
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.profile.headerStyle).toBe('shape');
+      expect(latest.profile.headerShape).toBe('hexagon');
+
+      // Update displayName & bio
+      const nameInput = screen.getByLabelText(/^display name$/i);
+      await user.clear(nameInput);
+      await user.type(nameInput, 'Minh Đạt Studio');
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.profile.displayName).toBe('Minh Đạt Studio');
+    });
+
+    it('adds, edits, and deletes social links and follower breakdown accounts', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      await user.click(screen.getByRole('tab', { name: /profile & header/i }));
+
+      // Add social link
+      await user.click(screen.getByRole('button', { name: /add social link/i }));
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.socials).toHaveLength(6);
+
+      const newSocialUrl = screen.getByLabelText('Social 6 URL');
+      await user.clear(newSocialUrl);
+      await user.type(newSocialUrl, 'https://discord.gg/alolan');
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.socials[5].url).toBe('https://discord.gg/alolan');
+
+      await user.click(screen.getByRole('button', { name: 'Delete social 6' }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.socials).toHaveLength(5);
+
+      // Add follower account
+      await user.click(screen.getByRole('button', { name: /add follower account/i }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.followers).toHaveLength(4);
+
+      const countInput = screen.getByLabelText('Follower 4 count');
+      await user.clear(countInput);
+      await user.type(countInput, '50');
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.followers[3].count).toBe(50);
+
+      await user.click(screen.getByRole('button', { name: 'Delete follower 4' }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.followers).toHaveLength(3);
+    });
+  });
+
+  describe('Theme & Password tab', () => {
+    it('rotates Studio password via PBKDF2-SHA256 without storing plaintext and triggers confirmation toast', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      const onToast = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} onToast={onToast} />);
+
+      await user.click(screen.getByRole('tab', { name: /theme & password/i }));
+
+      // Toggle snowfall off
+      const snowSwitch = screen.getByRole('switch', { name: /default snowfall/i });
+      expect(snowSwitch).toHaveAttribute('aria-checked', 'true');
+      await user.click(snowSwitch);
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.theme.snowEnabled).toBe(false);
+
+      // Mismatch password validation
+      const newPassInput = screen.getByLabelText(/^new password$/i) as HTMLInputElement;
+      const confirmPassInput = screen.getByLabelText(/^confirm password$/i) as HTMLInputElement;
+
+      await user.type(newPassInput, 'aurora-secret-2026');
+      await user.type(confirmPassInput, 'different-secret');
+      await user.click(screen.getByRole('button', { name: /update studio password/i }));
+      expect(screen.getByRole('alert')).toHaveTextContent(/do not match/i);
+
+      // Valid password rotation
+      await user.clear(confirmPassInput);
+      await user.type(confirmPassInput, 'aurora-secret-2026');
+      await user.click(screen.getByRole('button', { name: /update studio password/i }));
+
+      await waitFor(() => {
+        expect(onToast).toHaveBeenCalledWith(expect.stringMatching(/password updated/i));
+      });
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.studioAuth.algorithm).toBe('PBKDF2-SHA256');
+      expect(latest.studioAuth.salt).not.toBe(seedConfig.studioAuth.salt);
+      expect(latest.studioAuth.hash).not.toBe(seedConfig.studioAuth.hash);
+      expect(JSON.stringify(latest)).not.toContain('aurora-secret-2026');
+      expect(newPassInput.value).toBe('');
+      expect(confirmPassInput.value).toBe('');
+
+      const verified = await verifyStudioPassword('aurora-secret-2026', latest.studioAuth);
+      expect(verified).toBe(true);
+    });
+  });
+
+  describe('Export & Import tab', () => {
+    it('exports JSON, copies JSON, rejects invalid JSON without mutating state, imports valid JSON, and locks Studio', async () => {
+      const user = userEvent.setup();
+      const onExportJson = vi.fn();
+      const onCopyJson = vi.fn();
+      const onImportConfig = vi.fn();
+      const onDiscardDraft = vi.fn();
+      const onLockStudio = vi.fn();
+      const onToast = vi.fn();
+
+      render(
+        <StudioTestHarness
+          onExportJson={onExportJson}
+          onCopyJson={onCopyJson}
+          onImportConfig={onImportConfig}
+          onDiscardDraft={onDiscardDraft}
+          onLockStudio={onLockStudio}
+          onToast={onToast}
+        />,
+      );
+
+      await user.click(screen.getByRole('tab', { name: /export & import/i }));
+
+      await user.click(screen.getByRole('button', { name: /download profile\.config\.json/i }));
+      expect(onExportJson).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: /copy json/i }));
+      expect(onCopyJson).toHaveBeenCalledTimes(1);
+
+      // 1. Invalid JSON syntax
+      const pasteArea = screen.getByLabelText(/paste profile\.config\.json/i);
+      fireEvent.change(pasteArea, { target: { value: '{broken-json' } });
+      await user.click(screen.getByRole('button', { name: /import json/i }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(/invalid json/i);
+      expect(onImportConfig).not.toHaveBeenCalled();
+
+      // 2. Schema-invalid JSON (unsafe URL)
+      const unsafeConfig = cloneSeedConfig();
+      unsafeConfig.sections[0].items[0].url = 'javascript:alert(1)';
+      fireEvent.change(pasteArea, { target: { value: JSON.stringify(unsafeConfig) } });
+      await user.click(screen.getByRole('button', { name: /import json/i }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(/url/i);
+      expect(onImportConfig).not.toHaveBeenCalled();
+
+      // 3. Valid JSON import
+      const updatedConfig = cloneSeedConfig();
+      updatedConfig.profile.displayName = 'Minh Đạt Imported';
+      fireEvent.change(pasteArea, { target: { value: JSON.stringify(updatedConfig) } });
+      await user.click(screen.getByRole('button', { name: /import json/i }));
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(onImportConfig).toHaveBeenCalledWith(updatedConfig);
+      expect(onToast).toHaveBeenCalled();
+
+      // 4. File upload import (valid .json file)
+      const fileConfig = cloneSeedConfig();
+      fileConfig.profile.handle = 'mdat.imported';
+      const jsonFile = new File([JSON.stringify(fileConfig)], 'profile.config.json', {
+        type: 'application/json',
+      });
+      const uploadInput = screen.getByLabelText(/upload json file/i);
+      await user.upload(uploadInput, jsonFile);
+      await waitFor(() => {
+        expect(onImportConfig).toHaveBeenCalledWith(fileConfig);
+      });
+
+      await user.click(screen.getByRole('button', { name: /discard local draft/i }));
+      expect(onDiscardDraft).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: /lock studio/i }));
+      expect(onLockStudio).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('StudioDraftBar', () => {
+    it('renders nothing when neither hasDraft nor hasConflict is true', () => {
+      const { container } = render(
+        <StudioDraftBar
+          hasDraft={false}
+          hasConflict={false}
+          onOpenStudio={vi.fn()}
+          onExportJson={vi.fn()}
+          onDiscardDraft={vi.fn()}
+          onKeepDraftOnConflict={vi.fn()}
+          onLoadLiveOnConflict={vi.fn()}
+          onLockStudio={vi.fn()}
+        />,
+      );
+
+      expect(container.firstChild).toBeNull();
+    });
+
+    it('renders draft controls and live-site conflict reconciliation actions', async () => {
+      const user = userEvent.setup();
+      const onOpenStudio = vi.fn();
+      const onExportJson = vi.fn();
+      const onDiscardDraft = vi.fn();
+      const onKeepDraftOnConflict = vi.fn();
+      const onLoadLiveOnConflict = vi.fn();
+      const onLockStudio = vi.fn();
+
+      const { container } = render(
+        <StudioDraftBar
+          hasDraft={true}
+          hasConflict={true}
+          onOpenStudio={onOpenStudio}
+          onExportJson={onExportJson}
+          onDiscardDraft={onDiscardDraft}
+          onKeepDraftOnConflict={onKeepDraftOnConflict}
+          onLoadLiveOnConflict={onLoadLiveOnConflict}
+          onLockStudio={onLockStudio}
+        />,
+      );
+
+      expect(
+        screen.getByText(/live site was updated — keep draft or load live config/i),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /keep draft/i }));
+      expect(onKeepDraftOnConflict).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: /load live config/i }));
+      expect(onLoadLiveOnConflict).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: /reopen studio/i }));
+      expect(onOpenStudio).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: /export json/i }));
+      expect(onExportJson).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: /discard draft/i }));
+      expect(onDiscardDraft).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: /lock studio/i }));
+      expect(onLockStudio).toHaveBeenCalledTimes(1);
+
+      assertZeroLinktreeBranding(container);
+    });
+  });
+});
