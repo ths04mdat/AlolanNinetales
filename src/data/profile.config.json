@@ -291,7 +291,7 @@
   "theme": {
     "snowEnabled": true,
     "snowIntensity": "subtle",
-    "showQrWidget": true
+    "showQrWidget": false
   },
   "syncSettings": {
     "autoSyncOnLoad": true,
