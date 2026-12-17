@@ -252,3 +252,30 @@ Beyond standard links, `profile.config.json` supports an unrestricted `contentTy
 - Internal file/component folder layout and TypeScript interfaces for `ProfileConfig`, `Section`, `LinkItem`, `MediaItem`, `StudioAuth`, and draft persistence hooks.
 - Exact CSS animation timings for fanned-card hover spring, snowfall particle drift, and modal entrance/exit transitions.
 - Default initial setup password hash documented in `README.md` (with clear instructions to change it before deploying publicly on GitHub Pages) plus unit/integration test suite structure.
+
+---
+
+## 6. Phase 2 Enhancements (Approved 2026-12-17)
+
+### 6.1 Collection / Section 4-Mode Layouts & Drag-and-Drop
+- Every `Section` (Collection) unlocks all 4 Linktree Collection layouts via `layout?: 'list' | 'grid' | 'carousel' | 'showcase'` (default `'list'` so seeded `mdat.ths04` sections stay 100% faithful out of the box):
+  1. **`list`**: Classic vertical stack (`gap: 14px`).
+  2. **`grid`** *(Pro unlocked)*: Responsive 2-column card grid displaying rounded thumbnail/icon tiles, titles, and 3-dot share triggers cleanly.
+  3. **`carousel`** *(Pro unlocked)*: Horizontal scroll-snap card strip with peeking neighbors and accessible Previous/Next controls.
+  4. **`showcase`** *(Pro unlocked)*: Spotlight hero treatment for the first item paired with a sleek 2-column grid shelf for remaining items.
+- In Studio (`Links & Content`), each collection renders a Linktree-inspired Collection Card: folder icon, inline editable title (`"Add collection title"`), quick `+` button, collapse/expand chevron, `⋮` actions menu (Move up/down, Duplicate, Delete), a visual **4-Mode Collection Layout Picker (`List`, `Grid`, `Carousel`, `Showcase`)**, a drag-and-drop area (`"Add or drag links into this collection"`) supporting dragging items within or across collections (plus an accessible `"Move to collection"` selector for touch/keyboard), and a full-width `+ Add` pill button.
+
+### 6.2 Confirmed-Connected Social Profile Avatar Import & Refresh Auto-Sync
+- **Static GitHub Pages CORS Constraint & Hybrid Architecture:** Because Facebook, Instagram, and TikTok block direct browser CORS scraping from static GitHub Pages sites, live sync uses a transparent hybrid static architecture:
+  1. **Direct Browser Live Sync on Page Refresh:** Automatically refreshes open CORS endpoints (`api.github.com/users/<handle>` for real avatar & follower count, `reddit.com/user/<handle>/about.json` for avatar/stats, `unavatar.io/<platform>/<handle>` for public social avatars with graceful local fallback) AND fetches cache-busted `./assets/live-sync.json?t=<timestamp>` plus an optional owner-configured `customSyncEndpoint`.
+  2. **Scheduled GitHub Actions Sync (`.github/workflows/sync-profiles.yml` + `scripts/sync-profiles.ts`):** Runs every 6 hours (or manually via `workflow_dispatch`) to sync GitHub/Reddit automatically plus optional YouTube Data API (`YOUTUBE_API_KEY`) and Meta Graph API (`META_GRAPH_TOKEN`) secrets into `public/assets/live-sync.json` for zero-server live updates on GitHub Pages.
+- **Confirmed Connected Studio Workflow:**
+  - Any `LinkItem` thumbnail, `Profile` avatar, or `FollowerAccount` can be connected to a social platform + handle (`ConnectedProfileRef`: `{ platform, handle, confirmed, autoSyncAvatar, autoSyncFollowers, lastSyncedAt, verifiedLabel }`).
+  - Clicking **Connect & Import** in Studio verifies/fetches the profile avatar (importing it as the thumbnail alongside manual upload/URL) and live follower count (when supported), marking the entry **Confirmed Connected** (also shown as a subtle verified badge in `FollowersModal`).
+  - Every page load/refresh refreshes confirmed-connected accounts when `syncSettings.autoSyncOnLoad` is enabled, always falling back seamlessly to saved local assets/counts if a network or platform request is blocked.
+
+### 6.3 Prominent Yet Refined Alolan Ninetales (Cửu Vĩ Hồ) Visual Identity
+- **Nine-Tailed Fox Favicon & Top-Left Button Icon:** Replace the generic snowflake star in `public/favicon.svg` and TopBar `About & Theme` button (`AlolanCrestIcon`) with a crisp, unmistakable **Alolan Ninetales nine-tailed fox crest SVG** (pointed fox ears, swept icy plume, flowing 9-tail silhouette).
+- **Visible Alolan Ninetales Fox Artwork Across Desktop & Mobile:**
+  - **Desktop Backdrop (`AlolanAtmosphere.tsx`):** A handcrafted multi-layer pastel SVG **seated full-body Alolan Ninetales (Cửu Vĩ Hồ)** in harmonious Buttercream Aurora cream-pearl, icy-aurora blue, and sunlit gold tones gracefully flanking the left side of the 580px card (paired with flowing frost-tail wisps on the right, `pointer-events-none`, non-intrusive).
+  - **In-Card & Mobile Presence:** A subtle translucent Alolan Ninetales silhouette tucked behind the header aura, a refined miniature nine-tailed fox crest divider above the footer CTA (clearly visible on both mobile `< 576px` and desktop), and a framed Alolan Ninetales `#038` portrait showcase inside `AlolanAboutModal`.
