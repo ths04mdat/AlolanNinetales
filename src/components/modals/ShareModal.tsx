@@ -65,6 +65,50 @@ function formatDisplayUrl(rawUrl: string): string {
   return rawUrl.replace(/^https?:\/\/(?:www\.)?/i, '').replace(/\/+$/, '');
 }
 
+async function writeToClipboard(text: string): Promise<boolean> {
+  if (!text) return false;
+
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback for non-HTTPS or social in-app WebViews
+    }
+  }
+
+  if (typeof document === 'undefined' || typeof document.execCommand !== 'function') {
+    return false;
+  }
+
+  const activeElement =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '-9999px';
+  textarea.style.left = '-9999px';
+  textarea.style.opacity = '0';
+
+  try {
+    document.body.appendChild(textarea);
+    textarea.focus({ preventScroll: true });
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    if (textarea.parentNode) {
+      textarea.parentNode.removeChild(textarea);
+    }
+    if (activeElement && activeElement.isConnected) {
+      activeElement.focus({ preventScroll: true });
+    }
+  }
+}
+
 /**
  * Interactive Share modal supporting Profile sharing (obsidian-aurora preview card + QR tab)
  * and Per-Link sharing (warm cream preview card + Open link CTA) with desktop Messenger fallback.
@@ -123,19 +167,6 @@ export function ShareModal({
 
   const shareTargets = buildShareTargets(shareUrl, shareTitle);
 
-  const writeToClipboard = async (text: string): Promise<boolean> => {
-    if (!text) return false;
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-      return false;
-    } catch {
-      return false;
-    }
-  };
-
   const handleCopy = async () => {
     if (!shareUrl) {
       onToast('No valid link available to copy');
@@ -167,22 +198,40 @@ export function ShareModal({
     if (isMobileClient()) {
       const deepLink = `fb-messenger://share/?link=${encodeURIComponent(shareUrl)}`;
       if (typeof window !== 'undefined' && typeof window.open === 'function') {
-        window.open(deepLink, '_blank', 'noopener,noreferrer');
-        return;
+        const opened = window.open(deepLink, '_blank', 'noopener,noreferrer');
+        if (opened !== null) {
+          return;
+        }
       }
+
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         try {
           await navigator.share({ title: shareTitle, url: shareUrl });
-        } catch {
-          // User cancelled native share sheet
+          return;
+        } catch (error) {
+          const isAbortError =
+            typeof error === 'object' &&
+            error !== null &&
+            (error as { name?: string }).name === 'AbortError';
+          if (isAbortError) {
+            return;
+          }
         }
       }
+
+      const copied = await writeToClipboard(shareUrl);
+      if (!isMountedRef.current) return;
+      onToast(copied ? 'Link copied — paste in Messenger' : 'Unable to copy link');
       return;
     }
 
-    await writeToClipboard(shareUrl);
+    const copied = await writeToClipboard(shareUrl);
     if (!isMountedRef.current) return;
-    onToast('Link copied — paste in Messenger');
+    onToast(
+      copied
+        ? 'Link copied — paste in Messenger'
+        : 'Unable to copy link — opening Messenger',
+    );
     if (typeof window !== 'undefined' && typeof window.open === 'function') {
       window.open('https://www.messenger.com/', '_blank', 'noopener,noreferrer');
     }

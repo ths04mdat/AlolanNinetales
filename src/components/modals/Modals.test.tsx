@@ -77,6 +77,58 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       expect(screen.getByText(/copied/i)).toBeInTheDocument();
     });
 
+    it('falls back to document.execCommand("copy") when navigator.clipboard.writeText rejects', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+        new Error('Clipboard unavailable'),
+      );
+      const originalExecCommand = (
+        document as Document & { execCommand?: (commandId: string) => boolean }
+      ).execCommand;
+      let copiedValue = '';
+      const execCommandMock = vi.fn((commandId: string) => {
+        if (commandId === 'copy') {
+          const activeTextarea = document.querySelector('textarea');
+          copiedValue = activeTextarea?.value ?? '';
+          return true;
+        }
+        return false;
+      });
+      Object.defineProperty(document, 'execCommand', {
+        value: execCommandMock,
+        configurable: true,
+        writable: true,
+      });
+      const onToast = vi.fn();
+
+      try {
+        render(
+          <ShareModal
+            isOpen={true}
+            mode="profile"
+            profile={seedConfig.profile}
+            pageUrl={PAGE_URL}
+            onClose={vi.fn()}
+            onToast={onToast}
+          />,
+        );
+
+        await user.click(screen.getByRole('button', { name: /copy link/i }));
+
+        expect(execCommandMock).toHaveBeenCalledWith('copy');
+        expect(copiedValue).toBe(PAGE_URL);
+        expect(onToast).toHaveBeenCalledWith('Link copied!');
+        expect(screen.getByText(/copied!/i)).toBeInTheDocument();
+        expect(document.querySelector('textarea')).toBeNull();
+      } finally {
+        Object.defineProperty(document, 'execCommand', {
+          value: originalExecCommand,
+          configurable: true,
+          writable: true,
+        });
+      }
+    });
+
     it('handles Messenger click on desktop by copying URL, showing Messenger toast, and opening messenger.com', async () => {
       const user = userEvent.setup();
       const writeTextSpy = vi
@@ -107,14 +159,61 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       );
     });
 
-    it('handles Messenger click on mobile via fb-messenger:// deep link', async () => {
+    it('reports failed copy accurately when Messenger desktop fallback cannot copy link', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+        new Error('Permission denied'),
+      );
+      const originalExecCommand = (
+        document as Document & { execCommand?: (commandId: string) => boolean }
+      ).execCommand;
+      Object.defineProperty(document, 'execCommand', {
+        value: vi.fn(() => false),
+        configurable: true,
+        writable: true,
+      });
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const onToast = vi.fn();
+
+      try {
+        render(
+          <ShareModal
+            isOpen={true}
+            mode="profile"
+            profile={seedConfig.profile}
+            pageUrl={PAGE_URL}
+            onClose={vi.fn()}
+            onToast={onToast}
+          />,
+        );
+
+        await user.click(screen.getByRole('button', { name: /messenger/i }));
+
+        expect(onToast).toHaveBeenCalledWith('Unable to copy link — opening Messenger');
+        expect(openSpy).toHaveBeenCalledWith(
+          'https://www.messenger.com/',
+          '_blank',
+          'noopener,noreferrer',
+        );
+      } finally {
+        Object.defineProperty(document, 'execCommand', {
+          value: originalExecCommand,
+          configurable: true,
+          writable: true,
+        });
+      }
+    });
+
+    it('handles Messenger click on mobile via fb-messenger:// deep link when window.open succeeds', async () => {
       const user = userEvent.setup();
       const originalUa = navigator.userAgent;
       Object.defineProperty(navigator, 'userAgent', {
         value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)',
         configurable: true,
       });
-      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const openSpy = vi
+        .spyOn(window, 'open')
+        .mockImplementation(() => ({} as Window));
 
       try {
         render(
@@ -139,6 +238,70 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
         Object.defineProperty(navigator, 'userAgent', {
           value: originalUa,
           configurable: true,
+        });
+      }
+    });
+
+    it('falls back to navigator.share and then clipboard copy when mobile window.open returns null', async () => {
+      const user = userEvent.setup();
+      const originalUa = navigator.userAgent;
+      const originalShare = navigator.share;
+      Object.defineProperty(navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)',
+        configurable: true,
+      });
+      const shareMock = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'share', {
+        value: shareMock,
+        configurable: true,
+        writable: true,
+      });
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const writeTextSpy = vi
+        .spyOn(navigator.clipboard, 'writeText')
+        .mockResolvedValue(undefined);
+      const onToast = vi.fn();
+
+      try {
+        render(
+          <ShareModal
+            isOpen={true}
+            mode="profile"
+            profile={seedConfig.profile}
+            pageUrl={PAGE_URL}
+            onClose={vi.fn()}
+            onToast={onToast}
+          />,
+        );
+
+        await user.click(screen.getByRole('button', { name: /messenger/i }));
+
+        expect(openSpy).toHaveBeenCalledWith(
+          `fb-messenger://share/?link=${encodeURIComponent(PAGE_URL)}`,
+          '_blank',
+          'noopener,noreferrer',
+        );
+        expect(shareMock).toHaveBeenCalledWith({
+          title: `${seedConfig.profile.displayName} (@${seedConfig.profile.handle})`,
+          url: PAGE_URL,
+        });
+        expect(writeTextSpy).not.toHaveBeenCalled();
+
+        // If navigator.share rejects with non-AbortError, fall back to copying + toast
+        shareMock.mockRejectedValueOnce(new Error('Share failed'));
+        await user.click(screen.getByRole('button', { name: /messenger/i }));
+
+        expect(writeTextSpy).toHaveBeenCalledWith(PAGE_URL);
+        expect(onToast).toHaveBeenCalledWith('Link copied — paste in Messenger');
+      } finally {
+        Object.defineProperty(navigator, 'userAgent', {
+          value: originalUa,
+          configurable: true,
+        });
+        Object.defineProperty(navigator, 'share', {
+          value: originalShare,
+          configurable: true,
+          writable: true,
         });
       }
     });
