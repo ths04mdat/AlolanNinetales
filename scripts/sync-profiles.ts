@@ -52,6 +52,15 @@ function collectConfirmedTargets(config: ProfileConfig): SyncTarget[] {
   return Array.from(seen.values());
 }
 
+function sanitizeHttpUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim().replaceAll('&amp;', '&');
+  if (!trimmed) return undefined;
+  const safe = sanitizeImageUrl(trimmed);
+  if (!safe || !/^https?:\/\//i.test(safe)) return undefined;
+  return safe;
+}
+
 async function fetchJsonSafe(
   url: string,
   headers?: Record<string, string>,
@@ -85,10 +94,7 @@ async function syncGitHub(handle: string, now: string): Promise<LiveSyncEntry | 
   );
   if (!data) return null;
 
-  const avatarUrl =
-    typeof data.avatar_url === 'string'
-      ? (sanitizeImageUrl(data.avatar_url) ?? undefined)
-      : undefined;
+  const avatarUrl = sanitizeHttpUrl(data.avatar_url);
   const followersCount =
     typeof data.followers === 'number' && Number.isFinite(data.followers) && data.followers >= 0
       ? Math.round(data.followers)
@@ -118,13 +124,7 @@ async function syncReddit(handle: string, now: string): Promise<LiveSyncEntry | 
       : null;
   if (!data) return null;
 
-  const rawIcon =
-    typeof data.icon_img === 'string'
-      ? data.icon_img.replaceAll('&amp;', '&')
-      : typeof data.snoovatar_img === 'string'
-        ? data.snoovatar_img.replaceAll('&amp;', '&')
-        : '';
-  const avatarUrl = rawIcon ? (sanitizeImageUrl(rawIcon) ?? undefined) : undefined;
+  const avatarUrl = sanitizeHttpUrl(data.icon_img) ?? sanitizeHttpUrl(data.snoovatar_img);
 
   const sub =
     typeof data.subreddit === 'object' && data.subreddit !== null
@@ -178,12 +178,10 @@ async function syncYouTube(handle: string, now: string): Promise<LiveSyncEntry |
     snippet && typeof snippet.thumbnails === 'object' && snippet.thumbnails !== null
       ? (snippet.thumbnails as Record<string, Record<string, unknown>>)
       : null;
-  const rawThumb =
-    (typeof thumbs?.high?.url === 'string' && thumbs.high.url) ||
-    (typeof thumbs?.medium?.url === 'string' && thumbs.medium.url) ||
-    (typeof thumbs?.default?.url === 'string' && thumbs.default.url) ||
-    '';
-  const avatarUrl = rawThumb ? (sanitizeImageUrl(rawThumb) ?? undefined) : undefined;
+  const avatarUrl =
+    sanitizeHttpUrl(thumbs?.high?.url) ??
+    sanitizeHttpUrl(thumbs?.medium?.url) ??
+    sanitizeHttpUrl(thumbs?.default?.url);
 
   const parsedSubs =
     statistics && typeof statistics.subscriberCount === 'string'
@@ -231,13 +229,9 @@ async function syncMetaGraph(
   const data = await fetchJsonSafe(url);
   if (!data) return null;
 
-  const rawPicture =
-    typeof data.profile_picture_url === 'string'
-      ? data.profile_picture_url
-      : typeof (data.picture as { data?: { url?: unknown } } | undefined)?.data?.url === 'string'
-        ? ((data.picture as { data: { url: string } }).data.url)
-        : '';
-  const avatarUrl = rawPicture ? (sanitizeImageUrl(rawPicture) ?? undefined) : undefined;
+  const avatarUrl =
+    sanitizeHttpUrl(data.profile_picture_url) ??
+    sanitizeHttpUrl((data.picture as { data?: { url?: unknown } } | undefined)?.data?.url);
 
   const rawCount =
     typeof data.followers_count === 'number'

@@ -69,7 +69,7 @@ export function normalizeSocialHandle(rawHandle: string): string | null {
   if (typeof rawHandle !== 'string') return null;
   let cleaned = rawHandle.trim().replace(/^@+/, '').replace(/\/+$/, '');
   if (!cleaned || cleaned.length > 120) return null;
-  if (cleaned.includes('..') || !SAFE_HANDLE_RE.test(cleaned)) {
+  if (/^\.+$/.test(cleaned) || cleaned.includes('..') || !SAFE_HANDLE_RE.test(cleaned)) {
     return null;
   }
   return cleaned;

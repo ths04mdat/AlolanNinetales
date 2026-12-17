@@ -44,6 +44,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add public/assets/live-sync.json
             git commit -m "chore: sync confirmed social profile avatars and follower counts"
+            git pull --rebase origin main || true
             git push
           else
             echo "No profile sync changes to commit."

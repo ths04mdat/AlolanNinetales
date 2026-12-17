@@ -55,10 +55,14 @@ describe('socialSync', () => {
       );
     });
 
-    it('rejects empty, malformed, path-traversal, and malicious handles or unknown platforms', () => {
+    it('rejects empty, malformed, dot-only, path-traversal, and malicious handles or unknown platforms', () => {
       expect(buildPublicAvatarUrl('instagram', '')).toBeNull();
       expect(buildPublicAvatarUrl('instagram', '   ')).toBeNull();
       expect(buildPublicAvatarUrl('instagram', '@')).toBeNull();
+      expect(buildPublicAvatarUrl('github', '.')).toBeNull();
+      expect(buildPublicAvatarUrl('github', './')).toBeNull();
+      expect(buildPublicAvatarUrl('github', '@.')).toBeNull();
+      expect(buildPublicAvatarUrl('github', '...')).toBeNull();
       expect(buildPublicAvatarUrl('github', '../evil')).toBeNull();
       expect(buildPublicAvatarUrl('github', 'user/extra')).toBeNull();
       expect(buildPublicAvatarUrl('github', 'javascript:alert(1)')).toBeNull();
