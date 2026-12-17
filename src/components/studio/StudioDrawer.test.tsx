@@ -331,7 +331,7 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('edits type-specific commerce, contact, event, and text metadata fields cleanly', async () => {
+    it('edits type-specific commerce and text metadata fields cleanly', async () => {
       const user = userEvent.setup();
       const onConfigSpy = vi.fn();
       render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
@@ -343,6 +343,7 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       await user.click(cat1.getByRole('button', { name: /product card/i }));
 
       await user.click(screen.getByRole('button', { name: 'Edit Featured Product' }));
+      expect(screen.getByLabelText(/monochrome icon/i)).toHaveValue('commerce');
       fireEvent.change(screen.getByLabelText(/^price$/i), { target: { value: '250.000' } });
       let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
       expect(latest.sections[2].items[2].commerceMeta?.price).toBe('250.000');
@@ -361,6 +362,143 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
       expect(latest.sections[2].items[3].textBody).toBe('Updated Buttercream Aurora note');
       expect(latest.sections[2].items[3].textAlign).toBe('center');
+    });
+
+    it('edits event startIso buffering, contact metadata, and catalog content icons cleanly', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      // Add an Upcoming Event block to section 3 (index 2), verify calendar icon, clear startIso without snap-back, and edit location
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+      const catEvent = within(screen.getByRole('dialog', { name: /add content/i }));
+      await user.click(catEvent.getByRole('button', { name: 'Events' }));
+      await user.click(catEvent.getByRole('button', { name: /upcoming event/i }));
+
+      await user.click(screen.getByRole('button', { name: 'Edit Upcoming Event' }));
+      expect(screen.getByLabelText(/monochrome icon/i)).toHaveValue('calendar');
+
+      const startIsoInput = screen.getByLabelText(/start date\/time/i) as HTMLInputElement;
+      await user.clear(startIsoInput);
+      expect(startIsoInput.value).toBe('');
+      await user.type(startIsoInput, '2026-12-31T20:00:00Z');
+      fireEvent.change(screen.getByLabelText(/location \/ venue/i), {
+        target: { value: 'Ho Chi Minh City' },
+      });
+
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[2].eventMeta?.startIso).toBe('2026-12-31T20:00:00Z');
+      expect(latest.sections[2].items[2].eventMeta?.location).toBe('Ho Chi Minh City');
+
+      // Clearing startIso and blurring restores a valid non-empty fallback ISO value
+      await user.clear(startIsoInput);
+      expect(startIsoInput.value).toBe('');
+      fireEvent.blur(startIsoInput);
+      expect(startIsoInput.value.length).toBeGreaterThan(0);
+
+      // Add a Contact vCard block to section 3 (index 3), verify phone icon, and edit email/phone/copyValue
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+      const catContact = within(screen.getByRole('dialog', { name: /add content/i }));
+      await user.click(catContact.getByRole('button', { name: 'Contact' }));
+      await user.click(catContact.getByRole('button', { name: /save contact/i }));
+
+      await user.click(screen.getByRole('button', { name: 'Edit Save My Contact' }));
+      expect(screen.getByLabelText(/monochrome icon/i)).toHaveValue('phone');
+
+      fireEvent.change(screen.getByLabelText(/^email$/i), {
+        target: { value: 'dat@alolan.dev' },
+      });
+      fireEvent.change(screen.getByLabelText(/^phone$/i), {
+        target: { value: '+84901234567' },
+      });
+      fireEvent.change(screen.getByLabelText(/1-click copy value/i), {
+        target: { value: 'dat@alolan.dev' },
+      });
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[3].contactMeta).toMatchObject({
+        email: 'dat@alolan.dev',
+        phone: '+84901234567',
+        copyValue: 'dat@alolan.dev',
+      });
+    });
+
+    it('manages StudioDrawer focus, traps Tab/Shift+Tab, locks body scroll cleanly across nested modals, and guards backdrop drag-clicks', async () => {
+      const user = userEvent.setup();
+
+      function ControlledDrawerTest() {
+        const [isOpen, setIsOpen] = useState(false);
+        const [config, setConfig] = useState<ProfileConfig>(() => cloneSeedConfig());
+
+        return (
+          <div>
+            <button type="button" onClick={() => setIsOpen(true)}>
+              Open Studio Trigger
+            </button>
+            <button type="button">Outside Background Button</button>
+            <StudioDrawer
+              isOpen={isOpen}
+              config={config}
+              onChangeConfig={setConfig}
+              onExportJson={vi.fn()}
+              onCopyJson={vi.fn()}
+              onImportConfig={vi.fn()}
+              onDiscardDraft={vi.fn()}
+              onLockStudio={vi.fn()}
+              onClose={() => setIsOpen(false)}
+              onToast={vi.fn()}
+            />
+          </div>
+        );
+      }
+
+      render(<ControlledDrawerTest />);
+
+      const openTrigger = screen.getByRole('button', { name: 'Open Studio Trigger' });
+      const outsideBtn = screen.getByRole('button', { name: 'Outside Background Button' });
+      openTrigger.focus();
+      expect(openTrigger).toHaveFocus();
+      expect(document.body.style.overflow).toBe('');
+
+      await user.click(openTrigger);
+
+      const drawerDialog = screen.getByRole('dialog', { name: /alolan studio/i });
+      expect(drawerDialog).toHaveFocus();
+      expect(document.body.style.overflow).toBe('hidden');
+
+      // Shift+Tab from dialog root wraps to last focusable element inside drawer, never escaping outside
+      await user.tab({ shift: true });
+      expect(drawerDialog.contains(document.activeElement)).toBe(true);
+      expect(outsideBtn).not.toHaveFocus();
+
+      // Tab from last focusable element wraps back to first focusable element (Close Studio)
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close Studio' })).toHaveFocus();
+      expect(outsideBtn).not.toHaveFocus();
+
+      // Opening and closing nested AddContentCatalogModal keeps body overflow locked until StudioDrawer itself closes
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+      expect(screen.getByRole('dialog', { name: /add content/i })).toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('hidden');
+
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog', { name: /add content/i })).toBeNull();
+      expect(document.body.style.overflow).toBe('hidden');
+
+      // mouseDown inside drawer input -> click on backdrop does NOT dismiss drawer
+      const backdrop = document.querySelector('[data-studio-backdrop="true"]') as HTMLElement;
+      expect(backdrop).not.toBeNull();
+      const newSectionInput = screen.getByLabelText(/new section title/i);
+      fireEvent.mouseDown(newSectionInput);
+      fireEvent.click(backdrop);
+      expect(screen.getByRole('dialog', { name: /alolan studio/i })).toBeInTheDocument();
+
+      // Direct mouseDown + click on backdrop closes drawer, restores body scroll & restores focus to trigger
+      fireEvent.mouseDown(backdrop);
+      fireEvent.click(backdrop);
+      expect(screen.queryByRole('dialog', { name: /alolan studio/i })).toBeNull();
+      expect(document.body.style.overflow).toBe('');
+      expect(openTrigger).toHaveFocus();
     });
   });
 
@@ -485,6 +623,26 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
 
       const verified = await verifyStudioPassword('aurora-secret-2026', latest.studioAuth);
       expect(verified).toBe(true);
+    });
+
+    it('rejects passwords shorter than 6 characters without mutating studioAuth or calling onToast', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      const onToast = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} onToast={onToast} />);
+
+      await user.click(screen.getByRole('tab', { name: /theme & password/i }));
+
+      const newPassInput = screen.getByLabelText(/^new password$/i);
+      const confirmPassInput = screen.getByLabelText(/^confirm password$/i);
+
+      await user.type(newPassInput, '12345');
+      await user.type(confirmPassInput, '12345');
+      await user.click(screen.getByRole('button', { name: /update studio password/i }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(/at least 6 characters/i);
+      expect(onConfigSpy).not.toHaveBeenCalled();
+      expect(onToast).not.toHaveBeenCalled();
     });
   });
 

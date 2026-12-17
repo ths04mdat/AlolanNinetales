@@ -56,6 +56,26 @@ const INPUT_CLASS =
   'w-full rounded-xl border border-[rgba(216,198,152,0.9)] bg-white px-3 py-2 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/55 focus:outline-none focus:border-[#5B7E96]';
 const LABEL_CLASS = 'block text-[11px] font-semibold text-[var(--ink-secondary)] mb-1';
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'area[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'iframe',
+  '[tabindex]:not([tabindex="-1"])',
+  '[contenteditable="true"]',
+].join(', ');
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.hasAttribute('disabled') || el.tabIndex < 0) return false;
+    if (el.hidden || el.closest('[hidden], [inert], [aria-hidden="true"]') !== null) return false;
+    return true;
+  });
+}
+
 let studioIdCounter = 0;
 
 function makeStudioId(prefix: string): string {
@@ -1197,6 +1217,8 @@ export function StudioDrawer({
   const titleId = useId();
   const [activeTab, setActiveTab] = useState<StudioTabId>('links');
   const [catalogSectionId, setCatalogSectionId] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const mouseDownOnBackdropRef = useRef(true);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -1206,6 +1228,36 @@ export function StudioDrawer({
     }
   }, [isOpen]);
 
+  // Move focus inside the drawer on open and restore it on close.
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previouslyFocused =
+      typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+
+    if (panelRef.current && !panelRef.current.contains(document.activeElement)) {
+      panelRef.current.focus({ preventScroll: true });
+    }
+
+    return () => {
+      if (previouslyFocused && previouslyFocused.isConnected) {
+        previouslyFocused.focus({ preventScroll: true });
+      }
+    };
+  }, [isOpen]);
+
+  // Lock body scroll while StudioDrawer owns the viewport; hand off cleanly when nested ModalShell opens.
+  useEffect(() => {
+    if (!isOpen || catalogSectionId !== null || typeof document === 'undefined') return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen, catalogSectionId]);
+
   useEffect(() => {
     if (!isOpen || catalogSectionId !== null) return;
 
@@ -1213,6 +1265,38 @@ export function StudioDrawer({
       if (event.key === 'Escape') {
         event.stopPropagation();
         onCloseRef.current();
+        return;
+      }
+
+      if (event.key === 'Tab') {
+        const panel = panelRef.current;
+        if (!panel) return;
+
+        const focusables = getFocusableElements(panel);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          panel.focus({ preventScroll: true });
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        const isInside = active !== null && panel.contains(active);
+        const activeIndex = active ? focusables.indexOf(active) : -1;
+
+        if (event.shiftKey) {
+          if (!isInside || activeIndex === -1 || active === first) {
+            event.preventDefault();
+            last.focus({ preventScroll: true });
+          }
+          return;
+        }
+
+        if (!isInside || activeIndex === -1 || active === last) {
+          event.preventDefault();
+          first.focus({ preventScroll: true });
+        }
       }
     };
 
@@ -1240,19 +1324,27 @@ export function StudioDrawer({
   return (
     <>
       <div
+        data-studio-backdrop="true"
+        onMouseDown={(e) => {
+          mouseDownOnBackdropRef.current = e.target === e.currentTarget;
+        }}
         onClick={(e) => {
-          if (e.target === e.currentTarget) {
+          const shouldClose = e.target === e.currentTarget && mouseDownOnBackdropRef.current;
+          mouseDownOnBackdropRef.current = true;
+          if (shouldClose) {
             onClose();
           }
         }}
         className="fixed inset-0 z-40 flex justify-end bg-[#211B14]/35 backdrop-blur-xs"
       >
         <div
+          ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
+          tabIndex={-1}
           style={{ background: 'var(--card-surface)' }}
-          className="relative w-full max-w-[780px] h-full flex flex-col border-l border-[rgba(220,206,170,0.9)] shadow-[-20px_0_60px_rgba(64,52,32,0.2)] text-[var(--ink-primary)]"
+          className="relative w-full max-w-[780px] h-full flex flex-col border-l border-[rgba(220,206,170,0.9)] shadow-[-20px_0_60px_rgba(64,52,32,0.2)] text-[var(--ink-primary)] focus:outline-none"
         >
           <header className="px-5 py-4 border-b border-[rgba(216,198,152,0.5)] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">

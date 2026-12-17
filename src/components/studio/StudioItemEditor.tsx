@@ -33,7 +33,23 @@ const SAFE_RASTER_MIME_TYPES = new Set([
   'image/webp',
   'image/gif',
 ]);
-const SUPPORTED_ICON_SET = new Set<string>(SUPPORTED_PLATFORM_NAMES);
+const CONTENT_ICON_NAMES = [
+  'commerce',
+  'phone',
+  'calendar',
+  'audio',
+  'video',
+  'image',
+  'link',
+  'text',
+  'crest',
+] as const;
+
+const STUDIO_ICON_OPTIONS: readonly string[] = Array.from(
+  new Set<string>([...SUPPORTED_PLATFORM_NAMES, ...CONTENT_ICON_NAMES]),
+);
+
+const SUPPORTED_ICON_SET = new Set<string>(STUDIO_ICON_OPTIONS);
 
 const INPUT_CLASS =
   'w-full rounded-xl border border-[rgba(216,198,152,0.9)] bg-white px-3 py-2 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/55 focus:outline-none focus:border-[#5B7E96]';
@@ -331,7 +347,18 @@ function EventMetaFields({
   const locId = useId();
   const ctaId = useId();
   const descId = useId();
-  const current: EventMeta = meta ?? { startIso: new Date().toISOString() };
+  const [fallbackIso] = useState(() => new Date().toISOString());
+  const current: EventMeta = meta ?? { startIso: fallbackIso };
+
+  // Buffer startIso locally so clearing the field mid-edit does not immediately snap back to "now".
+  const [startIsoDraft, setStartIsoDraft] = useState(current.startIso);
+  const isEditingStartRef = useRef(false);
+
+  useEffect(() => {
+    if (!isEditingStartRef.current && meta?.startIso !== undefined) {
+      setStartIsoDraft(meta.startIso);
+    }
+  }, [meta?.startIso]);
 
   return (
     <div className="rounded-2xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 p-3 space-y-2.5">
@@ -344,10 +371,25 @@ function EventMetaFields({
           <input
             id={startId}
             type="text"
-            value={current.startIso}
-            onChange={(e) =>
-              onUpdate({ ...current, startIso: e.target.value || new Date().toISOString() })
-            }
+            value={startIsoDraft}
+            onFocus={() => {
+              isEditingStartRef.current = true;
+            }}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              setStartIsoDraft(nextValue);
+              if (nextValue.trim().length > 0) {
+                onUpdate({ ...current, startIso: nextValue });
+              }
+            }}
+            onBlur={() => {
+              isEditingStartRef.current = false;
+              if (startIsoDraft.trim().length === 0) {
+                const restored = current.startIso || new Date().toISOString();
+                setStartIsoDraft(restored);
+                onUpdate({ ...current, startIso: restored });
+              }
+            }}
             placeholder="2026-12-25T19:00:00Z"
             className={INPUT_CLASS}
           />
@@ -921,9 +963,12 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
                 className={INPUT_CLASS}
               >
                 <option value="">None (use thumbnail)</option>
-                {SUPPORTED_PLATFORM_NAMES.map((name) => (
+                {STUDIO_ICON_OPTIONS.map((name) => (
                   <option key={name} value={name}>{name}</option>
                 ))}
+                {item.icon && !STUDIO_ICON_OPTIONS.includes(item.icon) && (
+                  <option value={item.icon}>{item.icon}</option>
+                )}
               </select>
             </div>
             <div>
@@ -940,6 +985,10 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
                 {SUPPORTED_PLATFORM_NAMES.map((name) => (
                   <option key={name} value={name}>{name}</option>
                 ))}
+                {item.platformBadge &&
+                  !(SUPPORTED_PLATFORM_NAMES as readonly string[]).includes(item.platformBadge) && (
+                    <option value={item.platformBadge}>{item.platformBadge}</option>
+                  )}
               </select>
             </div>
             <div>
@@ -1159,6 +1208,7 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
 
       {item.contentType === 'event' && (
         <EventMetaFields
+          key={item.id}
           meta={item.eventMeta}
           onUpdate={(eventMeta) => onChange({ ...item, eventMeta })}
         />
