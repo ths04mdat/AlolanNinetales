@@ -18,6 +18,7 @@ import type {
 } from '../../types/config';
 import { SUPPORTED_PLATFORM_NAMES } from '../icons/BrandIcons';
 import { DisplayModePicker } from './DisplayModePicker';
+import { UrlValidationHint, isUrlInputInvalid } from './UrlValidationHint';
 
 export interface StudioItemEditorProps {
   item: LinkItem;
@@ -126,7 +127,9 @@ function CommerceMetaFields({
   const ctaId = useId();
   const qrId = useId();
   const descId = useId();
+  const qrErrorId = useId();
   const current = meta ?? {};
+  const qrInvalid = isUrlInputInvalid(current.qrImageUrl);
 
   return (
     <div className="rounded-2xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 p-3 space-y-2.5">
@@ -195,10 +198,13 @@ function CommerceMetaFields({
             id={qrId}
             type="text"
             value={current.qrImageUrl ?? ''}
+            aria-invalid={qrInvalid || undefined}
+            aria-describedby={qrInvalid ? qrErrorId : undefined}
             onChange={(e) => onUpdate({ ...current, qrImageUrl: e.target.value })}
             placeholder="./assets/media/qr.png"
             className={INPUT_CLASS}
           />
+          <UrlValidationHint id={qrErrorId} value={current.qrImageUrl} />
         </div>
       </div>
       <div>
@@ -231,7 +237,9 @@ function ContactMetaFields({
   const copyValId = useId();
   const copyLabelId = useId();
   const noteId = useId();
+  const websiteErrorId = useId();
   const current = meta ?? {};
+  const websiteInvalid = isUrlInputInvalid(current.website);
 
   return (
     <div className="rounded-2xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 p-3 space-y-2.5">
@@ -295,9 +303,12 @@ function ContactMetaFields({
             id={websiteId}
             type="text"
             value={current.website ?? ''}
+            aria-invalid={websiteInvalid || undefined}
+            aria-describedby={websiteInvalid ? websiteErrorId : undefined}
             onChange={(e) => onUpdate({ ...current, website: e.target.value })}
             className={INPUT_CLASS}
           />
+          <UrlValidationHint id={websiteErrorId} value={current.website} allowContactSchemes />
         </div>
         <div>
           <label htmlFor={copyValId} className={LABEL_CLASS}>1-click copy value</label>
@@ -447,13 +458,23 @@ function FileMetaFields({
   onUpdate,
 }: {
   meta?: FileMeta;
-  onUpdate: (next: FileMeta) => void;
+  onUpdate: (next: FileMeta | undefined) => void;
 }) {
   const nameId = useId();
   const extId = useId();
   const sizeId = useId();
   const kindId = useId();
   const current = meta ?? {};
+
+  const emitFileMeta = (next: FileMeta) => {
+    const cleaned: FileMeta = {
+      ...(next.fileName ? { fileName: next.fileName } : {}),
+      ...(next.extension ? { extension: next.extension } : {}),
+      ...(next.sizeLabel ? { sizeLabel: next.sizeLabel } : {}),
+      ...(next.previewKind ? { previewKind: next.previewKind } : {}),
+    };
+    onUpdate(Object.keys(cleaned).length > 0 ? cleaned : undefined);
+  };
 
   return (
     <div className="rounded-2xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 p-3 space-y-2.5">
@@ -467,7 +488,7 @@ function FileMetaFields({
             id={nameId}
             type="text"
             value={current.fileName ?? ''}
-            onChange={(e) => onUpdate({ ...current, fileName: e.target.value })}
+            onChange={(e) => emitFileMeta({ ...current, fileName: e.target.value })}
             className={INPUT_CLASS}
           />
         </div>
@@ -477,7 +498,7 @@ function FileMetaFields({
             id={extId}
             type="text"
             value={current.extension ?? ''}
-            onChange={(e) => onUpdate({ ...current, extension: e.target.value })}
+            onChange={(e) => emitFileMeta({ ...current, extension: e.target.value })}
             placeholder="pdf"
             className={INPUT_CLASS}
           />
@@ -488,7 +509,7 @@ function FileMetaFields({
             id={sizeId}
             type="text"
             value={current.sizeLabel ?? ''}
-            onChange={(e) => onUpdate({ ...current, sizeLabel: e.target.value })}
+            onChange={(e) => emitFileMeta({ ...current, sizeLabel: e.target.value })}
             placeholder="1.2 MB"
             className={INPUT_CLASS}
           />
@@ -497,12 +518,17 @@ function FileMetaFields({
           <label htmlFor={kindId} className={LABEL_CLASS}>Preview kind</label>
           <select
             id={kindId}
-            value={current.previewKind ?? 'download'}
-            onChange={(e) =>
-              onUpdate({ ...current, previewKind: e.target.value as FilePreviewKind })
-            }
+            value={current.previewKind ?? ''}
+            onChange={(e) => {
+              const raw = e.target.value;
+              emitFileMeta({
+                ...current,
+                previewKind: raw ? (raw as FilePreviewKind) : undefined,
+              });
+            }}
             className={INPUT_CLASS}
           >
+            <option value="">Auto (from URL)</option>
             <option value="pdf">pdf</option>
             <option value="audio">audio</option>
             <option value="video">video</option>
@@ -528,7 +554,9 @@ function ProfileCardMetaFields({
   const statsId = useId();
   const avatarId = useId();
   const bioId = useId();
+  const avatarErrorId = useId();
   const current = meta ?? {};
+  const avatarInvalid = isUrlInputInvalid(current.avatarUrl);
 
   return (
     <div className="rounded-2xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 p-3 space-y-2.5">
@@ -575,9 +603,12 @@ function ProfileCardMetaFields({
             id={avatarId}
             type="text"
             value={current.avatarUrl ?? ''}
+            aria-invalid={avatarInvalid || undefined}
+            aria-describedby={avatarInvalid ? avatarErrorId : undefined}
             onChange={(e) => onUpdate({ ...current, avatarUrl: e.target.value })}
             className={INPUT_CLASS}
           />
+          <UrlValidationHint id={avatarErrorId} value={current.avatarUrl} />
         </div>
       </div>
       <div>
@@ -614,6 +645,9 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
   const textBodyId = useId();
   const textAlignId = useId();
   const textTintId = useId();
+  const urlErrorId = useId();
+  const embedUrlErrorId = useId();
+  const thumbErrorId = useId();
 
   const isMountedRef = useRef(true);
   const latestItemRef = useRef(item);
@@ -668,6 +702,7 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
 
   const handleLocalFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file) return;
 
     const cleanName = file.name.trim().replace(/^.*[/\\]/, '') || 'attachment';
@@ -798,7 +833,9 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
     applySmallImageChoice(chosenUrl, smallImageChoice);
   };
 
-  const hasInvalidUrl = Boolean(item.url?.trim() && sanitizeExternalUrl(item.url) === null);
+  const hasInvalidUrl = isUrlInputInvalid(item.url);
+  const hasInvalidEmbedUrl = isUrlInputInvalid(item.embedUrl);
+  const hasInvalidThumbUrl = isUrlInputInvalid(item.thumbnailUrl);
 
   const smartEmbed = item.url ? detectSmartEmbed(item.url) : null;
   const showSmartEmbedPill = Boolean(
@@ -881,16 +918,13 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
               id={urlId}
               type="text"
               value={item.url ?? ''}
+              aria-invalid={hasInvalidUrl || undefined}
+              aria-describedby={hasInvalidUrl ? urlErrorId : undefined}
               onChange={(e) => onChange({ ...item, url: e.target.value })}
               placeholder="https://... or ./assets/files/..."
               className={INPUT_CLASS}
             />
-            {hasInvalidUrl && (
-              <p className="mt-1 text-[11px] text-amber-800">
-                Enter a valid <code>https://</code>, <code>http://</code>, <code>mailto:</code>,{' '}
-                <code>tel:</code>, or <code>./assets/...</code> path.
-              </p>
-            )}
+            <UrlValidationHint id={urlErrorId} value={item.url} allowContactSchemes />
           </div>
 
           {showSmartEmbedPill && smartEmbed && (
@@ -932,10 +966,13 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
               id={embedUrlId}
               type="text"
               value={item.embedUrl ?? ''}
+              aria-invalid={hasInvalidEmbedUrl || undefined}
+              aria-describedby={hasInvalidEmbedUrl ? embedUrlErrorId : undefined}
               onChange={(e) => onChange({ ...item, embedUrl: e.target.value })}
               placeholder="https://open.spotify.com/embed/..."
               className={INPUT_CLASS}
             />
+            <UrlValidationHint id={embedUrlErrorId} value={item.embedUrl} />
           </div>
           <div>
             <label htmlFor={embedProviderId} className={LABEL_CLASS}>Embed provider label</label>
@@ -997,10 +1034,13 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
                 id={thumbId}
                 type="text"
                 value={item.thumbnailUrl ?? ''}
+                aria-invalid={hasInvalidThumbUrl || undefined}
+                aria-describedby={hasInvalidThumbUrl ? thumbErrorId : undefined}
                 onChange={(e) => onChange({ ...item, thumbnailUrl: e.target.value })}
                 placeholder="./assets/media/..."
                 className={INPUT_CLASS}
               />
+              <UrlValidationHint id={thumbErrorId} value={item.thumbnailUrl} />
             </div>
           </div>
 
@@ -1136,20 +1176,24 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <input
-                        type="text"
-                        aria-label={`Media ${idx + 1} image URL`}
-                        value={media.imageUrl}
-                        onChange={(e) => {
-                          const next = localMedia.map((m, mIdx) =>
-                            mIdx === idx ? { ...m, imageUrl: e.target.value } : m,
-                          );
-                          commitMediaList(next);
-                        }}
-                        placeholder="Image URL"
-                        className={INPUT_CLASS}
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-start">
+                      <div className="min-w-0">
+                        <input
+                          type="text"
+                          aria-label={`Media ${idx + 1} image URL`}
+                          aria-invalid={isUrlInputInvalid(media.imageUrl) || undefined}
+                          value={media.imageUrl}
+                          onChange={(e) => {
+                            const next = localMedia.map((m, mIdx) =>
+                              mIdx === idx ? { ...m, imageUrl: e.target.value } : m,
+                            );
+                            commitMediaList(next);
+                          }}
+                          placeholder="Image URL"
+                          className={INPUT_CLASS}
+                        />
+                        <UrlValidationHint value={media.imageUrl} />
+                      </div>
                       <input
                         type="text"
                         aria-label={`Media ${idx + 1} caption`}
@@ -1163,19 +1207,23 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
                         placeholder="Caption (optional)"
                         className={INPUT_CLASS}
                       />
-                      <input
-                        type="text"
-                        aria-label={`Media ${idx + 1} link URL`}
-                        value={media.url ?? ''}
-                        onChange={(e) => {
-                          const next = localMedia.map((m, mIdx) =>
-                            mIdx === idx ? { ...m, url: e.target.value } : m,
-                          );
-                          commitMediaList(next);
-                        }}
-                        placeholder="Item URL (optional)"
-                        className={INPUT_CLASS}
-                      />
+                      <div className="min-w-0">
+                        <input
+                          type="text"
+                          aria-label={`Media ${idx + 1} link URL`}
+                          aria-invalid={isUrlInputInvalid(media.url) || undefined}
+                          value={media.url ?? ''}
+                          onChange={(e) => {
+                            const next = localMedia.map((m, mIdx) =>
+                              mIdx === idx ? { ...m, url: e.target.value } : m,
+                            );
+                            commitMediaList(next);
+                          }}
+                          placeholder="Item URL (optional)"
+                          className={INPUT_CLASS}
+                        />
+                        <UrlValidationHint value={media.url} allowContactSchemes />
+                      </div>
                     </div>
                   </div>
                 ))}

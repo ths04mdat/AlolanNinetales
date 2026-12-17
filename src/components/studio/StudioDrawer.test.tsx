@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import seedConfigJson from '../../data/profile.config.json';
+import { inspectFileUrl } from '../../lib/contentUtils';
 import { verifyStudioPassword } from '../../lib/studioCrypto';
 import type { ProfileConfig } from '../../types/config';
 import { StudioDraftBar } from './StudioDraftBar';
@@ -423,6 +424,121 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       });
     });
 
+    it('omits hardcoded fileMeta on catalog file templates so editing Destination URL updates inspectFileUrl dynamically and supports Auto (from URL)', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      await user.click(screen.getByRole('button', { name: /add content to section 3/i }));
+      const cat = within(screen.getByRole('dialog', { name: /add content/i }));
+      await user.click(cat.getByRole('button', { name: /pdf \/ document \/ file/i }));
+
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      let addedItem = latest.sections[2].items[2];
+      expect(addedItem.fileMeta).toBeUndefined();
+      expect(inspectFileUrl(addedItem.url || '', addedItem.fileMeta)).toMatchObject({
+        extension: 'pdf',
+        badge: 'PDF',
+        previewKind: 'pdf',
+        fileName: 'document.pdf',
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Edit PDF Document' }));
+
+      const urlInput = screen.getByLabelText(/destination url/i);
+      await user.clear(urlInput);
+      await user.type(urlInput, './assets/files/cv.docx');
+
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      addedItem = latest.sections[2].items[2];
+      expect(inspectFileUrl(addedItem.url || '', addedItem.fileMeta)).toMatchObject({
+        extension: 'docx',
+        badge: 'DOCX',
+        previewKind: 'download',
+      });
+
+      const previewKindSelect = screen.getByLabelText(/preview kind/i) as HTMLSelectElement;
+      expect(previewKindSelect.value).toBe('');
+      await user.selectOptions(previewKindSelect, 'text');
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[2].fileMeta?.previewKind).toBe('text');
+
+      await user.selectOptions(previewKindSelect, '');
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[2].fileMeta?.previewKind).toBeUndefined();
+      expect(inspectFileUrl(latest.sections[2].items[2].url || '', latest.sections[2].items[2].fileMeta)).toMatchObject({
+        extension: 'docx',
+        badge: 'DOCX',
+        previewKind: 'download',
+      });
+
+      // Re-selecting the same local file works because input value resets cleanly
+      const fileInput = screen.getByLabelText(/local file \/ image/i) as HTMLInputElement;
+      const docFile = new File([new Uint8Array(64)], 'same-name.pdf', { type: 'application/pdf' });
+      await user.upload(fileInput, docFile);
+      expect(fileInput.value).toBe('');
+      await user.upload(fileInput, docFile);
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[2].url).toBe('./assets/files/same-name.pdf');
+    });
+
+    it('shows inline role="alert" validation hints on secondary URL inputs in StudioItemEditor', async () => {
+      const user = userEvent.setup();
+      render(<StudioTestHarness />);
+
+      // Expand GitHub item and test Thumbnail URL, Embed iframe URL, Media image URL, Media link URL, Profile Spotlight avatar URL
+      await user.click(screen.getByRole('button', { name: 'Edit GitHub' }));
+
+      const thumbInput = screen.getByLabelText(/thumbnail url/i);
+      fireEvent.change(thumbInput, { target: { value: 'not-a-valid-url' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(thumbInput, { target: { value: '' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      await user.selectOptions(screen.getByLabelText(/content type/i), 'media');
+      const embedInput = screen.getByLabelText(/embed iframe url/i);
+      fireEvent.change(embedInput, { target: { value: '/\\evil.example' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(embedInput, { target: { value: '' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: /add media item/i }));
+      const mediaImgInput = screen.getByLabelText('Media 1 image URL');
+      fireEvent.change(mediaImgInput, { target: { value: 'evil.example/no-scheme.png' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(mediaImgInput, { target: { value: 'https://example.com/ok.png' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      const mediaLinkInput = screen.getByLabelText('Media 1 link URL');
+      fireEvent.change(mediaLinkInput, { target: { value: 'javascript:alert(1)' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(mediaLinkInput, { target: { value: '' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: /display mode: profile/i }));
+      const spotlightAvatarInput = screen.getByLabelText(/spotlight avatar url/i);
+      fireEvent.change(spotlightAvatarInput, { target: { value: 'bad-avatar' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(spotlightAvatarInput, { target: { value: '' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      // Commerce Payment QR image URL
+      await user.selectOptions(screen.getByLabelText(/content type/i), 'commerce');
+      const qrInput = screen.getByLabelText(/payment qr image url/i);
+      fireEvent.change(qrInput, { target: { value: 'bad-qr-url' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(qrInput, { target: { value: '' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      // Contact website
+      await user.selectOptions(screen.getByLabelText(/content type/i), 'contact');
+      const websiteInput = screen.getByLabelText(/^website$/i);
+      fireEvent.change(websiteInput, { target: { value: 'example.com/missing-scheme' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(websiteInput, { target: { value: '' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
     it('manages StudioDrawer focus, traps Tab/Shift+Tab, locks body scroll cleanly across nested modals, and guards backdrop drag-clicks', async () => {
       const user = userEvent.setup();
 
@@ -577,6 +693,43 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
       expect(latest.followers).toHaveLength(3);
     });
+
+    it('shows inline role="alert" validation hints on secondary URL inputs in Profile & Header tab', async () => {
+      const user = userEvent.setup();
+      render(<StudioTestHarness />);
+
+      await user.click(screen.getByRole('tab', { name: /profile & header/i }));
+
+      const avatarInput = screen.getByLabelText(/avatar url/i);
+      fireEvent.change(avatarInput, { target: { value: 'missing-scheme.png' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(avatarInput, { target: { value: './assets/media/avatar.gif' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      const heroInput = screen.getByLabelText(/hero portrait url/i);
+      fireEvent.change(heroInput, { target: { value: '/\\evil.example' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(heroInput, { target: { value: '' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      const bannerInput = screen.getByLabelText(/banner cover url/i);
+      fireEvent.change(bannerInput, { target: { value: 'javascript:alert(1)' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(bannerInput, { target: { value: '' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      const socialUrlInput = screen.getByLabelText('Social 1 URL');
+      fireEvent.change(socialUrlInput, { target: { value: 'instagram.com/no-https' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(socialUrlInput, { target: { value: 'https://instagram.com/ths04.mdat__' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      const followerUrlInput = screen.getByLabelText('Follower 1 URL');
+      fireEvent.change(followerUrlInput, { target: { value: '//evil.example' } });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.change(followerUrlInput, { target: { value: 'https://instagram.com/ths04.mdat__' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 
   describe('Theme & Password tab', () => {
@@ -719,6 +872,37 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
 
       await user.click(screen.getByRole('button', { name: /lock studio/i }));
       expect(onLockStudio).toHaveBeenCalledTimes(1);
+    });
+
+    it('displays validation summary alert and blocks export/copy with toast when active config is invalid', async () => {
+      const user = userEvent.setup();
+      const onExportJson = vi.fn();
+      const onCopyJson = vi.fn();
+      const onToast = vi.fn();
+      const invalidConfig = cloneSeedConfig();
+      invalidConfig.profile.avatarUrl = 'javascript:alert(1)';
+
+      render(
+        <StudioTestHarness
+          initialConfig={invalidConfig}
+          onExportJson={onExportJson}
+          onCopyJson={onCopyJson}
+          onToast={onToast}
+        />,
+      );
+
+      await user.click(screen.getByRole('tab', { name: /export & import/i }));
+
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent(/avatarUrl/i);
+
+      await user.click(screen.getByRole('button', { name: /download profile\.config\.json/i }));
+      expect(onExportJson).not.toHaveBeenCalled();
+      expect(onToast).toHaveBeenCalledWith(expect.stringMatching(/cannot export|fix validation/i));
+
+      await user.click(screen.getByRole('button', { name: /copy json/i }));
+      expect(onCopyJson).not.toHaveBeenCalled();
+      expect(onToast).toHaveBeenCalledTimes(2);
     });
   });
 

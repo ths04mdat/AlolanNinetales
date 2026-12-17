@@ -145,7 +145,7 @@ describe('seed profile.config.json and validateProfileConfig', () => {
 });
 
 describe('sanitizeExternalUrl', () => {
-  it('rejects unsafe schemes and control-character obfuscated URLs', () => {
+  it('rejects unsafe schemes, protocol-relative /\\ and \\\\ bypasses, and control-character obfuscated URLs', () => {
     expect(sanitizeExternalUrl('javascript:alert(1)')).toBeNull();
     expect(sanitizeExternalUrl('JAVASCRIPT:void(0)')).toBeNull();
     expect(sanitizeExternalUrl('  java\tscript:alert(1)  ')).toBeNull();
@@ -155,6 +155,9 @@ describe('sanitizeExternalUrl', () => {
     expect(sanitizeExternalUrl('')).toBeNull();
     expect(sanitizeExternalUrl('   ')).toBeNull();
     expect(sanitizeExternalUrl('//evil.example/phish')).toBeNull();
+    expect(sanitizeExternalUrl('/\\evil.example')).toBeNull();
+    expect(sanitizeExternalUrl('\\/evil.example')).toBeNull();
+    expect(sanitizeExternalUrl('\\\\evil.example')).toBeNull();
   });
 
   it('accepts safe https, mailto, tel, relative asset paths, and raster data/blob URLs', () => {

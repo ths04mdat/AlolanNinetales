@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { copyTextToClipboard } from '../../lib/clipboard';
 import { resolveAssetUrl, sanitizeExternalUrl } from '../../lib/configValidation';
 import { buildShareTargets } from '../../lib/contentUtils';
 import type { LinkItem, ProfileIdentity } from '../../types/config';
@@ -65,50 +66,6 @@ function formatDisplayUrl(rawUrl: string): string {
   return rawUrl.replace(/^https?:\/\/(?:www\.)?/i, '').replace(/\/+$/, '');
 }
 
-async function writeToClipboard(text: string): Promise<boolean> {
-  if (!text) return false;
-
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fall through to execCommand fallback for non-HTTPS or social in-app WebViews
-    }
-  }
-
-  if (typeof document === 'undefined' || typeof document.execCommand !== 'function') {
-    return false;
-  }
-
-  const activeElement =
-    document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.top = '-9999px';
-  textarea.style.left = '-9999px';
-  textarea.style.opacity = '0';
-
-  try {
-    document.body.appendChild(textarea);
-    textarea.focus({ preventScroll: true });
-    textarea.select();
-    textarea.setSelectionRange(0, text.length);
-    return document.execCommand('copy');
-  } catch {
-    return false;
-  } finally {
-    if (textarea.parentNode) {
-      textarea.parentNode.removeChild(textarea);
-    }
-    if (activeElement && activeElement.isConnected) {
-      activeElement.focus({ preventScroll: true });
-    }
-  }
-}
-
 /**
  * Interactive Share modal supporting Profile sharing (obsidian-aurora preview card + QR tab)
  * and Per-Link sharing (warm cream preview card + Open link CTA) with desktop Messenger fallback.
@@ -173,7 +130,7 @@ export function ShareModal({
       return;
     }
 
-    const ok = await writeToClipboard(shareUrl);
+    const ok = await copyTextToClipboard(shareUrl);
     if (!isMountedRef.current) return;
 
     if (ok) {
@@ -219,13 +176,13 @@ export function ShareModal({
         }
       }
 
-      const copied = await writeToClipboard(shareUrl);
+      const copied = await copyTextToClipboard(shareUrl);
       if (!isMountedRef.current) return;
       onToast(copied ? 'Link copied — paste in Messenger' : 'Unable to copy link');
       return;
     }
 
-    const copied = await writeToClipboard(shareUrl);
+    const copied = await copyTextToClipboard(shareUrl);
     if (!isMountedRef.current) return;
     onToast(
       copied

@@ -71,14 +71,14 @@ function isNonEmptyString(value: unknown): value is string {
 
 /**
  * Validates and normalizes an external URL, relative asset path, or safe raster preview URL.
- * Rejects `javascript:`, `vbscript:`, `data:text/html`, `data:image/svg+xml`, protocol-relative `//`,
- * and control-character obfuscated schemes.
+ * Rejects `javascript:`, `vbscript:`, `data:text/html`, `data:image/svg+xml`, protocol-relative
+ * `//`, `/\`, `\/`, `\\`, and control-character obfuscated schemes.
  */
 export function sanitizeExternalUrl(raw: string): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed || CONTROL_CHARS_RE.test(trimmed)) return null;
-  if (trimmed.startsWith('//')) return null;
+  if (/^[\\/]{2}/.test(trimmed)) return null;
 
   if (
     trimmed.startsWith('./') ||

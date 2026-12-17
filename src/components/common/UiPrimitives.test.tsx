@@ -191,14 +191,20 @@ describe('QrCodeSvg', () => {
 });
 
 describe('AlolanAtmosphere', () => {
-  it('renders subtle desktop filigree and toggles 16 ambient snow motes based on snowEnabled', () => {
+  it('renders subtle desktop filigree and wires snowIntensity (12 subtle, 22 gentle, 0 off/disabled)', () => {
     const { container, rerender } = render(<AlolanAtmosphere snowEnabled={true} />);
 
     expect(container.querySelector('[data-filigree="left"]')).toBeInTheDocument();
     expect(container.querySelector('[data-filigree="right"]')).toBeInTheDocument();
-    expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(16);
+    expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(12);
 
-    rerender(<AlolanAtmosphere snowEnabled={false} />);
+    rerender(<AlolanAtmosphere snowEnabled={true} snowIntensity="gentle" />);
+    expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(22);
+
+    rerender(<AlolanAtmosphere snowEnabled={true} snowIntensity="off" />);
+    expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(0);
+
+    rerender(<AlolanAtmosphere snowEnabled={false} snowIntensity="gentle" />);
     expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(0);
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -29,6 +29,7 @@ import {
 import { AddContentCatalogModal } from './AddContentCatalogModal';
 import { HeaderStylePicker } from './HeaderStylePicker';
 import { StudioItemEditor } from './StudioItemEditor';
+import { UrlValidationHint, isUrlInputInvalid } from './UrlValidationHint';
 
 export interface StudioDrawerProps {
   isOpen: boolean;
@@ -420,6 +421,9 @@ function ProfileHeaderTab({
   const bannerId = useId();
   const pageTitleId = useId();
   const followerOverrideId = useId();
+  const avatarErrorId = useId();
+  const heroErrorId = useId();
+  const bannerErrorId = useId();
 
   const updateProfile = (patch: Partial<ProfileConfig['profile']>) => {
     onChangeConfig({
@@ -495,9 +499,12 @@ function ProfileHeaderTab({
               id={avatarId}
               type="text"
               value={config.profile.avatarUrl}
+              aria-invalid={isUrlInputInvalid(config.profile.avatarUrl, true) || undefined}
+              aria-describedby={isUrlInputInvalid(config.profile.avatarUrl, true) ? avatarErrorId : undefined}
               onChange={(e) => updateProfile({ avatarUrl: e.target.value })}
               className={INPUT_CLASS}
             />
+            <UrlValidationHint id={avatarErrorId} value={config.profile.avatarUrl} required />
           </div>
           <div>
             <label htmlFor={pageTitleId} className={LABEL_CLASS}>Browser page title</label>
@@ -515,10 +522,13 @@ function ProfileHeaderTab({
               id={heroId}
               type="text"
               value={config.profile.heroUrl ?? ''}
+              aria-invalid={isUrlInputInvalid(config.profile.heroUrl) || undefined}
+              aria-describedby={isUrlInputInvalid(config.profile.heroUrl) ? heroErrorId : undefined}
               onChange={(e) => updateProfile({ heroUrl: e.target.value || undefined })}
               placeholder="Defaults to Avatar URL"
               className={INPUT_CLASS}
             />
+            <UrlValidationHint id={heroErrorId} value={config.profile.heroUrl} />
           </div>
           <div>
             <label htmlFor={bannerId} className={LABEL_CLASS}>Banner cover URL (Banner style)</label>
@@ -526,10 +536,13 @@ function ProfileHeaderTab({
               id={bannerId}
               type="text"
               value={config.profile.bannerUrl ?? ''}
+              aria-invalid={isUrlInputInvalid(config.profile.bannerUrl) || undefined}
+              aria-describedby={isUrlInputInvalid(config.profile.bannerUrl) ? bannerErrorId : undefined}
               onChange={(e) => updateProfile({ bannerUrl: e.target.value || undefined })}
               placeholder="Optional · Aurora wave fallback if empty"
               className={INPUT_CLASS}
             />
+            <UrlValidationHint id={bannerErrorId} value={config.profile.bannerUrl} />
           </div>
         </div>
 
@@ -587,7 +600,7 @@ function ProfileHeaderTab({
           {config.socials.map((social, idx) => (
             <div
               key={social.id}
-              className="rounded-xl border border-[rgba(216,198,152,0.8)] bg-white p-2.5 grid grid-cols-1 sm:grid-cols-[130px_130px_1fr_auto] gap-2 items-center"
+              className="rounded-xl border border-[rgba(216,198,152,0.8)] bg-white p-2.5 grid grid-cols-1 sm:grid-cols-[130px_130px_1fr_auto] gap-2 items-start"
             >
               <select
                 aria-label={`Social ${idx + 1} platform`}
@@ -617,19 +630,23 @@ function ProfileHeaderTab({
                 placeholder="Label"
                 className={INPUT_CLASS}
               />
-              <input
-                type="text"
-                aria-label={`Social ${idx + 1} URL`}
-                value={social.url}
-                onChange={(e) => {
-                  const next = config.socials.map((entry, sIdx) =>
-                    sIdx === idx ? { ...entry, url: e.target.value } : entry,
-                  );
-                  updateSocials(next);
-                }}
-                placeholder="https://..."
-                className={INPUT_CLASS}
-              />
+              <div className="min-w-0">
+                <input
+                  type="text"
+                  aria-label={`Social ${idx + 1} URL`}
+                  aria-invalid={isUrlInputInvalid(social.url, true) || undefined}
+                  value={social.url}
+                  onChange={(e) => {
+                    const next = config.socials.map((entry, sIdx) =>
+                      sIdx === idx ? { ...entry, url: e.target.value } : entry,
+                    );
+                    updateSocials(next);
+                  }}
+                  placeholder="https://..."
+                  className={INPUT_CLASS}
+                />
+                <UrlValidationHint value={social.url} required allowContactSchemes />
+              </div>
               <div className="flex items-center gap-1 justify-end">
                 <button
                   type="button"
@@ -742,7 +759,7 @@ function ProfileHeaderTab({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-[130px_130px_1fr_auto] gap-2 items-center">
+              <div className="grid grid-cols-1 sm:grid-cols-[130px_130px_1fr_auto] gap-2 items-start">
                 <select
                   aria-label={`Follower ${idx + 1} unit`}
                   value={account.unit}
@@ -771,19 +788,23 @@ function ProfileHeaderTab({
                   placeholder="Follow"
                   className={INPUT_CLASS}
                 />
-                <input
-                  type="text"
-                  aria-label={`Follower ${idx + 1} URL`}
-                  value={account.url}
-                  onChange={(e) => {
-                    const next = config.followers.map((entry, fIdx) =>
-                      fIdx === idx ? { ...entry, url: e.target.value } : entry,
-                    );
-                    updateFollowers(next);
-                  }}
-                  placeholder="https://..."
-                  className={INPUT_CLASS}
-                />
+                <div className="min-w-0">
+                  <input
+                    type="text"
+                    aria-label={`Follower ${idx + 1} URL`}
+                    aria-invalid={isUrlInputInvalid(account.url, true) || undefined}
+                    value={account.url}
+                    onChange={(e) => {
+                      const next = config.followers.map((entry, fIdx) =>
+                        fIdx === idx ? { ...entry, url: e.target.value } : entry,
+                      );
+                      updateFollowers(next);
+                    }}
+                    placeholder="https://..."
+                    className={INPUT_CLASS}
+                  />
+                  <UrlValidationHint value={account.url} required />
+                </div>
                 <button
                   type="button"
                   aria-label={`Delete follower ${idx + 1}`}
@@ -1027,6 +1048,7 @@ function ThemePasswordTab({
 }
 
 function ExportImportTab({
+  config,
   onExportJson,
   onCopyJson,
   onImportConfig,
@@ -1034,6 +1056,7 @@ function ExportImportTab({
   onLockStudio,
   onToast,
 }: {
+  config: ProfileConfig;
   onExportJson: () => void;
   onCopyJson: () => void;
   onImportConfig: (next: ProfileConfig) => void;
@@ -1045,6 +1068,25 @@ function ExportImportTab({
   const pasteAreaId = useId();
   const [importText, setImportText] = useState('');
   const [importErrors, setImportErrors] = useState<string[]>([]);
+
+  const configValidation = useMemo(() => validateProfileConfig(config), [config]);
+  const configErrors = configValidation.ok ? [] : configValidation.errors;
+
+  const handleExportClick = () => {
+    if (configErrors.length > 0) {
+      onToast(`Cannot export invalid config: ${configErrors[0]}`);
+      return;
+    }
+    onExportJson();
+  };
+
+  const handleCopyClick = () => {
+    if (configErrors.length > 0) {
+      onToast(`Cannot copy invalid config: ${configErrors[0]}`);
+      return;
+    }
+    onCopyJson();
+  };
 
   const processRawJson = (rawText: string) => {
     let parsed: unknown;
@@ -1070,6 +1112,7 @@ function ExportImportTab({
 
   const handleFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
@@ -1095,10 +1138,27 @@ function ExportImportTab({
           </p>
         </div>
 
+        {configErrors.length > 0 && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12px] text-[#9B2C2C] space-y-1"
+          >
+            <p className="font-semibold">
+              Fix {configErrors.length} validation{' '}
+              {configErrors.length === 1 ? 'issue' : 'issues'} before exporting:
+            </p>
+            <ul className="list-disc pl-4 space-y-0.5">
+              {configErrors.slice(0, 6).map((err, idx) => (
+                <li key={idx}>{err}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={onExportJson}
+            onClick={handleExportClick}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-semibold bg-[#211B14] text-[#FFFDF4] hover:bg-[#3A3025] transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
@@ -1106,7 +1166,7 @@ function ExportImportTab({
           </button>
           <button
             type="button"
-            onClick={onCopyJson}
+            onClick={handleCopyClick}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-medium border border-[rgba(216,198,152,0.9)] bg-white hover:bg-[#FFF8E0] text-[var(--ink-primary)] transition-colors cursor-pointer"
           >
             <Copy className="w-4 h-4" aria-hidden="true" />
@@ -1421,6 +1481,7 @@ export function StudioDrawer({
 
             {activeTab === 'export' && (
               <ExportImportTab
+                config={config}
                 onExportJson={onExportJson}
                 onCopyJson={onCopyJson}
                 onImportConfig={onImportConfig}

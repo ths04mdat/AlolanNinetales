@@ -43,6 +43,7 @@ type ResolvedMediaView =
     };
 
 function isIframeSafeUrl(safeUrl: string): boolean {
+  if (/^[\\/]{2}/.test(safeUrl)) return false;
   if (safeUrl.startsWith('./') || safeUrl.startsWith('../') || safeUrl.startsWith('/')) {
     return true;
   }

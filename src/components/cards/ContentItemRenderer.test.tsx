@@ -457,6 +457,108 @@ describe('ContentItemRenderer & UniversalBlockCard', () => {
       expect(vcardText).toContain('FN:Minh Đạt');
       expect(vcardText).toContain('EMAIL;TYPE=INTERNET:minhdat@example.com');
     });
+
+    it('falls back to document.execCommand("copy") when navigator.clipboard is absent or rejects', async () => {
+      const user = userEvent.setup();
+      const handlers = makeHandlers();
+      const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+      const originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(
+        document,
+        'execCommand',
+      );
+
+      let copiedValue = '';
+      const execCommandMock = vi.fn((commandId: string) => {
+        if (commandId === 'copy') {
+          const textarea = document.querySelector('textarea');
+          copiedValue = textarea?.value ?? '';
+          return true;
+        }
+        return false;
+      });
+
+      Object.defineProperty(document, 'execCommand', {
+        value: execCommandMock,
+        configurable: true,
+        writable: true,
+      });
+
+      try {
+        // 1. navigator.clipboard absent
+        Object.defineProperty(navigator, 'clipboard', {
+          value: undefined,
+          configurable: true,
+        });
+
+        const { rerender } = render(
+          <ContentItemRenderer item={contactItem} fallbackOwnerName="Minh Đạt" {...handlers} />,
+        );
+
+        await user.click(screen.getByRole('button', { name: /Copy email/i }));
+        expect(execCommandMock).toHaveBeenCalledWith('copy');
+        expect(copiedValue).toBe('minhdat@example.com');
+        expect(handlers.onCopyToast).toHaveBeenLastCalledWith('Copied · Copy email');
+        expect(document.querySelector('textarea')).toBeNull();
+
+        // 2. navigator.clipboard.writeText rejects
+        copiedValue = '';
+        Object.defineProperty(navigator, 'clipboard', {
+          value: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) },
+          configurable: true,
+        });
+        rerender(
+          <ContentItemRenderer item={contactItem} fallbackOwnerName="Minh Đạt" {...handlers} />,
+        );
+
+        await user.click(screen.getByRole('button', { name: /Copy email/i }));
+        expect(execCommandMock).toHaveBeenCalledTimes(2);
+        expect(copiedValue).toBe('minhdat@example.com');
+        expect(handlers.onCopyToast).toHaveBeenLastCalledWith('Copied · Copy email');
+      } finally {
+        if (originalClipboardDescriptor) {
+          Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
+        }
+        if (originalExecCommandDescriptor) {
+          Object.defineProperty(document, 'execCommand', originalExecCommandDescriptor);
+        }
+      }
+    });
+
+    it('emits "Unable to copy to clipboard" when clipboard API is absent or fails and execCommand fails', async () => {
+      const user = userEvent.setup();
+      const handlers = makeHandlers();
+      const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+      const originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(
+        document,
+        'execCommand',
+      );
+
+      Object.defineProperty(navigator, 'clipboard', {
+        value: undefined,
+        configurable: true,
+      });
+      Object.defineProperty(document, 'execCommand', {
+        value: vi.fn(() => false),
+        configurable: true,
+        writable: true,
+      });
+
+      try {
+        render(
+          <ContentItemRenderer item={contactItem} fallbackOwnerName="Minh Đạt" {...handlers} />,
+        );
+
+        await user.click(screen.getByRole('button', { name: /Copy email/i }));
+        expect(handlers.onCopyToast).toHaveBeenCalledWith('Unable to copy to clipboard');
+      } finally {
+        if (originalClipboardDescriptor) {
+          Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
+        }
+        if (originalExecCommandDescriptor) {
+          Object.defineProperty(document, 'execCommand', originalExecCommandDescriptor);
+        }
+      }
+    });
   });
 
   describe('Event content blocks', () => {

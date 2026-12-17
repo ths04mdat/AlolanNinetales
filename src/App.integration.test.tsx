@@ -328,7 +328,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     }));
 
     render(<App />);
-    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(16);
+    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(12);
 
     const footerSnowBtn = screen.getByRole('button', { name: 'Snowfall' });
     expect(footerSnowBtn).toHaveAttribute('aria-pressed', 'true');
@@ -341,7 +341,63 @@ describe('Task 10: End-to-End Application Integration', () => {
     expect(switchEl).toHaveAttribute('aria-checked', 'false');
 
     await user.click(switchEl);
-    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(16);
+    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(12);
+  });
+
+  it('wires snowIntensity "gentle" to 22 motes, hides empty sections on public view, and blocks invalid JSON export with a toast', async () => {
+    const user = userEvent.setup();
+    const customConfig = cloneSeedConfig();
+    customConfig.theme.snowIntensity = 'gentle';
+    customConfig.sections.push({
+      id: 'section-empty-public',
+      title: 'Empty Public Section',
+      items: [],
+    });
+
+    const { unmount } = render(<App deployedConfig={customConfig} />);
+    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(22);
+    expect(screen.queryByRole('heading', { name: 'Empty Public Section' })).toBeNull();
+    unmount();
+
+    sessionStorage.setItem(STUDIO_UNLOCKED_STORAGE_KEY, 'true');
+    const createObjectUrlMock = vi.fn(() => 'blob:mock-config-url');
+    Object.defineProperty(URL, 'createObjectURL', {
+      value: createObjectUrlMock,
+      configurable: true,
+      writable: true,
+    });
+    const writeTextSpy = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockResolvedValue(undefined);
+
+    render(<App deployedConfig={customConfig} />);
+    // Empty section IS visible while Studio is unlocked so the owner can populate it
+    expect(screen.getByRole('heading', { name: 'Empty Public Section' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'About & Theme' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: /alolan ninetales/i })).getByRole('button', {
+        name: 'Open Studio',
+      }),
+    );
+
+    const studioDialog = await screen.findByRole('dialog', { name: /alolan studio/i });
+    await user.click(within(studioDialog).getByRole('tab', { name: 'Profile & Header' }));
+    const avatarInput = within(studioDialog).getByLabelText(/avatar url/i);
+    await user.clear(avatarInput);
+    await user.type(avatarInput, 'not-a-valid-url');
+
+    // StudioDraftBar Export button blocks download & warns via toast
+    await user.click(screen.getByRole('button', { name: 'Export JSON' }));
+    expect(createObjectUrlMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent(/cannot export invalid config/i);
+
+    // Export & Import tab also displays inline validation errors and blocks Copy JSON
+    await user.click(within(studioDialog).getByRole('tab', { name: 'Export & Import' }));
+    expect(within(studioDialog).getByRole('alert')).toHaveTextContent(/avatarUrl/i);
+    await user.click(within(studioDialog).getByRole('button', { name: /copy json/i }));
+    expect(writeTextSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent(/cannot copy invalid config/i);
   });
 
   it('exports/copies JSON in Studio and safely ignores corrupted localStorage draft', async () => {

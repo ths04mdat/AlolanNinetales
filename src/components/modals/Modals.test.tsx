@@ -737,6 +737,33 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       expect(document.querySelector('a')).toBeNull();
       expect(screen.getByText('Preview unavailable')).toBeInTheDocument();
     });
+
+    it('rejects protocol-relative /\\evil.example and \\\\evil.example URLs in MediaEmbedModal', () => {
+      const bypassItem: LinkItem = {
+        id: 'protocol-bypass-embed',
+        title: 'Protocol Bypass Embed',
+        url: '/\\evil.example/phish',
+        embedUrl: '/\\evil.example/embed',
+        displayMode: 'classic',
+        contentType: 'media',
+        actionType: 'embed',
+      };
+
+      render(
+        <MediaEmbedModal
+          isOpen={true}
+          item={bypassItem}
+          onClose={vi.fn()}
+          onShare={vi.fn()}
+        />,
+      );
+
+      expect(document.querySelector('iframe')).toBeNull();
+      expect(document.querySelector('audio')).toBeNull();
+      expect(document.querySelector('video')).toBeNull();
+      expect(document.querySelector('a')).toBeNull();
+      expect(screen.getByText('Preview unavailable')).toBeInTheDocument();
+    });
   });
 
   describe('AlolanAboutModal', () => {

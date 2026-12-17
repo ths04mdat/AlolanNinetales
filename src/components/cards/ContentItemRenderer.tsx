@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../lib/clipboard';
 import { resolveAssetUrl, sanitizeExternalUrl } from '../../lib/configValidation';
 import {
   detectSmartEmbed,
@@ -130,12 +131,10 @@ export function ContentItemRenderer({
     const cleanValue = value.trim();
     if (!cleanValue) return;
 
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(cleanValue);
-      }
+    const ok = await copyTextToClipboard(cleanValue);
+    if (ok) {
       onCopyToast(label ? `Copied · ${label}` : 'Copied to clipboard!');
-    } catch {
+    } else {
       onCopyToast('Unable to copy to clipboard');
     }
   };

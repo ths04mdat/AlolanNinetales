@@ -130,11 +130,6 @@ const CATALOG_TEMPLATES: readonly CatalogTemplate[] = [
       contentType: 'file',
       actionType: 'file',
       icon: 'file',
-      fileMeta: {
-        fileName: 'document.pdf',
-        extension: 'pdf',
-        previewKind: 'pdf',
-      },
     }),
   },
   {
@@ -476,11 +471,6 @@ const CATALOG_TEMPLATES: readonly CatalogTemplate[] = [
       contentType: 'file',
       actionType: 'file',
       icon: 'audio',
-      fileMeta: {
-        fileName: 'track.mp3',
-        extension: 'mp3',
-        previewKind: 'audio',
-      },
     }),
   },
   {
@@ -497,11 +487,6 @@ const CATALOG_TEMPLATES: readonly CatalogTemplate[] = [
       contentType: 'file',
       actionType: 'file',
       icon: 'video',
-      fileMeta: {
-        fileName: 'clip.mp4',
-        extension: 'mp4',
-        previewKind: 'video',
-      },
     }),
   },
   {
@@ -518,11 +503,6 @@ const CATALOG_TEMPLATES: readonly CatalogTemplate[] = [
       contentType: 'file',
       actionType: 'file',
       icon: 'file',
-      fileMeta: {
-        fileName: 'bundle.zip',
-        extension: 'zip',
-        previewKind: 'download',
-      },
     }),
   },
   {

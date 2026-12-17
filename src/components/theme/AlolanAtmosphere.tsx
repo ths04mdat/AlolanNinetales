@@ -2,6 +2,7 @@ import { useId, type CSSProperties } from 'react';
 
 export interface AlolanAtmosphereProps {
   snowEnabled: boolean;
+  snowIntensity?: 'subtle' | 'gentle' | 'off';
 }
 
 interface MoteSpec {
@@ -32,16 +33,28 @@ const SNOW_MOTES: readonly MoteSpec[] = [
   { id: 14, left: '93%', size: 5, duration: '21s', delay: '-14s', driftX: '-15px', opacity: 0.38, tone: 'frost' },
   { id: 15, left: '15%', size: 4, duration: '26s', delay: '-19s', driftX: '14px', opacity: 0.32, tone: 'frost' },
   { id: 16, left: '85%', size: 4, duration: '19s', delay: '-5s', driftX: '-12px', opacity: 0.4, tone: 'butter' },
+  { id: 17, left: '4%', size: 3, duration: '20s', delay: '-9s', driftX: '10px', opacity: 0.38, tone: 'butter' },
+  { id: 18, left: '29%', size: 5, duration: '23s', delay: '-16s', driftX: '-14px', opacity: 0.34, tone: 'frost' },
+  { id: 19, left: '45%', size: 4, duration: '17s', delay: '-10s', driftX: '16px', opacity: 0.4, tone: 'frost' },
+  { id: 20, left: '60%', size: 5, duration: '24s', delay: '-20s', driftX: '-16px', opacity: 0.32, tone: 'butter' },
+  { id: 21, left: '72%', size: 3, duration: '18s', delay: '-7s', driftX: '14px', opacity: 0.44, tone: 'frost' },
+  { id: 22, left: '96%', size: 4, duration: '22s', delay: '-13s', driftX: '-12px', opacity: 0.36, tone: 'butter' },
 ];
 
 /**
  * Subtle Alolan Ninetales outer desktop filigree & gentle toggleable snow/sunlight motes.
  * Decorative only (`aria-hidden="true"`, `pointer-events-none`) so card readability stays pristine.
  */
-export function AlolanAtmosphere({ snowEnabled }: AlolanAtmosphereProps) {
+export function AlolanAtmosphere({
+  snowEnabled,
+  snowIntensity = 'subtle',
+}: AlolanAtmosphereProps) {
   const uid = useId();
   const leftGradId = `an-filigree-left-${uid}`;
   const rightGradId = `an-filigree-right-${uid}`;
+  const moteCount =
+    !snowEnabled || snowIntensity === 'off' ? 0 : snowIntensity === 'gentle' ? 22 : 12;
+  const activeMotes = moteCount > 0 ? SNOW_MOTES.slice(0, moteCount) : [];
 
   return (
     <div
@@ -105,9 +118,8 @@ export function AlolanAtmosphere({ snowEnabled }: AlolanAtmosphereProps) {
         </svg>
       </div>
 
-      {/* 16 lightweight CSS-drifting pastel frost & buttercream sunlight motes */}
-      {snowEnabled &&
-        SNOW_MOTES.map((mote) => {
+      {/* Lightweight CSS-drifting pastel frost & buttercream sunlight motes (12 subtle / 22 gentle) */}
+      {activeMotes.map((mote) => {
           const moteStyle = {
             left: mote.left,
             top: '-12px',

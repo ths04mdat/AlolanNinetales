@@ -12,7 +12,12 @@ import { StudioDraftBar } from './components/studio/StudioDraftBar';
 import { StudioDrawer } from './components/studio/StudioDrawer';
 import { AlolanAtmosphere } from './components/theme/AlolanAtmosphere';
 import seedConfigJson from './data/profile.config.json';
-import { computeConfigFingerprint, computeTotalFollowers } from './lib/configValidation';
+import { copyTextToClipboard } from './lib/clipboard';
+import {
+  computeConfigFingerprint,
+  computeTotalFollowers,
+  validateProfileConfig,
+} from './lib/configValidation';
 import {
   clearDraft,
   resolveActiveConfig,
@@ -44,40 +49,6 @@ function readReducedMotionPreference(): boolean {
     return Boolean(window.matchMedia('(prefers-reduced-motion: reduce)')?.matches);
   } catch {
     return false;
-  }
-}
-
-async function copyTextToClipboard(text: string): Promise<boolean> {
-  if (!text) return false;
-
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fall through to execCommand fallback
-    }
-  }
-
-  if (typeof document === 'undefined' || typeof document.execCommand !== 'function') {
-    return false;
-  }
-
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.top = '-9999px';
-  textarea.style.opacity = '0';
-
-  try {
-    document.body.appendChild(textarea);
-    textarea.select();
-    return document.execCommand('copy');
-  } catch {
-    return false;
-  } finally {
-    textarea.parentNode?.removeChild(textarea);
   }
 }
 
@@ -163,6 +134,7 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -177,7 +149,9 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (toastTimerRef.current !== null && typeof window !== 'undefined') {
         window.clearTimeout(toastTimerRef.current);
       }
@@ -269,14 +243,25 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
   }, [deployedConfig, showToast]);
 
   const handleExportJson = useCallback(() => {
+    const validation = validateProfileConfig(activeConfig);
+    if (!validation.ok) {
+      showToast(`Cannot export invalid config: ${validation.errors[0]}`);
+      return;
+    }
     const formatted = `${JSON.stringify(activeConfig, null, 2)}\n`;
     triggerFileDownload('profile.config.json', 'application/json;charset=utf-8', formatted);
     showToast('Downloaded profile.config.json');
   }, [activeConfig, showToast]);
 
   const handleCopyJson = useCallback(() => {
+    const validation = validateProfileConfig(activeConfig);
+    if (!validation.ok) {
+      showToast(`Cannot copy invalid config: ${validation.errors[0]}`);
+      return;
+    }
     const formatted = `${JSON.stringify(activeConfig, null, 2)}\n`;
     void copyTextToClipboard(formatted).then((ok) => {
+      if (!isMountedRef.current) return;
       showToast(
         ok ? 'Copied profile.config.json to clipboard' : 'Unable to copy JSON to clipboard',
       );
@@ -306,9 +291,18 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
       ? window.location.href
       : 'https://ths04mdat.github.io/';
 
+  const effectiveSnowIntensity: 'subtle' | 'gentle' | 'off' = !effectiveSnowEnabled
+    ? 'off'
+    : activeConfig.theme.snowIntensity === 'off'
+      ? 'subtle'
+      : (activeConfig.theme.snowIntensity ?? 'subtle');
+
   return (
     <div className="relative min-h-screen">
-      <AlolanAtmosphere snowEnabled={effectiveSnowEnabled} />
+      <AlolanAtmosphere
+        snowEnabled={effectiveSnowEnabled}
+        snowIntensity={effectiveSnowIntensity}
+      />
 
       <div
         aria-live="polite"
@@ -343,7 +337,7 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
             <div className="flex flex-col gap-7">
               {activeConfig.sections.map((section) => {
                 const visibleItems = section.items.filter((item) => item.enabled !== false);
-                if (visibleItems.length === 0 && !isUnlocked && section.items.length > 0) {
+                if (visibleItems.length === 0 && !isUnlocked) {
                   return null;
                 }
                 const headingId = `section-heading-${section.id}`;
