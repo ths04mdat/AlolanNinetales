@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme {
+  --breakpoint-sm: 36rem;
+}
+
 :root {
   /* Buttercream Aurora Palette Tokens (Spec §5.1) */
   --backdrop-base: #EAE0C5;

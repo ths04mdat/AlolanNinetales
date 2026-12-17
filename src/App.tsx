@@ -218,10 +218,16 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
 
   const handleUnlockSuccess = useCallback(() => {
     setStudioUnlocked(true);
-    setResolution(resolveActiveConfig(deployedConfig));
+    const next = resolveActiveConfig(deployedConfig);
+    setResolution(next);
     setIsAboutOpen(false);
-    setIsStudioOpen(true);
-  }, [deployedConfig]);
+    if (next.hasConflict) {
+      setIsStudioOpen(false);
+      showToast('Live site was updated — choose Keep Draft or Load Live Config');
+    } else {
+      setIsStudioOpen(true);
+    }
+  }, [deployedConfig, showToast]);
 
   const handleLockStudio = useCallback(() => {
     setStudioUnlocked(false);

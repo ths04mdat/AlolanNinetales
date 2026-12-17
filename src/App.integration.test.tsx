@@ -3,7 +3,12 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import seedConfigJson from './data/profile.config.json';
-import { STUDIO_DRAFT_STORAGE_KEY, STUDIO_UNLOCKED_STORAGE_KEY } from './lib/draftStorage';
+import { computeConfigFingerprint } from './lib/configValidation';
+import {
+  STUDIO_DRAFT_STORAGE_KEY,
+  STUDIO_UNLOCKED_STORAGE_KEY,
+  saveDraft,
+} from './lib/draftStorage';
 import type { ProfileConfig } from './types/config';
 
 const seedConfig = seedConfigJson as ProfileConfig;
@@ -386,5 +391,85 @@ describe('Task 10: End-to-End Application Integration', () => {
     expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
     expect(anchorClickSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('status')).toHaveTextContent(/downloaded/i);
+  });
+
+  it('keeps StudioDrawer closed and surfaces conflict prompt when unlocking from a locked session onto a stale draft', async () => {
+    const user = userEvent.setup();
+
+    // Seed a valid draft saved against the older seedConfig while session remains locked
+    const staleDraft = cloneSeedConfig();
+    staleDraft.profile.headerStyle = 'banner';
+    staleDraft.profile.bio = 'Draft bio before deploy';
+    saveDraft(staleDraft, computeConfigFingerprint(seedConfig));
+
+    // Newer deployed config differs from the draft's baseFingerprint
+    const newerDeployed = cloneSeedConfig();
+    newerDeployed.profile.bio = 'v2 deployed live bio';
+
+    const firstRender = render(<App deployedConfig={newerDeployed} />);
+
+    // Locked public state ignores stale draft completely
+    expect(
+      screen.getByRole('heading', { name: 'v2 deployed live bio', level: 2 }),
+    ).toBeInTheDocument();
+    expect(document.querySelector('header[data-header-style="classic"]')).toBeInTheDocument();
+    expect(screen.queryByText(/studio draft/i)).not.toBeInTheDocument();
+
+    // Unlock Studio from locked session
+    await user.click(screen.getByRole('button', { name: 'About & Theme' }));
+    const aboutDialog = screen.getByRole('dialog', { name: /alolan ninetales/i });
+    await user.click(within(aboutDialog).getByRole('button', { name: 'Unlock Studio' }));
+    await user.type(
+      within(aboutDialog).getByLabelText(/studio password/i),
+      'alolan-ninetales-038',
+    );
+    await user.click(within(aboutDialog).getByRole('button', { name: 'Unlock' }));
+
+    // Conflict prompt must appear immediately and StudioDrawer must stay closed so it is not covered
+    const conflictAlert = await screen.findByRole('alert');
+    expect(conflictAlert).toHaveTextContent(
+      /Live site was updated — Keep Draft or Load Live Config/i,
+    );
+    expect(screen.queryByRole('dialog', { name: /alolan studio/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Live site was updated — choose Keep Draft or Load Live Config/i,
+    );
+
+    // Resolve by choosing Keep Draft, then open Studio via Reopen Studio
+    await user.click(screen.getByRole('button', { name: 'Keep Draft' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(document.querySelector('header[data-header-style="banner"]')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Draft bio before deploy', level: 2 }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reopen Studio' }));
+    expect(screen.getByRole('dialog', { name: /alolan studio/i })).toBeInTheDocument();
+
+    // Also verify resolving via Load Live Config from a fresh locked session
+    firstRender.unmount();
+    sessionStorage.clear();
+    saveDraft(staleDraft, computeConfigFingerprint(seedConfig));
+
+    render(<App deployedConfig={newerDeployed} />);
+    await user.click(screen.getByRole('button', { name: 'About & Theme' }));
+    const aboutDialog2 = screen.getByRole('dialog', { name: /alolan ninetales/i });
+    await user.click(within(aboutDialog2).getByRole('button', { name: 'Unlock Studio' }));
+    await user.type(
+      within(aboutDialog2).getByLabelText(/studio password/i),
+      'alolan-ninetales-038',
+    );
+    await user.click(within(aboutDialog2).getByRole('button', { name: 'Unlock' }));
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('dialog', { name: /alolan studio/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Load Live Config' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/studio draft/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'v2 deployed live bio', level: 2 }),
+    ).toBeInTheDocument();
+    expect(document.querySelector('header[data-header-style="classic"]')).toBeInTheDocument();
   });
 });
