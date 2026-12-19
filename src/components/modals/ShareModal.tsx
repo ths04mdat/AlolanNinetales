@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { resolveItemThumbnail } from '../../data/resshaCatalog';
 import { copyTextToClipboard } from '../../lib/clipboard';
 import { resolveAssetUrl, sanitizeExternalUrl } from '../../lib/configValidation';
 import { buildShareTargets } from '../../lib/contentUtils';
@@ -195,7 +196,12 @@ export function ShareModal({
   };
 
   const modalTitle = mode === 'link' ? 'Share link' : 'Share profile';
-  const linkThumbnail = item?.thumbnailUrl || item?.mediaItems?.[0]?.imageUrl;
+  const resolvedLinkVisual = item ? resolveItemThumbnail(item) : null;
+  const linkThumbnail =
+    resolvedLinkVisual?.kind === 'photo'
+      ? resolvedLinkVisual.imageUrl
+      : item?.mediaItems?.[0]?.imageUrl ||
+        (resolvedLinkVisual?.kind === 'ressha' ? resolvedLinkVisual.imageUrl : undefined);
 
   return (
     <ModalShell
@@ -284,9 +290,9 @@ export function ShareModal({
                 data-share-preview="profile"
                 style={{
                   backgroundImage:
-                    'radial-gradient(circle at 84% 16%, rgba(214, 238, 252, 0.16), transparent 52%), radial-gradient(circle at 14% 86%, rgba(246, 229, 175, 0.18), transparent 52%)',
+                    'radial-gradient(circle at 84% 16%, rgba(250, 220, 231, 0.2), transparent 52%), radial-gradient(circle at 14% 86%, rgba(252, 236, 185, 0.22), transparent 52%)',
                 }}
-                className="relative rounded-[24px] bg-[#25211C] border border-[rgba(246,229,175,0.34)] px-6 py-7 flex flex-col items-center text-center shadow-[0_16px_36px_rgba(33,27,20,0.22)]"
+                className="relative rounded-[24px] bg-[#241C14] border border-[rgba(244,225,171,0.36)] px-6 py-7 flex flex-col items-center text-center shadow-[0_16px_36px_rgba(36,28,20,0.22)]"
               >
                 <div
                   style={{ boxShadow: 'var(--avatar-halo)' }}
@@ -381,7 +387,7 @@ export function ShareModal({
                       disabled={!shareUrl}
                       className="flex flex-col items-center gap-1.5 min-w-[64px] shrink-0 group cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[#FFFDF7] group-hover:bg-[rgba(214,238,252,0.62)] border border-[rgba(216,198,152,0.85)] text-[var(--ink-primary)] transition-colors">
+                      <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[#FFFDF6] group-hover:bg-[var(--color-accent-butter)]/70 border border-[var(--color-border-default)] text-[var(--ink-primary)] transition-colors">
                         <PlatformIcon name="messenger" className="w-5 h-5" />
                       </span>
                       <span className="text-[11px] font-medium text-[var(--ink-secondary)] whitespace-nowrap">

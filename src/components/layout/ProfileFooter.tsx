@@ -1,25 +1,25 @@
-import { AlolanFoxFooterDivider } from '../icons/AlolanNinetalesArt';
-import { AlolanCrestIcon } from '../icons/BrandIcons';
+import { ToqgerCrestIcon } from '../icons/BrandIcons';
+import { ToqgerFooterTrainDivider } from '../icons/ToqgerArtwork';
 
 export interface ProfileFooterProps {
   displayName: string;
-  snowEnabled: boolean;
+  atmosphereEnabled: boolean;
   onOpenShare: () => void;
   onOpenQr: () => void;
-  onToggleSnow: () => void;
+  onToggleAtmosphere: () => void;
   onOpenAbout: () => void;
 }
 
 /**
- * Personalized Buttercream Aurora card footer with Alolan Ninetales fox medallion divider,
- * Share CTA, compact utility actions, and understated #038 whisper (zero third-party branding).
+ * Personalized Buttercream Rainbow Line footer with miniature 3-car express train divider,
+ * Share CTA, compact utility actions, and understated Super Sentai #38 whisper.
  */
 export function ProfileFooter({
   displayName,
-  snowEnabled,
+  atmosphereEnabled,
   onOpenShare,
   onOpenQr,
-  onToggleSnow,
+  onToggleAtmosphere,
   onOpenAbout,
 }: ProfileFooterProps) {
   const cleanName = displayName.trim();
@@ -27,14 +27,14 @@ export function ProfileFooter({
 
   return (
     <footer className="mt-8 pb-2 flex flex-col items-center gap-4 text-center">
-      <AlolanFoxFooterDivider />
+      <ToqgerFooterTrainDivider />
 
       <button
         type="button"
         onClick={onOpenShare}
-        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#FFFDF7] hover:bg-gradient-to-r hover:from-[#FFF8E0] hover:to-[#EAF6FD] border border-[rgba(216,198,152,0.92)] shadow-[0_8px_22px_rgba(84,66,36,0.1)] hover:shadow-[0_10px_26px_rgba(84,66,36,0.14)] text-[14px] font-semibold text-[var(--ink-primary)] transition-all cursor-pointer"
+        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#FFFDF6] hover:bg-gradient-to-r hover:from-[#FFF8E2] hover:to-[#FADCE7]/60 border border-[var(--color-border-default)] shadow-[0_8px_22px_rgba(92,70,36,0.1)] hover:shadow-[0_10px_26px_rgba(92,70,36,0.14)] text-[14px] font-semibold text-[var(--ink-primary)] transition-all cursor-pointer"
       >
-        <AlolanCrestIcon className="w-4 h-4 text-[#5B7E96]" aria-hidden="true" />
+        <ToqgerCrestIcon className="w-5 h-5" />
         <span>{shareLabel}</span>
       </button>
 
@@ -42,7 +42,7 @@ export function ProfileFooter({
         <button
           type="button"
           onClick={onOpenQr}
-          className="px-1.5 py-0.5 rounded-full hover:text-[var(--ink-primary)] hover:bg-[rgba(246,229,175,0.4)] transition-colors cursor-pointer"
+          className="px-1.5 py-0.5 rounded-full hover:text-[var(--ink-primary)] hover:bg-[var(--color-accent-butter)]/50 transition-colors cursor-pointer"
         >
           QR Code
         </button>
@@ -51,11 +51,11 @@ export function ProfileFooter({
         </span>
         <button
           type="button"
-          aria-pressed={snowEnabled}
-          onClick={onToggleSnow}
-          className="px-1.5 py-0.5 rounded-full hover:text-[var(--ink-primary)] hover:bg-[rgba(246,229,175,0.4)] transition-colors cursor-pointer"
+          aria-pressed={atmosphereEnabled}
+          onClick={onToggleAtmosphere}
+          className="px-1.5 py-0.5 rounded-full hover:text-[var(--ink-primary)] hover:bg-[var(--color-accent-butter)]/50 transition-colors cursor-pointer"
         >
-          Snowfall
+          Steam
         </button>
         <span aria-hidden="true" className="opacity-60">
           •
@@ -63,14 +63,14 @@ export function ProfileFooter({
         <button
           type="button"
           onClick={onOpenAbout}
-          className="px-1.5 py-0.5 rounded-full hover:text-[var(--ink-primary)] hover:bg-[rgba(246,229,175,0.4)] transition-colors cursor-pointer"
+          className="px-1.5 py-0.5 rounded-full hover:text-[var(--ink-primary)] hover:bg-[var(--color-accent-butter)]/50 transition-colors cursor-pointer"
         >
           About
         </button>
       </div>
 
-      <p className="text-[11px] tracking-[0.08em] uppercase text-[var(--ink-secondary)]/75">
-        #038 · Alolan Ninetales
+      <p className="tq-station-badge text-[10px] sm:text-[11px] uppercase text-[var(--ink-secondary)]/80">
+        Rainbow Line #38 · Ressha Express
       </p>
     </footer>
   );

@@ -67,13 +67,13 @@ describe('Task 10: End-to-End Application Integration', () => {
     expect(screen.getByRole('heading', { name: 'Minh Đạt', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "bạc 'hà' xỉu", level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '283 followers' })).toBeInTheDocument();
-    expect(document.title).toBe('Minh Đạt (@mdat.ths04) · Alolan Ninetales Bio-Link');
+    expect(document.title).toBe('Minh Đạt (@mdat.ths04) · Rainbow Line Express');
 
     expect(document.querySelector('header[data-header-style="classic"]')).toBeInTheDocument();
 
-    expect(screen.getByRole('heading', { name: '🩵ˇsoziale Medien', level: 3 })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '💛ˇMusik', level: 3 })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '🩷ˇArbeitszimmer', level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Soziale Medien', level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Musik Express', level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Arbeitszimmer Depot', level: 3 })).toBeInTheDocument();
 
     const mainEl = document.querySelector('main');
     expect(mainEl).toBeInTheDocument();
@@ -173,11 +173,15 @@ describe('Task 10: End-to-End Application Integration', () => {
     await user.click(within(profileShareDialog).getByRole('button', { name: 'Close modal' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    // 3. Per-link 3-dot ShareModal
+    // 3. Per-link 3-dot ShareModal (GitHub shows its assigned pastel Diesel Ressha preview)
     await user.click(screen.getByRole('button', { name: 'Share GitHub' }));
     const linkShareDialog = screen.getByRole('dialog', { name: 'Share link' });
     expect(linkShareDialog.querySelector('[data-share-preview="link"]')).toBeInTheDocument();
     expect(within(linkShareDialog).getByText('GitHub')).toBeInTheDocument();
+    expect(linkShareDialog.querySelector('[data-share-preview="link"] img')).toHaveAttribute(
+      'src',
+      resolveAssetUrl('./assets/toqger/ressha/diesel-utility.webp'),
+    );
     const openLink = within(linkShareDialog).getByRole('link', { name: /open link/i });
     expect(openLink).toHaveAttribute('href', 'https://github.com/ths04mdat');
 
@@ -191,8 +195,8 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     // 1. Click top-left Alolan crest -> public Alolan card without password input
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const aboutDialog = screen.getByRole('dialog', { name: /alolan ninetales/i });
-    expect(within(aboutDialog).getByText('Buttercream Aurora Edition')).toBeInTheDocument();
+    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
+    expect(within(aboutDialog).getByText('Buttercream Rainbow Line')).toBeInTheDocument();
     expect(within(aboutDialog).queryByLabelText(/studio password/i)).toBeNull();
 
     // 2. Click discreet padlock -> wrong password rejected -> right password unlocks Studio
@@ -245,7 +249,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     // 5. Re-unlock Studio -> saved localStorage draft automatically re-activates
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const reAboutDialog = screen.getByRole('dialog', { name: /alolan ninetales/i });
+    const reAboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
     await user.click(within(reAboutDialog).getByRole('button', { name: 'Unlock Studio' }));
     await user.type(
       within(reAboutDialog).getByLabelText(/studio password/i),
@@ -304,7 +308,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     expect(screen.queryByText('Featured Product')).not.toBeInTheDocument();
   });
 
-  it('respects prefers-reduced-motion: reduce and lets visitors toggle snowfall live', async () => {
+  it('respects prefers-reduced-motion: reduce and lets visitors toggle Imagination Steam live', async () => {
     const user = userEvent.setup();
 
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
@@ -319,7 +323,11 @@ describe('Task 10: End-to-End Application Integration', () => {
     }));
 
     const { unmount } = render(<App deployedConfig={cloneSeedConfig()} />);
-    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Steam' }));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /imagination steam stays off while reduced motion is enabled/i,
+    );
     unmount();
 
     vi.restoreAllMocks();
@@ -335,26 +343,26 @@ describe('Task 10: End-to-End Application Integration', () => {
     }));
 
     render(<App deployedConfig={cloneSeedConfig()} />);
-    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(12);
+    expect(document.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(12);
 
-    const footerSnowBtn = screen.getByRole('button', { name: 'Snowfall' });
-    expect(footerSnowBtn).toHaveAttribute('aria-pressed', 'true');
-    await user.click(footerSnowBtn);
-    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(0);
+    const footerSteamBtn = screen.getByRole('button', { name: 'Steam' });
+    expect(footerSteamBtn).toHaveAttribute('aria-pressed', 'true');
+    await user.click(footerSteamBtn);
+    expect(document.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: 'About' }));
-    const aboutDialog = screen.getByRole('dialog', { name: /alolan ninetales/i });
-    const switchEl = within(aboutDialog).getByRole('switch', { name: 'Snowfall Effect' });
+    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
+    const switchEl = within(aboutDialog).getByRole('switch', { name: 'Imagination Steam' });
     expect(switchEl).toHaveAttribute('aria-checked', 'false');
 
     await user.click(switchEl);
-    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(12);
+    expect(document.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(12);
   });
 
-  it('wires snowIntensity "gentle" to 22 motes, hides empty sections on public view, and blocks invalid JSON export with a toast', async () => {
+  it('wires atmosphereIntensity "gentle" to 20 motes, hides empty sections on public view, and blocks invalid JSON export with a toast', async () => {
     const user = userEvent.setup();
     const customConfig = cloneSeedConfig();
-    customConfig.theme.snowIntensity = 'gentle';
+    customConfig.theme.atmosphereIntensity = 'gentle';
     customConfig.sections.push({
       id: 'section-empty-public',
       title: 'Empty Public Section',
@@ -362,7 +370,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     });
 
     const { unmount } = render(<App deployedConfig={customConfig} />);
-    expect(document.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(22);
+    expect(document.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(20);
     expect(screen.queryByRole('heading', { name: 'Empty Public Section' })).toBeNull();
     unmount();
 
@@ -383,7 +391,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
     await user.click(
-      within(screen.getByRole('dialog', { name: /alolan ninetales/i })).getByRole('button', {
+      within(screen.getByRole('dialog', { name: /rainbow line · express #38/i })).getByRole('button', {
         name: 'Open Studio',
       }),
     );
@@ -436,7 +444,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     expect(document.querySelectorAll('main [data-display-mode]')).toHaveLength(16);
 
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const aboutDialog = screen.getByRole('dialog', { name: /alolan ninetales/i });
+    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
     await user.click(within(aboutDialog).getByRole('button', { name: 'Open Studio' }));
 
     const studioDialog = await screen.findByRole('dialog', { name: /alolan studio/i });
@@ -480,7 +488,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     // Unlock Studio from locked session
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const aboutDialog = screen.getByRole('dialog', { name: /alolan ninetales/i });
+    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
     await user.click(within(aboutDialog).getByRole('button', { name: 'Unlock Studio' }));
     await user.type(
       within(aboutDialog).getByLabelText(/studio password/i),
@@ -516,7 +524,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     render(<App deployedConfig={newerDeployed} />);
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const aboutDialog2 = screen.getByRole('dialog', { name: /alolan ninetales/i });
+    const aboutDialog2 = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
     await user.click(within(aboutDialog2).getByRole('button', { name: 'Unlock Studio' }));
     await user.type(
       within(aboutDialog2).getByLabelText(/studio password/i),

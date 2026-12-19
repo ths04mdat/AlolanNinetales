@@ -12,7 +12,7 @@ const BASE_PROFILE: ProfileIdentity = {
   handle: 'mdat.ths04',
   bio: "bạc 'hà' xỉu",
   avatarUrl: './assets/media/avatar.gif',
-  pageTitle: 'Minh Đạt (@mdat.ths04) · Alolan Ninetales Bio-Link',
+  pageTitle: 'Minh Đạt (@mdat.ths04) · Rainbow Line Express',
   headerStyle: 'classic',
   headerShape: 'lobe',
 };
@@ -125,6 +125,7 @@ describe('ProfileHeader', () => {
 
       const header = container.querySelector('[data-header-style]');
       expect(header).toHaveAttribute('data-header-style', style);
+      expect(container.querySelector('[data-toqger-art="header-arch"]')).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1, name: 'Minh Đạt' })).toBeInTheDocument();
     },
   );
@@ -149,7 +150,7 @@ describe('ProfileHeader', () => {
       expect(header).toBeInTheDocument();
       const shapeFrame = container.querySelector(`[data-header-shape="${shape}"]`);
       expect(shapeFrame).toBeInTheDocument();
-      expect(shapeFrame).toHaveClass(`an-shape-${shape}`);
+      expect(shapeFrame).toHaveClass(`tq-shape-${shape}`);
     },
   );
 

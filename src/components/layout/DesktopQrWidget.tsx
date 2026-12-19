@@ -12,7 +12,7 @@ export function DesktopQrWidget({ url }: DesktopQrWidgetProps) {
   return (
     <aside
       aria-label="View on mobile QR widget"
-      className="fixed bottom-5 right-5 z-30 hidden sm:flex flex-col items-center gap-2 p-3 rounded-[22px] border border-[rgba(220,206,170,0.88)] bg-[rgba(255,253,245,0.9)] backdrop-blur-md shadow-[0_12px_32px_rgba(64,52,32,0.12)]"
+      className="fixed bottom-5 right-5 z-30 hidden sm:flex flex-col items-center gap-2 p-3 rounded-[22px] border border-[var(--color-border-default)] bg-[rgba(255,253,246,0.92)] backdrop-blur-md shadow-[0_12px_32px_rgba(92,70,36,0.12)]"
     >
       <QrCodeSvg value={url} size={120} ariaLabel="View on mobile QR code" />
       <span className="text-[12px] font-medium text-[var(--ink-secondary)]">

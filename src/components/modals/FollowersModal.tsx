@@ -106,7 +106,7 @@ export function FollowersModal({
                         </span>
                       </div>
                     ) : (
-                      <span className="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-[#FFF8E0] to-[#D6EEFC]/75 border border-[rgba(216,198,152,0.7)] text-[var(--ink-primary)] shrink-0">
+                      <span className="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-[#FFF8E2] to-[#FCECB9]/85 border border-[var(--color-border-default)] text-[var(--ink-primary)] shrink-0">
                         <PlatformIcon name={account.platform} className="w-5 h-5" />
                       </span>
                     )}
@@ -120,7 +120,7 @@ export function FollowersModal({
                           <span
                             title={account.connectedAccount?.verifiedLabel || 'Confirmed Connected'}
                             aria-label="Confirmed Connected"
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[rgba(214,238,252,0.75)] border border-[rgba(140,188,216,0.9)] text-[#244256] shrink-0"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--color-accent-mint)] border border-[var(--primitive-color-ressha-green-mid)] text-[#26523B] shrink-0"
                           >
                             <CheckIcon className="w-2.5 h-2.5" aria-hidden="true" />
                             <span>Confirmed</span>
@@ -138,7 +138,7 @@ export function FollowersModal({
                       href={resolvedHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[rgba(246,229,175,0.65)] hover:bg-[rgba(214,238,252,0.8)] border border-[rgba(216,198,152,0.85)] text-[13px] font-semibold text-[var(--ink-primary)] transition-colors shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--color-accent-butter)]/75 hover:bg-[var(--color-accent-sakura)]/70 border border-[var(--color-border-default)] text-[13px] font-semibold text-[var(--ink-primary)] transition-colors shrink-0"
                     >
                       <span>{ctaLabel}</span>
                       <ExternalLinkIcon className="w-3.5 h-3.5 opacity-75" aria-hidden="true" />

@@ -8,20 +8,20 @@ import { QrCodeSvg } from './QrCodeSvg';
 import { ProfileHeader } from '../header/ProfileHeader';
 import { TopBar } from '../header/TopBar';
 import {
-  AlolanFoxCrestIcon,
-  AlolanFoxFooterDivider,
-  AlolanFoxHeaderWatermark,
-  AlolanNinetalesCompanionArt,
-  AlolanNinetalesPortrait,
-} from '../icons/AlolanNinetalesArt';
+  ToqgerCrestIcon,
+  ToqgerFooterTrainDivider,
+  ToqgerHeaderArchArt,
+  ToqgerLeftFlankArt,
+  ToqgerRightFlankArt,
+  ToqgerTerminalPortrait,
+} from '../icons/ToqgerArtwork';
 import {
-  AlolanCrestIcon,
   PlatformIcon,
   SUPPORTED_PLATFORM_NAMES,
 } from '../icons/BrandIcons';
 import { ProfileFooter } from '../layout/ProfileFooter';
-import { AlolanAboutModal } from '../modals/AlolanAboutModal';
-import { AlolanAtmosphere } from '../theme/AlolanAtmosphere';
+import { StationPassModal } from '../modals/StationPassModal';
+import { ResshaAtmosphere } from '../theme/ResshaAtmosphere';
 
 const seedConfig = seedConfigJson as ProfileConfig;
 
@@ -204,32 +204,31 @@ describe('QrCodeSvg', () => {
   });
 });
 
-describe('AlolanAtmosphere', () => {
-  it('renders subtle desktop filigree and wires snowIntensity (12 subtle, 22 gentle, 0 off/disabled)', () => {
-    const { container, rerender } = render(<AlolanAtmosphere snowEnabled={true} />);
+describe('ResshaAtmosphere', () => {
+  it('renders desktop flanking train artwork and wires atmosphereIntensity (12 subtle, 20 gentle, 0 off/disabled)', () => {
+    const { container, rerender } = render(<ResshaAtmosphere atmosphereEnabled={true} />);
 
-    expect(container.querySelector('[data-filigree="left"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-filigree="right"]')).toBeInTheDocument();
-    expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(12);
+    const leftFlank = container.querySelector('[data-toqger-art="flank-left"]');
+    const rightFlank = container.querySelector('[data-toqger-art="flank-right"]');
+    expect(leftFlank).toBeInTheDocument();
+    expect(rightFlank).toBeInTheDocument();
+    expect(leftFlank).toHaveAttribute('aria-hidden', 'true');
+    expect(leftFlank?.getAttribute('class') ?? '').toContain('pointer-events-none');
+    expect(container.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(12);
 
-    const companion = container.querySelector('[data-alolan-fox-art="companion"]');
-    expect(companion).toBeInTheDocument();
-    expect(companion).toHaveAttribute('aria-hidden', 'true');
-    expect(companion?.getAttribute('class') ?? '').toContain('pointer-events-none');
+    rerender(<ResshaAtmosphere atmosphereEnabled={true} atmosphereIntensity="gentle" />);
+    expect(container.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(20);
 
-    rerender(<AlolanAtmosphere snowEnabled={true} snowIntensity="gentle" />);
-    expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(22);
+    rerender(<ResshaAtmosphere atmosphereEnabled={true} atmosphereIntensity="off" />);
+    expect(container.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(0);
 
-    rerender(<AlolanAtmosphere snowEnabled={true} snowIntensity="off" />);
-    expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(0);
-
-    rerender(<AlolanAtmosphere snowEnabled={false} snowIntensity="gentle" />);
-    expect(container.querySelectorAll('[data-snow-mote="true"]')).toHaveLength(0);
+    rerender(<ResshaAtmosphere atmosphereEnabled={false} atmosphereIntensity="gentle" />);
+    expect(container.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(0);
   });
 });
 
 describe('TopBar & BrandIcons', () => {
-  it('renders About & Theme and Share profile buttons with nine-tailed fox crest icon', async () => {
+  it('renders About & Theme and Share profile buttons with pastel ToQGer express crest image', async () => {
     const user = userEvent.setup();
     const onOpenAbout = vi.fn();
     const onOpenShare = vi.fn();
@@ -237,9 +236,10 @@ describe('TopBar & BrandIcons', () => {
     render(<TopBar onOpenAbout={onOpenAbout} onOpenShare={onOpenShare} />);
 
     const aboutBtn = screen.getByRole('button', { name: 'About & Theme' });
-    const foxCrest = aboutBtn.querySelector('[data-icon="alolan-ninetales-fox"]');
-    expect(foxCrest).toBeInTheDocument();
-    expect(foxCrest).toHaveAttribute('aria-hidden', 'true');
+    const expressCrest = aboutBtn.querySelector('[data-icon="toqger-express-crest"]');
+    expect(expressCrest).toBeInTheDocument();
+    expect(expressCrest?.tagName).toBe('IMG');
+    expect(expressCrest).toHaveAttribute('aria-hidden', 'true');
 
     await user.click(aboutBtn);
     await user.click(screen.getByRole('button', { name: 'Share profile' }));
@@ -248,10 +248,10 @@ describe('TopBar & BrandIcons', () => {
     expect(onOpenShare).toHaveBeenCalledTimes(1);
   });
 
-  it('renders AlolanCrestIcon as nine-tailed fox crest and all supported platform icons cleanly', () => {
+  it('renders ToqgerCrestIcon as raster express crest and all supported platform icons cleanly', () => {
     const { container } = render(
       <div>
-        <AlolanCrestIcon />
+        <ToqgerCrestIcon />
         {SUPPORTED_PLATFORM_NAMES.map((name) => (
           <PlatformIcon key={name} name={name} />
         ))}
@@ -260,55 +260,40 @@ describe('TopBar & BrandIcons', () => {
     );
 
     const svgs = container.querySelectorAll('svg');
-    expect(svgs.length).toBe(SUPPORTED_PLATFORM_NAMES.length + 2);
-    expect(container.querySelector('[data-icon="alolan-ninetales-fox"]')).toBeInTheDocument();
+    expect(svgs.length).toBe(SUPPORTED_PLATFORM_NAMES.length + 1);
+    expect(container.querySelector('[data-icon="toqger-express-crest"]')).toBeInTheDocument();
   });
 });
 
-describe('Alolan Ninetales (Cửu Vĩ Hồ) Artwork & Integration', () => {
-  it('renders standalone AlolanNinetalesArt primitives with accessible decorative attributes and unique gradient IDs', () => {
+describe('ToQGer Rainbow Line Pastel Artwork & Integration', () => {
+  it('renders standalone ToqgerArtwork primitives as accessible decorative raster images with zero hand-coded decorative SVGs', () => {
     const { container } = render(
       <div>
-        <AlolanFoxCrestIcon />
-        <AlolanFoxCrestIcon />
-        <AlolanNinetalesCompanionArt />
-        <AlolanFoxHeaderWatermark />
-        <AlolanFoxFooterDivider />
-        <AlolanNinetalesPortrait />
-        <AlolanNinetalesPortrait />
+        <ToqgerCrestIcon />
+        <ToqgerCrestIcon />
+        <ToqgerLeftFlankArt />
+        <ToqgerRightFlankArt />
+        <ToqgerHeaderArchArt />
+        <ToqgerFooterTrainDivider />
+        <ToqgerTerminalPortrait />
       </div>,
     );
 
-    const crests = container.querySelectorAll('[data-icon="alolan-ninetales-fox"]');
+    expect(container.querySelectorAll('svg')).toHaveLength(0);
+
+    const crests = container.querySelectorAll('[data-icon="toqger-express-crest"]');
     expect(crests).toHaveLength(2);
     crests.forEach((el) => expect(el).toHaveAttribute('aria-hidden', 'true'));
 
-    const companion = container.querySelector('[data-alolan-fox-art="companion"]');
-    expect(companion).toHaveAttribute('aria-hidden', 'true');
-    expect(companion?.getAttribute('class') ?? '').toContain('pointer-events-none');
-
-    const headerWatermark = container.querySelector('[data-alolan-fox-art="header-watermark"]');
-    expect(headerWatermark).toHaveAttribute('aria-hidden', 'true');
-    expect(headerWatermark?.getAttribute('class') ?? '').toContain('pointer-events-none');
-
-    const footerDivider = container.querySelector('[data-alolan-fox-art="footer-divider"]');
-    expect(footerDivider).toHaveAttribute('aria-hidden', 'true');
-    expect(footerDivider?.getAttribute('class') ?? '').toContain('pointer-events-none');
-
-    const portraits = container.querySelectorAll('[data-alolan-fox-art="modal-portrait"]');
-    expect(portraits).toHaveLength(2);
-    portraits.forEach((el) => {
+    for (const marker of ['flank-left', 'flank-right', 'header-arch', 'footer-divider', 'modal-portrait']) {
+      const el = container.querySelector(`[data-toqger-art="${marker}"]`);
+      expect(el).toBeInTheDocument();
       expect(el).toHaveAttribute('aria-hidden', 'true');
-      expect(el.getAttribute('class') ?? '').toContain('pointer-events-none');
-    });
-
-    // Every <linearGradient> / <radialGradient> id across multiple mounts must be unique
-    const gradientIds = Array.from(container.querySelectorAll('defs [id]')).map((n) => n.id);
-    expect(gradientIds.length).toBeGreaterThan(0);
-    expect(new Set(gradientIds).size).toBe(gradientIds.length);
+      expect(el?.getAttribute('class') ?? '').toContain('pointer-events-none');
+    }
   });
 
-  it('wires non-intrusive header watermark, footer divider, and modal portrait across UI components', () => {
+  it('wires non-intrusive header arch, footer train divider, and modal terminal portrait across UI components', () => {
     const { container } = render(
       <div>
         <ProfileHeader
@@ -319,19 +304,19 @@ describe('Alolan Ninetales (Cửu Vĩ Hồ) Artwork & Integration', () => {
         />
         <ProfileFooter
           displayName={seedConfig.profile.displayName}
-          snowEnabled={true}
+          atmosphereEnabled={true}
           onOpenShare={vi.fn()}
           onOpenQr={vi.fn()}
-          onToggleSnow={vi.fn()}
+          onToggleAtmosphere={vi.fn()}
           onOpenAbout={vi.fn()}
         />
-        <AlolanAboutModal
+        <StationPassModal
           isOpen={true}
           profile={seedConfig.profile}
           studioAuth={seedConfig.studioAuth}
-          snowEnabled={true}
+          atmosphereEnabled={true}
           isUnlocked={false}
-          onToggleSnow={vi.fn()}
+          onToggleAtmosphere={vi.fn()}
           onUnlockSuccess={vi.fn()}
           onOpenStudio={vi.fn()}
           onClose={vi.fn()}
@@ -339,17 +324,17 @@ describe('Alolan Ninetales (Cửu Vĩ Hồ) Artwork & Integration', () => {
       </div>,
     );
 
-    const headerWatermark = container.querySelector('[data-alolan-fox-art="header-watermark"]');
-    expect(headerWatermark).toBeInTheDocument();
-    expect(headerWatermark).toHaveAttribute('aria-hidden', 'true');
-    expect(headerWatermark?.getAttribute('class') ?? '').toContain('pointer-events-none');
+    const headerArch = container.querySelector('[data-toqger-art="header-arch"]');
+    expect(headerArch).toBeInTheDocument();
+    expect(headerArch).toHaveAttribute('aria-hidden', 'true');
+    expect(headerArch?.getAttribute('class') ?? '').toContain('pointer-events-none');
 
-    const footerDivider = container.querySelector('[data-alolan-fox-art="footer-divider"]');
+    const footerDivider = container.querySelector('[data-toqger-art="footer-divider"]');
     expect(footerDivider).toBeInTheDocument();
     expect(footerDivider).toHaveAttribute('aria-hidden', 'true');
     expect(footerDivider?.getAttribute('class') ?? '').toContain('pointer-events-none');
 
-    const modalPortrait = document.querySelector('[data-alolan-fox-art="modal-portrait"]');
+    const modalPortrait = document.querySelector('[data-toqger-art="modal-portrait"]');
     expect(modalPortrait).toBeInTheDocument();
     expect(modalPortrait).toHaveAttribute('aria-hidden', 'true');
     expect(modalPortrait?.getAttribute('class') ?? '').toContain('pointer-events-none');

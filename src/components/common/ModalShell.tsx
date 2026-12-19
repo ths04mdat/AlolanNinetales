@@ -167,7 +167,7 @@ export function ModalShell({
         aria-label={hideHeader ? title : undefined}
         tabIndex={-1}
         style={{ background: 'var(--card-surface)' }}
-        className={`an-modal-enter relative w-full ${maxWidthClass} max-h-[90vh] flex flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] border border-[rgba(220,206,170,0.88)] shadow-[0_24px_64px_rgba(64,52,32,0.22)] text-[var(--ink-primary)] focus:outline-none`}
+        className={`tq-modal-enter relative w-full ${maxWidthClass} max-h-[90vh] flex flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] border border-[var(--color-border-default)] shadow-[0_24px_64px_rgba(92,70,36,0.22)] text-[var(--ink-primary)] focus:outline-none`}
       >
         {!hideHeader && (
           <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[rgba(216,198,152,0.45)] shrink-0">
