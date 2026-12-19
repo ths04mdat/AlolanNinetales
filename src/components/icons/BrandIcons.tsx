@@ -70,7 +70,7 @@ export const SUPPORTED_PLATFORM_NAMES = [
  * Re-exports the pastel ToQGer Express crest emblem for TopBar, Studio, Footer CTA,
  * dividers, and icon lookups.
  */
-export { ToqgerCrestIcon, ToqgerCrestIcon as AlolanCrestIcon };
+export { ToqgerCrestIcon };
 
 function InstagramIcon({ className = 'w-5 h-5' }: IconProps) {
   return (

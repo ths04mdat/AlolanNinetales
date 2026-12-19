@@ -102,7 +102,7 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       await user.click(screen.getByRole('button', { name: 'Move section 4 up' }));
       const latestAfterMove = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
       expect(latestAfterMove.sections[2].title).toBe('✨ Portfolio');
-      expect(latestAfterMove.sections[3].title).toBe('🩷ˇArbeitszimmer');
+      expect(latestAfterMove.sections[3].title).toBe('Arbeitszimmer Depot');
 
       await user.click(screen.getByRole('button', { name: 'Delete section 3' }));
       const latestAfterDelete = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
@@ -136,7 +136,7 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       // Filter by category: Commerce
       await user.click(catalog.getByRole('button', { name: 'Commerce' }));
       expect(catalog.getByRole('button', { name: /product card/i })).toBeInTheDocument();
-      expect(catalog.queryByRole('button', { name: /frost hairline divider/i })).toBeNull();
+      expect(catalog.queryByRole('button', { name: /rainbow line divider/i })).toBeNull();
 
       // Instant search across catalog
       const searchInput = catalog.getByLabelText(/search content templates/i);
@@ -726,7 +726,7 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
 
       await user.click(openTrigger);
 
-      const drawerDialog = screen.getByRole('dialog', { name: /alolan studio/i });
+      const drawerDialog = screen.getByRole('dialog', { name: /rainbow line studio/i });
       expect(drawerDialog).toHaveFocus();
       expect(document.body.style.overflow).toBe('hidden');
 
@@ -755,14 +755,45 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       const newSectionInput = screen.getByLabelText(/new section title/i);
       fireEvent.mouseDown(newSectionInput);
       fireEvent.click(backdrop);
-      expect(screen.getByRole('dialog', { name: /alolan studio/i })).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: /rainbow line studio/i })).toBeInTheDocument();
 
       // Direct mouseDown + click on backdrop closes drawer, restores body scroll & restores focus to trigger
       fireEvent.mouseDown(backdrop);
       fireEvent.click(backdrop);
-      expect(screen.queryByRole('dialog', { name: /alolan studio/i })).toBeNull();
+      expect(screen.queryByRole('dialog', { name: /rainbow line studio/i })).toBeNull();
       expect(document.body.style.overflow).toBe('');
       expect(openTrigger).toHaveFocus();
+    });
+
+    it('lets owner assign a Ressha train via ResshaPicker, clear custom thumbnails with 1 click, and edit collection station lineCode & lineColor', async () => {
+      const user = userEvent.setup();
+      const onConfigSpy = vi.fn();
+      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+
+      // 1. Update section 1 station lineCode & lineColor
+      const lineCodeInput = screen.getByLabelText('Collection 1 line code');
+      await user.clear(lineCodeInput);
+      await user.type(lineCodeInput, '06');
+      let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[0].lineCode).toBe('06');
+
+      const lineColorSelect = screen.getByLabelText('Collection 1 line color');
+      await user.selectOptions(lineColorSelect, 'orange');
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[0].lineColor).toBe('orange');
+
+      // 2. Edit GitHub (thumbnail-less) and switch Ressha from diesel-utility -> fire-rescue
+      await user.click(screen.getByRole('button', { name: 'Edit GitHub' }));
+      await user.click(screen.getByRole('button', { name: /Ressha: Fire Ressha · Rescue/i }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[2].items[0].resshaId).toBe('fire-rescue');
+
+      // 3. Edit Instagram (has custom thumbnailUrl) -> shows custom-photo notice & 1-click "Use Ressha instead"
+      await user.click(screen.getByRole('button', { name: 'Edit Instagram' }));
+      expect(screen.getByText(/custom photo thumbnail is currently active/i)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /use ressha instead/i }));
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.sections[0].items[0].thumbnailUrl).toBeUndefined();
     });
   });
 
@@ -960,12 +991,19 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
 
       await user.click(screen.getByRole('tab', { name: /theme & password/i }));
 
-      // Toggle snowfall off
-      const snowSwitch = screen.getByRole('switch', { name: /default snowfall/i });
-      expect(snowSwitch).toHaveAttribute('aria-checked', 'true');
-      await user.click(snowSwitch);
+      // Toggle Imagination Steam off and adjust intensity cleanly without legacy snow fields
+      const steamSwitch = screen.getByRole('switch', { name: /default imagination steam/i });
+      expect(steamSwitch).toHaveAttribute('aria-checked', 'true');
+      await user.click(steamSwitch);
       let latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
-      expect(latest.theme.snowEnabled).toBe(false);
+      expect(latest.theme.atmosphereEnabled).toBe(false);
+      expect(latest.theme.snowEnabled).toBeUndefined();
+
+      const intensitySelect = screen.getByLabelText(/steam & sparkle intensity/i);
+      await user.selectOptions(intensitySelect, 'gentle');
+      latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
+      expect(latest.theme.atmosphereIntensity).toBe('gentle');
+      expect(latest.theme.snowIntensity).toBeUndefined();
 
       // Mismatch password validation
       const newPassInput = screen.getByLabelText(/^new password$/i) as HTMLInputElement;

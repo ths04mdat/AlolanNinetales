@@ -617,7 +617,7 @@ const CATALOG_TEMPLATES: readonly CatalogTemplate[] = [
   {
     key: 'text-callout',
     name: 'Rich Text Announcement / Callout',
-    description: 'Multi-line note card with Buttercream or Aurora tint',
+    description: 'Multi-line note card with Buttercream or Sky Express tint',
     category: 'Text',
     suggested: true,
     icon: 'text',
@@ -635,11 +635,11 @@ const CATALOG_TEMPLATES: readonly CatalogTemplate[] = [
   },
   {
     key: 'text-divider',
-    name: 'Frost Hairline Divider',
-    description: 'Subtle Alolan Ninetales crest or labeled section separator',
+    name: 'Rainbow Line Divider',
+    description: 'Subtle ToQGer Express crest or labeled station separator',
     category: 'Text',
     icon: 'crest',
-    keywords: 'divider separator hairline frost crest',
+    keywords: 'divider separator hairline rainbow express crest',
     build: () => ({
       title: 'Divider',
       displayMode: 'classic',
@@ -714,7 +714,7 @@ export function AddContentCatalogModal({
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search content templates"
             placeholder="Search links, Spotify, YouTube, PDF, vCard, events, text..."
-            className="w-full rounded-full border border-[rgba(216,198,152,0.9)] bg-white pl-10 pr-4 py-2 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/65 focus:outline-none focus:border-[#5B7E96]"
+            className="w-full rounded-full border border-[var(--color-border-default)] bg-white pl-10 pr-4 py-2 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/65 focus:outline-none focus:border-[var(--color-focus-ring)]"
           />
         </div>
 
@@ -758,9 +758,9 @@ export function AddContentCatalogModal({
                     key={template.key}
                     type="button"
                     onClick={() => handleChoose(template)}
-                    className="flex items-start gap-3 rounded-2xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 hover:bg-[#FFF8E0] hover:border-[#5B7E96] p-3 text-left transition-colors cursor-pointer"
+                    className="flex items-start gap-3 rounded-2xl border border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)]/90 hover:bg-[var(--primitive-color-cream-100)] hover:border-[var(--color-focus-ring)] p-3 text-left transition-colors cursor-pointer"
                   >
-                    <span className="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-[#F6E5AF]/80 to-[#D6EEFC]/80 border border-[rgba(216,198,152,0.75)] text-[var(--ink-primary)] shrink-0">
+                    <span className="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-[var(--color-accent-butter)]/85 to-[var(--color-accent-apricot)]/80 border border-[var(--color-border-default)] text-[var(--ink-primary)] shrink-0">
                       <PlatformIcon name={template.icon} className="w-4 h-4" />
                     </span>
                     <span className="min-w-0 flex-1">

@@ -24,73 +24,73 @@ const HEADER_STYLE_OPTIONS: readonly HeaderStyleOption[] = [
   { id: 'classic', label: 'Classic', caption: 'Centered circle avatar' },
   { id: 'hero', label: 'Hero', caption: 'Full-width feather fade' },
   { id: 'banner', label: 'Banner', caption: 'Top cover + avatar ring' },
-  { id: 'cutout', label: 'Cutout', caption: 'Soft aurora portrait fade' },
+  { id: 'cutout', label: 'Cutout', caption: 'Soft pastel portrait fade' },
   { id: 'shape', label: 'Shape', caption: 'Sculpted organic frame' },
 ];
 
 const SHAPE_PRESET_OPTIONS: readonly ShapePresetOption[] = [
-  { id: 'lobe', label: 'Lobe', previewClass: 'an-shape-lobe w-10 h-6' },
-  { id: 'squircle', label: 'Squircle', previewClass: 'an-shape-squircle w-7 h-7' },
-  { id: 'arch', label: 'Arch', previewClass: 'an-shape-arch w-7 h-8' },
-  { id: 'flower', label: 'Flower', previewClass: 'an-shape-flower w-8 h-8' },
-  { id: 'hexagon', label: 'Hexagon', previewClass: 'an-shape-hexagon w-8 h-8' },
-  { id: 'star', label: 'Star', previewClass: 'an-shape-star w-8 h-8' },
+  { id: 'lobe', label: 'Lobe', previewClass: 'tq-shape-lobe w-10 h-6' },
+  { id: 'squircle', label: 'Squircle', previewClass: 'tq-shape-squircle w-7 h-7' },
+  { id: 'arch', label: 'Arch', previewClass: 'tq-shape-arch w-7 h-8' },
+  { id: 'flower', label: 'Flower', previewClass: 'tq-shape-flower w-8 h-8' },
+  { id: 'hexagon', label: 'Hexagon', previewClass: 'tq-shape-hexagon w-8 h-8' },
+  { id: 'star', label: 'Star', previewClass: 'tq-shape-star w-8 h-8' },
 ];
 
 function HeaderMiniPreview({ style }: { style: HeaderStyle }) {
   return (
     <div
       aria-hidden="true"
-      className="relative w-full h-20 rounded-2xl overflow-hidden border border-[rgba(216,198,152,0.7)] bg-gradient-to-b from-[#FFF8E0] via-[#FFFDF4] to-[#F6FAFD] flex flex-col items-center justify-end pb-2.5"
+      className="relative w-full h-20 rounded-2xl overflow-hidden border border-[var(--color-border-default)] bg-gradient-to-b from-[var(--primitive-color-cream-100)] via-[var(--primitive-color-cream-50)] to-[#FBF2DC] flex flex-col items-center justify-end pb-2.5"
     >
       {style === 'classic' && (
         <>
-          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#F6E5AF] to-[#D6EEFC] border-2 border-white shadow-sm mb-1.5 flex items-center justify-center">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#211B14]/65" />
+          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[var(--color-accent-butter)] to-[var(--color-accent-apricot)] border-2 border-white shadow-sm mb-1.5 flex items-center justify-center">
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--ink-primary)]/65" />
           </div>
-          <span className="w-10 h-1.5 rounded-full bg-[#211B14]/75 mb-1" />
-          <span className="w-7 h-1 rounded-full bg-[#665B4C]/45" />
+          <span className="w-10 h-1.5 rounded-full bg-[var(--ink-primary)]/75 mb-1" />
+          <span className="w-7 h-1 rounded-full bg-[var(--ink-secondary)]/45" />
         </>
       )}
 
       {style === 'hero' && (
         <>
-          <div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-[#D6EEFC] via-[#F6E5AF]/80 to-[#FFFDF4]" />
+          <div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-[var(--color-accent-apricot)] via-[var(--color-accent-butter)]/80 to-[var(--primitive-color-cream-50)]" />
           <div className="relative z-10 flex flex-col items-center">
-            <span className="w-4 h-4 rounded-full bg-[#211B14]/60 mb-1.5" />
-            <span className="w-11 h-1.5 rounded-full bg-[#211B14]/75 mb-1" />
-            <span className="w-7 h-1 rounded-full bg-[#665B4C]/45" />
+            <span className="w-4 h-4 rounded-full bg-[var(--ink-primary)]/60 mb-1.5" />
+            <span className="w-11 h-1.5 rounded-full bg-[var(--ink-primary)]/75 mb-1" />
+            <span className="w-7 h-1 rounded-full bg-[var(--ink-secondary)]/45" />
           </div>
         </>
       )}
 
       {style === 'banner' && (
         <>
-          <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-r from-[#F6E5AF] via-[#FFF8E0] to-[#D6EEFC] border-b border-[rgba(216,198,152,0.45)]" />
-          <div className="relative z-10 w-7 h-7 rounded-full bg-gradient-to-br from-[#F6E5AF] to-[#D6EEFC] border-2 border-white shadow-sm mb-1" />
-          <span className="w-10 h-1.5 rounded-full bg-[#211B14]/75 mb-1" />
-          <span className="w-6 h-1 rounded-full bg-[#665B4C]/45" />
+          <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-r from-[var(--color-accent-coral)] via-[var(--color-accent-butter)] to-[var(--color-accent-sky)] border-b border-[var(--color-border-default)]" />
+          <div className="relative z-10 w-7 h-7 rounded-full bg-gradient-to-br from-[var(--color-accent-butter)] to-[var(--color-accent-sakura)] border-2 border-white shadow-sm mb-1" />
+          <span className="w-10 h-1.5 rounded-full bg-[var(--ink-primary)]/75 mb-1" />
+          <span className="w-6 h-1 rounded-full bg-[var(--ink-secondary)]/45" />
         </>
       )}
 
       {style === 'cutout' && (
         <>
           <div className="relative flex items-center justify-center mb-1">
-            <span className="absolute w-10 h-10 rounded-full bg-[#D6EEFC]/80 blur-[4px]" />
-            <span className="relative w-6 h-8 rounded-t-full bg-gradient-to-b from-[#211B14]/75 to-transparent" />
+            <span className="absolute w-10 h-10 rounded-full bg-[var(--color-accent-butter)]/85 blur-[4px]" />
+            <span className="relative w-6 h-8 rounded-t-full bg-gradient-to-b from-[var(--ink-primary)]/75 to-transparent" />
           </div>
-          <span className="w-10 h-1.5 rounded-full bg-[#211B14]/75 mb-1" />
-          <span className="w-6 h-1 rounded-full bg-[#665B4C]/45" />
+          <span className="w-10 h-1.5 rounded-full bg-[var(--ink-primary)]/75 mb-1" />
+          <span className="w-6 h-1 rounded-full bg-[var(--ink-secondary)]/45" />
         </>
       )}
 
       {style === 'shape' && (
         <>
-          <div className="w-11 h-7 an-shape-lobe bg-gradient-to-br from-[#F6E5AF] to-[#D6EEFC] border border-white/70 mb-1.5 flex items-center justify-center">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#211B14]/65" />
+          <div className="w-11 h-7 tq-shape-lobe bg-gradient-to-br from-[var(--color-accent-butter)] to-[var(--color-accent-sky)] border border-white/70 mb-1.5 flex items-center justify-center">
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--ink-primary)]/65" />
           </div>
-          <span className="w-10 h-1.5 rounded-full bg-[#211B14]/75 mb-1" />
-          <span className="w-6 h-1 rounded-full bg-[#665B4C]/45" />
+          <span className="w-10 h-1.5 rounded-full bg-[var(--ink-primary)]/75 mb-1" />
+          <span className="w-6 h-1 rounded-full bg-[var(--ink-secondary)]/45" />
         </>
       )}
     </div>
@@ -127,8 +127,8 @@ export const HeaderStylePicker = memo(function HeaderStylePicker({
               onClick={() => onChangeStyle(option.id)}
               className={`group rounded-2xl p-2 text-center border transition-all cursor-pointer ${
                 isSelected
-                  ? 'border-[#5B7E96] bg-[#FFF8E0] ring-2 ring-[#D6EEFC] shadow-sm'
-                  : 'border-[rgba(216,198,152,0.85)] bg-[#FFFDF7] hover:bg-[#FFF8E0]/60'
+                  ? 'border-[var(--color-focus-ring)] bg-[var(--primitive-color-cream-100)] ring-2 ring-[var(--color-accent-sky)] shadow-sm'
+                  : 'border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)] hover:bg-[var(--primitive-color-cream-100)]/60'
               }`}
             >
               <HeaderMiniPreview style={option.id} />
@@ -160,13 +160,13 @@ export const HeaderStylePicker = memo(function HeaderStylePicker({
                   onClick={() => onChangeShape(preset.id)}
                   className={`flex flex-col items-center justify-center gap-1.5 rounded-xl py-2 px-1.5 border transition-all cursor-pointer ${
                     isSelected
-                      ? 'border-[#5B7E96] bg-[#FFF8E0] ring-2 ring-[#D6EEFC]'
-                      : 'border-[rgba(216,198,152,0.7)] bg-white/80 hover:bg-[#FFF8E0]/50'
+                      ? 'border-[var(--color-focus-ring)] bg-[var(--primitive-color-cream-100)] ring-2 ring-[var(--color-accent-sky)]'
+                      : 'border-[var(--color-border-default)] bg-white/80 hover:bg-[var(--primitive-color-cream-100)]/50'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`${preset.previewClass} block bg-gradient-to-br from-[#F6E5AF] to-[#D6EEFC] border border-[rgba(216,198,152,0.7)]`}
+                    className={`${preset.previewClass} block bg-gradient-to-br from-[var(--color-accent-butter)] to-[var(--color-accent-sky)] border border-[var(--color-border-default)]`}
                   />
                   <span className="text-[11px] font-medium text-[var(--ink-primary)]">
                     {preset.label}

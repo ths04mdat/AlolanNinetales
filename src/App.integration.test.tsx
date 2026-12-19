@@ -211,7 +211,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     await user.type(within(aboutDialog).getByLabelText(/studio password/i), 'alolan-ninetales-038');
     await user.click(within(aboutDialog).getByRole('button', { name: 'Unlock' }));
 
-    const studioDialog = await screen.findByRole('dialog', { name: /alolan studio/i });
+    const studioDialog = await screen.findByRole('dialog', { name: /rainbow line studio/i });
 
     // 3. Switch Header Style from Classic to Banner & add a Commerce item in Carousel mode
     await user.click(within(studioDialog).getByRole('tab', { name: 'Profile & Header' }));
@@ -241,7 +241,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     await user.click(within(studioDialog).getByRole('tab', { name: 'Export & Import' }));
     await user.click(within(studioDialog).getByRole('button', { name: 'Lock Studio' }));
 
-    expect(screen.queryByRole('dialog', { name: /alolan studio/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /rainbow line studio/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/studio draft/i)).not.toBeInTheDocument();
     expect(document.querySelector('header[data-header-style="classic"]')).toBeInTheDocument();
     expect(document.querySelectorAll('main [data-display-mode]')).toHaveLength(16);
@@ -257,7 +257,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     );
     await user.click(within(reAboutDialog).getByRole('button', { name: 'Unlock' }));
 
-    await screen.findByRole('dialog', { name: /alolan studio/i });
+    await screen.findByRole('dialog', { name: /rainbow line studio/i });
     expect(screen.getByText(/Studio Draft · Unsaved to GitHub/i)).toBeInTheDocument();
     expect(document.querySelector('header[data-header-style="banner"]')).toBeInTheDocument();
     const reUnlockedCards = document.querySelectorAll('main [data-display-mode]');
@@ -396,7 +396,7 @@ describe('Task 10: End-to-End Application Integration', () => {
       }),
     );
 
-    const studioDialog = await screen.findByRole('dialog', { name: /alolan studio/i });
+    const studioDialog = await screen.findByRole('dialog', { name: /rainbow line studio/i });
     await user.click(within(studioDialog).getByRole('tab', { name: 'Profile & Header' }));
     const avatarInput = within(studioDialog).getByLabelText(/avatar url/i);
     await user.clear(avatarInput);
@@ -447,7 +447,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
     await user.click(within(aboutDialog).getByRole('button', { name: 'Open Studio' }));
 
-    const studioDialog = await screen.findByRole('dialog', { name: /alolan studio/i });
+    const studioDialog = await screen.findByRole('dialog', { name: /rainbow line studio/i });
     await user.click(within(studioDialog).getByRole('tab', { name: 'Export & Import' }));
 
     await user.click(within(studioDialog).getByRole('button', { name: /copy json/i }));
@@ -501,7 +501,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     expect(conflictAlert).toHaveTextContent(
       /Live site was updated — Keep Draft or Load Live Config/i,
     );
-    expect(screen.queryByRole('dialog', { name: /alolan studio/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /rainbow line studio/i })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(
       /Live site was updated — choose Keep Draft or Load Live Config/i,
     );
@@ -515,7 +515,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Reopen Studio' }));
-    expect(screen.getByRole('dialog', { name: /alolan studio/i })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /rainbow line studio/i })).toBeInTheDocument();
 
     // Also verify resolving via Load Live Config from a fresh locked session
     firstRender.unmount();
@@ -533,7 +533,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     await user.click(within(aboutDialog2).getByRole('button', { name: 'Unlock' }));
 
     await screen.findByRole('alert');
-    expect(screen.queryByRole('dialog', { name: /alolan studio/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /rainbow line studio/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Load Live Config' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
