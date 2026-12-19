@@ -46,7 +46,7 @@ function RainbowLineBannerFallback() {
     >
       <div className="absolute -top-10 -left-10 w-48 h-48 rounded-full bg-[#FFFDF6]/70 blur-2xl" />
       <div className="absolute -bottom-12 right-0 w-56 h-56 rounded-full bg-[#FDE0C8]/55 blur-2xl" />
-      <ToqgerHeaderArchArt className="relative z-10 w-[340px] sm:w-[420px] h-auto opacity-80 -mb-6" />
+      <ToqgerHeaderArchArt className="relative z-10 w-[390px] sm:w-[480px] h-auto opacity-90 -mb-5" />
     </div>
   );
 }
@@ -109,8 +109,8 @@ export function ProfileHeader({
   return (
     <header data-header-style={headerStyle} className="relative w-full overflow-hidden">
       {headerStyle === 'classic' && (
-        <div className="relative px-3.5 sm:px-7 pt-14 sm:pt-16 flex flex-col items-center">
-          <ToqgerHeaderArchArt className="absolute top-2 left-1/2 -translate-x-1/2 w-[312px] sm:w-[376px] h-auto opacity-[0.72] z-0" />
+        <div className="relative px-3.5 sm:px-7 pt-20 sm:pt-24 flex flex-col items-center">
+          <ToqgerHeaderArchArt className="absolute top-0 left-1/2 -translate-x-1/2 w-[370px] sm:w-[468px] h-auto opacity-[0.88] z-0" />
           <div
             className="relative z-10 w-24 h-24 rounded-full overflow-hidden border-2 border-[#FFFDF6] bg-[#FFFDF6]"
             style={{ boxShadow: 'var(--avatar-halo)' }}
@@ -190,8 +190,8 @@ export function ProfileHeader({
       )}
 
       {headerStyle === 'cutout' && (
-        <div className="relative px-3.5 sm:px-7 pt-14 sm:pt-16 flex flex-col items-center">
-          <ToqgerHeaderArchArt className="absolute top-2 left-1/2 -translate-x-1/2 w-[312px] sm:w-[376px] h-auto opacity-[0.65] z-0" />
+        <div className="relative px-3.5 sm:px-7 pt-16 sm:pt-20 flex flex-col items-center">
+          <ToqgerHeaderArchArt className="absolute top-0 left-1/2 -translate-x-1/2 w-[370px] sm:w-[460px] h-auto opacity-[0.78] z-0" />
           <div className="relative z-10 w-40 h-40 sm:w-44 sm:h-44 flex items-end justify-center">
             <div
               aria-hidden="true"
@@ -215,8 +215,8 @@ export function ProfileHeader({
       )}
 
       {headerStyle === 'shape' && (
-        <div className="relative px-3.5 sm:px-7 pt-14 sm:pt-16 flex flex-col items-center">
-          <ToqgerHeaderArchArt className="absolute top-2 left-1/2 -translate-x-1/2 w-[312px] sm:w-[376px] h-auto opacity-[0.65] z-0" />
+        <div className="relative px-3.5 sm:px-7 pt-16 sm:pt-20 flex flex-col items-center">
+          <ToqgerHeaderArchArt className="absolute top-0 left-1/2 -translate-x-1/2 w-[370px] sm:w-[460px] h-auto opacity-[0.78] z-0" />
           <div className="relative z-10 flex items-center justify-center">
             <div
               aria-hidden="true"

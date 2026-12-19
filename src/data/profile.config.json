@@ -207,7 +207,7 @@
     {
       "id": "section-musik",
       "lineCode": "02",
-      "lineColor": "yellow",
+      "lineColor": "blue",
       "title": "Musik Express",
       "items": [
         {
@@ -282,7 +282,7 @@
     {
       "id": "section-arbeitszimmer",
       "lineCode": "03",
-      "lineColor": "gold",
+      "lineColor": "yellow",
       "title": "Arbeitszimmer Depot",
       "items": [
         {

@@ -291,8 +291,158 @@ async function buildHaloBadgeFromCar(carBuffer, { haloHex, sparkleHex }, outPath
     .toFile(outPath);
 }
 
+/**
+ * Carves an isolated transparent Red Ressha locomotive from the square pastel badge
+ * by flood-filling from image borders through both the outer buttercream canvas and
+ * the soft circular blush halo, stopping cleanly at the caramel `#5C4938` outlines.
+ */
+async function extractRedResshaCrest(rawPath) {
+  const { data, info } = await sharp(rawPath)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const { width, height, channels } = info;
+  const buf = Buffer.from(data);
+
+  // Sample outer cream canvas and inner blush halo tones
+  const cream = [buf[0], buf[1], buf[2]];
+  const blush = [247, 219, 214];
+
+  const distTo = (p, target) => {
+    const o = p * channels;
+    const dr = buf[o] - target[0];
+    const dg = buf[o + 1] - target[1];
+    const db = buf[o + 2] - target[2];
+    return Math.sqrt(dr * dr + dg * dg + db * db);
+  };
+
+  const bgDist = (p) => Math.min(distTo(p, cream), distTo(p, blush));
+  const tolerance = 24;
+  const softBand = 22;
+
+  const totalPixels = width * height;
+  const visited = new Uint8Array(totalPixels);
+  const bgMask = new Uint8Array(totalPixels);
+  const queue = new Int32Array(totalPixels);
+  let head = 0;
+  let tail = 0;
+
+  const enqueueIfBg = (x, y) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const p = y * width + x;
+    if (visited[p]) return;
+    visited[p] = 1;
+    if (bgDist(p) <= tolerance + softBand) {
+      bgMask[p] = 1;
+      queue[tail++] = p;
+    }
+  };
+
+  for (let x = 0; x < width; x++) {
+    enqueueIfBg(x, 0);
+    enqueueIfBg(x, height - 1);
+  }
+  for (let y = 1; y < height - 1; y++) {
+    enqueueIfBg(0, y);
+    enqueueIfBg(width - 1, y);
+  }
+
+  while (head < tail) {
+    const p = queue[head++];
+    const x = p % width;
+    const y = (p - x) / width;
+    enqueueIfBg(x + 1, y);
+    enqueueIfBg(x - 1, y);
+    enqueueIfBg(x, y + 1);
+    enqueueIfBg(x, y - 1);
+  }
+
+  for (let p = 0; p < totalPixels; p++) {
+    if (!bgMask[p]) continue;
+    const d = bgDist(p);
+    const o = p * channels;
+    if (d <= tolerance) {
+      buf[o + 3] = 0;
+    } else {
+      const ratio = Math.min(1, Math.max(0, (d - tolerance) / softBand));
+      buf[o + 3] = Math.round(buf[o + 3] * ratio * ratio);
+    }
+  }
+
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const p = y * width + x;
+      if (bgMask[p]) continue;
+      if (bgMask[p - 1] || bgMask[p + 1] || bgMask[p - width] || bgMask[p + width]) {
+        if (bgDist(p) < tolerance + softBand * 1.35) {
+          const o = p * channels;
+          buf[o + 3] = Math.round(buf[o + 3] * 0.72);
+        }
+      }
+    }
+  }
+
+  return sharp(buf, { raw: { width, height, channels } }).trim({ threshold: 16 });
+}
+
+/**
+ * Sculpts the Grand ToQGer Terminal Station backdrop for the profile header directly from
+ * the bespoke terminal artwork: frames the ornate cream-gold station hall, domes, lamps,
+ * and parked Red + Blue Ressha trains (excluding the lower rainbow tracks) with a dreamy
+ * arched edge feather that dissolves seamlessly onto the cream card.
+ */
+async function buildGrandStationHeader(terminalRawPath, outPath) {
+  const meta = await sharp(terminalRawPath).metadata();
+  const rw = meta.width ?? 1376;
+  const rh = meta.height ?? 768;
+
+  // Frame the grand station hall, domes, clouds, and platforms (y: 5%..72%)
+  const cropLeft = Math.round(rw * 0.14);
+  const cropTop = Math.round(rh * 0.05);
+  const cropWidth = Math.round(rw * 0.72);
+  const cropHeight = Math.round(rh * 0.67);
+
+  const { data, info } = await sharp(terminalRawPath)
+    .extract({ left: cropLeft, top: cropTop, width: cropWidth, height: cropHeight })
+    .resize(960, 460, { fit: 'cover', position: 'top' })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const { width, height, channels } = info;
+  const buf = Buffer.from(data);
+
+  const smoothstep = (edge0, edge1, x) => {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  };
+
+  for (let y = 0; y < height; y++) {
+    const ny = y / (height - 1); // 0 = top, 1 = bottom
+    const topFade = smoothstep(0.0, 0.12, ny);
+    const bottomFade = 1 - smoothstep(0.72, 1.0, ny);
+    for (let x = 0; x < width; x++) {
+      const nx = x / (width - 1); // 0 = left, 1 = right
+      const sideDist = Math.abs(nx - 0.5) * 2; // 0 center .. 1 edge
+      const sideFade = 1 - smoothstep(0.68, 1.0, sideDist);
+      // Soft elliptical crown dome envelope so corners melt completely into cream card
+      const dx = (nx - 0.5) / 0.52;
+      const dy = (ny - 0.46) / 0.54;
+      const radialFade = 1 - smoothstep(0.76, 1.05, Math.sqrt(dx * dx + dy * dy));
+      const alphaFactor = Math.max(0, Math.min(1, topFade * bottomFade * sideFade * radialFade));
+      const o = (y * width + x) * channels;
+      buf[o + 3] = Math.round(buf[o + 3] * alphaFactor);
+    }
+  }
+
+  await sharp(buf, { raw: { width, height, channels } })
+    .webp({ quality: 88, alphaQuality: 95 })
+    .toFile(outPath);
+}
+
 async function buildFavicon(crestPngPath, size, outPath) {
-  const radius = Math.round(size * 0.28);
+  const radius = Math.round(size * 0.26);
   const stroke = Math.max(1.2, size * 0.036);
   const halfStroke = stroke / 2;
   const tileSvg = Buffer.from(
@@ -308,7 +458,7 @@ async function buildFavicon(crestPngPath, size, outPath) {
     </svg>`,
   );
 
-  const innerSize = Math.round(size * 0.8);
+  const innerSize = Math.round(size * 0.86);
   const offset = Math.round((size - innerSize) / 2);
   const resizedCrest = await sharp(crestPngPath)
     .resize(innerSize, innerSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
@@ -329,15 +479,16 @@ async function buildOgThumbnail(rawOgPath, outPath) {
       <defs>
         <linearGradient id="ribbon" x1="88" y1="0" x2="468" y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#E69288"/>
-          <stop offset="20%" stop-color="#E8A674"/>
-          <stop offset="40%" stop-color="#E7C466"/>
-          <stop offset="60%" stop-color="#85C4A1"/>
-          <stop offset="80%" stop-color="#8ABAE3"/>
-          <stop offset="100%" stop-color="#E499B5"/>
+          <stop offset="17%" stop-color="#8ABAE3"/>
+          <stop offset="34%" stop-color="#E7C466"/>
+          <stop offset="51%" stop-color="#85C4A1"/>
+          <stop offset="68%" stop-color="#E499B5"/>
+          <stop offset="85%" stop-color="#E8A674"/>
+          <stop offset="100%" stop-color="#B89CE3"/>
         </linearGradient>
       </defs>
       <rect x="88" y="146" width="224" height="40" rx="20" fill="#FFFDF6" stroke="#D9C596" stroke-width="2"/>
-      <text x="200" y="172" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="2" fill="#8C691C">LINE #38 · TOQGER</text>
+      <text x="200" y="172" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="2" fill="#8C691C">LINE #36 · TOQGER</text>
       <text x="88" y="264" font-family="Segoe UI, Arial, sans-serif" font-size="72" font-weight="700" fill="#241C14">Minh Đạt</text>
       <text x="88" y="320" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="600" fill="#6B5D4D">@mdat.ths04</text>
       <rect x="88" y="352" width="380" height="8" rx="4" fill="url(#ribbon)"/>
@@ -392,16 +543,12 @@ async function main() {
     console.log('  ✓ flank-shinkansen-convoy.webp');
   }
 
-  // 3. Header Rainbow Line Arch
+  // 3. Header Grand ToQGer Terminal Station Backdrop (replaces rainbow arch)
   {
-    const raw = findRawByPrefix(['header_rainbow_arch_v2']);
+    const raw = findRawByPrefix(['about_rainbow_terminal']);
     const out = path.join(TOQGER_DIR, 'header-rainbow-arch.webp');
-    const keyed = await keyOutBorderBackground(raw, { tolerance: 22, softBand: 24 });
-    await keyed
-      .resize(900, 360, { fit: 'inside', withoutEnlargement: true, background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .webp({ quality: 86, alphaQuality: 95 })
-      .toFile(out);
-    console.log('  ✓ header-rainbow-arch.webp');
+    await buildGrandStationHeader(raw, out);
+    console.log('  ✓ header-rainbow-arch.webp (Grand ToQGer Station)');
   }
 
   // 4. Footer Mini 3-Car Express Train
@@ -427,19 +574,19 @@ async function main() {
     console.log('  ✓ about-rainbow-terminal.webp');
   }
 
-  // 6. Express Crest + Multi-size PNG Favicons
+  // 6. Red Ressha Express Crest + Multi-size PNG Favicons
   {
-    const raw = findRawByPrefix(['crest_express']);
+    const redRaw = findRawByPrefix(['red_steam']);
     const crestOut = path.join(TOQGER_DIR, 'crest-express.png');
-    const keyed = await keyOutBorderBackground(raw, { tolerance: 24, softBand: 24 });
-    await keyed
-      .resize(128, 128, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    const isolatedRed = await extractRedResshaCrest(redRaw);
+    await isolatedRed
+      .resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png({ compressionLevel: 9 })
       .toFile(crestOut);
     await buildFavicon(crestOut, 32, path.join(PUBLIC_DIR, 'favicon-32x32.png'));
     await buildFavicon(crestOut, 64, path.join(PUBLIC_DIR, 'favicon-64x64.png'));
     await buildFavicon(crestOut, 180, path.join(PUBLIC_DIR, 'apple-touch-icon.png'));
-    console.log('  ✓ crest-express.png + 3 PNG favicons');
+    console.log('  ✓ crest-express.png + 3 PNG favicons (Red Ressha)');
   }
 
   // 7. OG Social Card (1200x630 PNG)

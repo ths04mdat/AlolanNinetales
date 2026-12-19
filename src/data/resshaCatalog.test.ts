@@ -3,11 +3,13 @@ import type { LinkItem } from '../types/config';
 import {
   getDefaultResshaIdForItem,
   getResshaById,
+  getStationLineColorForIndex,
   RESSHA_CATALOG,
   RESSHA_IDS,
   RESSHA_LINE_COLORS,
   RESSHA_LINE_META,
   resolveItemThumbnail,
+  STATION_LINE_CYCLE,
 } from './resshaCatalog';
 
 function makeBaseItem(overrides: Partial<LinkItem> = {}): LinkItem {
@@ -46,12 +48,31 @@ describe('resshaCatalog', () => {
     expect(getResshaById('shadow-line')).toBeUndefined();
   });
 
-  it('defines pastel line metadata for all 8 line colors', () => {
-    expect(RESSHA_LINE_COLORS).toHaveLength(8);
+  it('defines pastel line metadata for all 9 line colors and cycles LINE 01..08 across the 7 pastel colors (red -> blue -> yellow -> green -> pink -> orange -> purple)', () => {
+    expect(RESSHA_LINE_COLORS).toHaveLength(9);
     for (const color of RESSHA_LINE_COLORS) {
       expect(RESSHA_LINE_META[color]).toBeDefined();
       expect(RESSHA_LINE_META[color].label.length).toBeGreaterThan(0);
     }
+
+    expect(STATION_LINE_CYCLE).toEqual([
+      'red',
+      'blue',
+      'yellow',
+      'green',
+      'pink',
+      'orange',
+      'purple',
+    ]);
+    expect(getStationLineColorForIndex(0)).toBe('red');
+    expect(getStationLineColorForIndex(1)).toBe('blue');
+    expect(getStationLineColorForIndex(2)).toBe('yellow');
+    expect(getStationLineColorForIndex(3)).toBe('green');
+    expect(getStationLineColorForIndex(4)).toBe('pink');
+    expect(getStationLineColorForIndex(5)).toBe('orange');
+    expect(getStationLineColorForIndex(6)).toBe('purple');
+    expect(getStationLineColorForIndex(7)).toBe('red');
+    expect(getStationLineColorForIndex(1, 'purple')).toBe('purple');
   });
 
   it('gives priority to custom photo thumbnailUrl even when resshaId is set (Direction 1)', () => {

@@ -394,4 +394,29 @@ describe('CollectionSection (4 unlocked collection layouts)', () => {
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(2);
     expect(clickSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('cycles station badge colors through red -> blue -> yellow -> green -> pink -> orange -> purple -> red when lineColor is omitted', () => {
+    const expected = ['red', 'blue', 'yellow', 'green', 'pink', 'orange', 'purple', 'red'];
+    const handlers = makeHandlers();
+
+    expected.forEach((expectedColor, idx) => {
+      const { container, unmount } = render(
+        <CollectionSection
+          section={{
+            id: `sec-cycle-${idx}`,
+            lineCode: String(idx + 1).padStart(2, '0'),
+            title: `Station ${idx + 1}`,
+            items: [sampleItems[0]],
+          }}
+          sectionIndex={idx}
+          fallbackOwnerName="Minh Đạt"
+          isUnlocked={false}
+          {...handlers}
+        />,
+      );
+      const badge = container.querySelector('[data-station-line-badge]');
+      expect(badge).toHaveAttribute('data-line-color', expectedColor);
+      unmount();
+    });
+  });
 });

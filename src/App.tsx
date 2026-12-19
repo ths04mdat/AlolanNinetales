@@ -407,10 +407,11 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
 
           <div className="px-3.5 sm:px-7 pb-8 flex-1 flex flex-col justify-between">
             <div className="flex flex-col gap-7">
-              {syncedConfig.sections.map((section) => (
+              {syncedConfig.sections.map((section, sIdx) => (
                 <CollectionSection
                   key={section.id}
                   section={section}
+                  sectionIndex={sIdx}
                   fallbackOwnerName={syncedConfig.profile.displayName}
                   isUnlocked={isUnlocked}
                   onOpenEmbed={setMediaModalItem}

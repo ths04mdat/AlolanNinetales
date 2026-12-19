@@ -195,7 +195,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     // 1. Click top-left Alolan crest -> public Alolan card without password input
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
+    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #36/i });
     expect(within(aboutDialog).getByText('Buttercream Rainbow Line')).toBeInTheDocument();
     expect(within(aboutDialog).queryByLabelText(/studio password/i)).toBeNull();
 
@@ -249,7 +249,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     // 5. Re-unlock Studio -> saved localStorage draft automatically re-activates
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const reAboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
+    const reAboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #36/i });
     await user.click(within(reAboutDialog).getByRole('button', { name: 'Unlock Studio' }));
     await user.type(
       within(reAboutDialog).getByLabelText(/studio password/i),
@@ -351,7 +351,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     expect(document.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: 'About' }));
-    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
+    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #36/i });
     const switchEl = within(aboutDialog).getByRole('switch', { name: 'Imagination Steam' });
     expect(switchEl).toHaveAttribute('aria-checked', 'false');
 
@@ -391,7 +391,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
     await user.click(
-      within(screen.getByRole('dialog', { name: /rainbow line · express #38/i })).getByRole('button', {
+      within(screen.getByRole('dialog', { name: /rainbow line · express #36/i })).getByRole('button', {
         name: 'Open Studio',
       }),
     );
@@ -444,7 +444,7 @@ describe('Task 10: End-to-End Application Integration', () => {
     expect(document.querySelectorAll('main [data-display-mode]')).toHaveLength(16);
 
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
+    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #36/i });
     await user.click(within(aboutDialog).getByRole('button', { name: 'Open Studio' }));
 
     const studioDialog = await screen.findByRole('dialog', { name: /rainbow line studio/i });
@@ -488,7 +488,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     // Unlock Studio from locked session
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
+    const aboutDialog = screen.getByRole('dialog', { name: /rainbow line · express #36/i });
     await user.click(within(aboutDialog).getByRole('button', { name: 'Unlock Studio' }));
     await user.type(
       within(aboutDialog).getByLabelText(/studio password/i),
@@ -524,7 +524,7 @@ describe('Task 10: End-to-End Application Integration', () => {
 
     render(<App deployedConfig={newerDeployed} />);
     await user.click(screen.getByRole('button', { name: 'About & Theme' }));
-    const aboutDialog2 = screen.getByRole('dialog', { name: /rainbow line · express #38/i });
+    const aboutDialog2 = screen.getByRole('dialog', { name: /rainbow line · express #36/i });
     await user.click(within(aboutDialog2).getByRole('button', { name: 'Unlock Studio' }));
     await user.type(
       within(aboutDialog2).getByLabelText(/studio password/i),

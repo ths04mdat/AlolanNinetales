@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { RESSHA_LINE_META, resolveItemThumbnail } from '../../data/resshaCatalog';
+import {
+  getStationLineColorForIndex,
+  RESSHA_LINE_META,
+  resolveItemThumbnail,
+} from '../../data/resshaCatalog';
 import { sanitizeImageUrl } from '../../lib/configValidation';
 import type { CollectionLayout, LinkItem, Section } from '../../types/config';
 import {
@@ -23,6 +27,7 @@ import { PlatformIcon } from '../icons/BrandIcons';
 
 export interface CollectionSectionProps {
   section: Section;
+  sectionIndex?: number;
   fallbackOwnerName?: string;
   isUnlocked: boolean;
   onOpenEmbed: (item: LinkItem) => void;
@@ -140,6 +145,7 @@ function CollectionItemTile({
  */
 export function CollectionSection({
   section,
+  sectionIndex = 0,
   fallbackOwnerName = '',
   isUnlocked,
   onOpenEmbed,
@@ -350,33 +356,34 @@ export function CollectionSection({
       data-collection-layout={layout}
       className="flex flex-col gap-[14px]"
     >
-      {hasTitle && (
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-          {section.lineCode?.trim() && (
-            <span
-              data-station-line-badge={section.lineCode.trim()}
-              style={
-                section.lineColor && section.lineColor in RESSHA_LINE_META
-                  ? {
-                      backgroundColor: RESSHA_LINE_META[section.lineColor].softBg,
-                      borderColor: RESSHA_LINE_META[section.lineColor].border,
-                      color: RESSHA_LINE_META[section.lineColor].ink,
-                    }
-                  : undefined
-              }
-              className="tq-station-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold uppercase border bg-[var(--station-pill-bg)] border-[var(--station-pill-border)] text-[var(--ink-secondary)]"
+      {hasTitle && (() => {
+        const resolvedLineColor = getStationLineColorForIndex(sectionIndex, section.lineColor);
+        const lineMeta = RESSHA_LINE_META[resolvedLineColor];
+        return (
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {section.lineCode?.trim() && (
+              <span
+                data-station-line-badge={section.lineCode.trim()}
+                data-line-color={resolvedLineColor}
+                style={{
+                  backgroundColor: lineMeta.softBg,
+                  borderColor: lineMeta.border,
+                  color: lineMeta.ink,
+                }}
+                className="tq-station-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold uppercase border"
+              >
+                LINE {section.lineCode.trim()}
+              </span>
+            )}
+            <h3
+              id={headingId}
+              className="text-[14px] sm:text-[16px] font-bold text-center text-[var(--ink-primary)] tracking-[-0.01em]"
             >
-              LINE {section.lineCode.trim()}
-            </span>
-          )}
-          <h3
-            id={headingId}
-            className="text-[14px] sm:text-[16px] font-bold text-center text-[var(--ink-primary)] tracking-[-0.01em]"
-          >
-            {section.title}
-          </h3>
-        </div>
-      )}
+              {section.title}
+            </h3>
+          </div>
+        );
+      })()}
 
       {renderLayoutBody()}
     </section>

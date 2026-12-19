@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { resolveAssetUrl } from '../../lib/configValidation';
 import { ToqgerLeftFlankArt, ToqgerRightFlankArt } from '../icons/ToqgerArtwork';
 
 export interface ResshaAtmosphereProps {
@@ -67,9 +68,83 @@ const MOTE_BACKGROUNDS: Record<SteamMoteSpec['tone'], { bg: string; glow: string
   },
 };
 
+interface SunkenWatermarkSpec {
+  id: string;
+  src: string;
+  className: string;
+  maskedCircle?: boolean;
+}
+
+const SUNKEN_WATERMARKS: readonly SunkenWatermarkSpec[] = [
+  {
+    id: 'wm-terminal-top-left',
+    src: './assets/toqger/header-rainbow-arch.webp',
+    className:
+      'hidden min-[960px]:block fixed top-5 left-2 xl:left-6 w-[250px] lg:w-[310px] xl:w-[370px] opacity-[0.34] -rotate-2 mix-blend-multiply',
+  },
+  {
+    id: 'wm-hyper-mid-left',
+    src: './assets/toqger/ressha/hyper-gold.webp',
+    className:
+      'hidden min-[960px]:block fixed top-[37%] left-[2%] xl:left-[6%] w-[104px] lg:w-[130px] xl:w-[154px] opacity-[0.30] -rotate-6 mix-blend-multiply',
+    maskedCircle: true,
+  },
+  {
+    id: 'wm-green-lower-left',
+    src: './assets/toqger/ressha/green-express.webp',
+    className:
+      'hidden min-[1180px]:block fixed top-[55%] left-[12%] xl:left-[15%] w-[86px] xl:w-[112px] opacity-[0.26] rotate-6 mix-blend-multiply',
+    maskedCircle: true,
+  },
+  {
+    id: 'wm-diesel-mid-right',
+    src: './assets/toqger/ressha/diesel-utility.webp',
+    className:
+      'hidden min-[960px]:block fixed top-[39%] right-[2%] xl:right-[6%] w-[108px] lg:w-[134px] xl:w-[156px] opacity-[0.30] rotate-6 mix-blend-multiply',
+    maskedCircle: true,
+  },
+  {
+    id: 'wm-build-lower-right',
+    src: './assets/toqger/ressha/build-orange.webp',
+    className:
+      'hidden min-[1180px]:block fixed top-[57%] right-[12%] xl:right-[15%] w-[90px] xl:w-[116px] opacity-[0.26] -rotate-6 mix-blend-multiply',
+    maskedCircle: true,
+  },
+  {
+    id: 'wm-fire-bottom-right',
+    src: './assets/toqger/ressha/fire-rescue.webp',
+    className:
+      'hidden min-[960px]:block fixed bottom-[21%] right-[2%] xl:right-[5%] w-[88px] lg:w-[106px] xl:w-[122px] opacity-[0.26] rotate-3 mix-blend-multiply',
+    maskedCircle: true,
+  },
+  {
+    id: 'wm-mini-convoy-bottom-right',
+    src: './assets/toqger/footer-mini-train.webp',
+    className:
+      'hidden min-[960px]:block fixed bottom-8 right-3 xl:right-8 w-[195px] lg:w-[245px] xl:w-[300px] opacity-[0.36] -rotate-2 mix-blend-multiply',
+  },
+  {
+    id: 'wm-mobile-bottom-left',
+    src: './assets/toqger/flank-steam-express.webp',
+    className:
+      'block min-[960px]:hidden fixed bottom-2 -left-10 w-[170px] opacity-[0.14] mix-blend-multiply',
+  },
+  {
+    id: 'wm-mobile-top-right',
+    src: './assets/toqger/footer-mini-train.webp',
+    className:
+      'block min-[960px]:hidden fixed bottom-6 -right-8 w-[175px] opacity-[0.14] -rotate-3 mix-blend-multiply',
+  },
+];
+
+const CIRCLE_WATERMARK_MASK: CSSProperties = {
+  maskImage: 'radial-gradient(circle, rgba(0,0,0,1) 50%, rgba(0,0,0,0) 76%)',
+  WebkitMaskImage: 'radial-gradient(circle, rgba(0,0,0,1) 50%, rgba(0,0,0,0) 76%)',
+};
+
 /**
- * Ambient ToQGer Rainbow Line desktop flanking train illustrations & gentle rising
- * warm vanilla steam puffs + pastel Imagination sparkles.
+ * Ambient ToQGer Rainbow Line sunken station/train watermarks, desktop flanking train
+ * illustrations, and gentle rising warm vanilla steam puffs + pastel Imagination sparkles.
  * Strictly decorative (`aria-hidden="true"`, `pointer-events-none`) so card legibility stays pristine.
  */
 export function ResshaAtmosphere({
@@ -89,10 +164,24 @@ export function ResshaAtmosphere({
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
+      {/* Multi-depth sunken ToQGer station & fleet watermarks giving the buttercream canvas rich depth */}
+      {SUNKEN_WATERMARKS.map((wm) => (
+        <img
+          key={wm.id}
+          src={resolveAssetUrl(wm.src)}
+          alt=""
+          draggable={false}
+          loading="lazy"
+          data-toqger-watermark={wm.id}
+          style={wm.maskedCircle ? CIRCLE_WATERMARK_MASK : undefined}
+          className={`pointer-events-none select-none object-contain ${wm.className}`}
+        />
+      ))}
+
       {/* Bespoke Canva-vector pastel ToQGer convoys flanking desktop outer margins (>= 960px) */}
       <div className="hidden min-[960px]:block">
-        <ToqgerLeftFlankArt className="fixed bottom-4 left-2 min-[960px]:w-[210px] lg:w-[270px] xl:left-7 xl:w-[330px] h-auto opacity-[0.9] drop-shadow-[0_12px_28px_rgba(92,70,36,0.1)]" />
-        <ToqgerRightFlankArt className="fixed top-6 right-2 min-[960px]:w-[205px] lg:w-[265px] xl:right-7 xl:w-[320px] h-auto opacity-[0.86] drop-shadow-[0_12px_28px_rgba(92,70,36,0.09)]" />
+        <ToqgerLeftFlankArt className="fixed bottom-4 left-2 min-[960px]:w-[210px] lg:w-[270px] xl:left-7 xl:w-[330px] h-auto opacity-[0.92] drop-shadow-[0_12px_28px_rgba(92,70,36,0.1)]" />
+        <ToqgerRightFlankArt className="fixed top-6 right-2 min-[960px]:w-[205px] lg:w-[265px] xl:right-7 xl:w-[320px] h-auto opacity-[0.88] drop-shadow-[0_12px_28px_rgba(92,70,36,0.09)]" />
       </div>
 
       {/* Gentle rising warm vanilla steam puffs & pastel Rainbow Line sparkles */}

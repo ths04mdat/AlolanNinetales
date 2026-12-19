@@ -1,6 +1,6 @@
 # ToQGer Rainbow Line — Pastel Express Bio-Link
 
-Trang bio-link cá nhân tự chủ 100% của **Minh Đạt (`@mdat.ths04`)**, được thiết kế lại hoàn toàn theo concept **Super Sentai #38 · Ressha Sentai ToQGer (*Rainbow Line · Pastel Express*)**, giữ tông **pastel kem-vàng (`pastel kem-vàng`, ≥85%)** làm chủ đạo kết hợp điểm nhấn cầu vồng dịu mắt, thay thế toàn bộ SVG vẽ tay bằng bộ minh họa phẳng phong cách Canva/Freepik sắc nét và hoàn toàn **không có branding hay giới hạn của Linktree**.
+Trang bio-link cá nhân tự chủ 100% của **Minh Đạt (`@mdat.ths04`)**, được thiết kế lại hoàn toàn theo concept **Super Sentai #36 · Ressha Sentai ToQGer (*Rainbow Line · Pastel Express*)**, giữ tông **pastel kem-vàng (`pastel kem-vàng`, ≥85%)** làm chủ đạo kết hợp điểm nhấn 7 màu pastel lặp chu kỳ (đỏ - lam - vàng - lục - hồng - cam - tím), thay thế toàn bộ SVG vẽ tay bằng bộ minh họa phẳng phong cách Canva/Freepik sắc nét và hoàn toàn **không có branding hay giới hạn của Linktree**.
 
 ## Tính năng chính
 
@@ -10,14 +10,14 @@ Trang bio-link cá nhân tự chủ 100% của **Minh Đạt (`@mdat.ths04`)**, 
   - Ảnh thumbnail thật của người dùng luôn được ưu tiên giữ nguyên.
   - Các link **chưa có ảnh thumbnail** (như `GitHub`, `My best Achievement` hoặc link mới thêm) sẽ tự động hiển thị minh họa tàu hỏa pastel mềm mại theo đúng phong cách Canva/Freepik.
   - Trong **Rainbow Line Studio**, chủ sở hữu có thể chọn bất kỳ tàu nào trong **10 mẫu tàu** thuộc 3 nhóm (**Steam**: `Red Steam`, `Hyper Gold`; **Electric**: `Blue Bullet`, `Yellow Local`, `Green Bullet`, `Pink Scenic`; **Support**: `Build Crane`, `Diesel Depot`, `Fire Rescue`, `Shield Patrol`), chọn `Auto (Default)` hoặc `Icon only`, và chuyển đổi 1 chạm `"Use Ressha instead"` nếu muốn thay ảnh custom bằng tàu.
-- **Minh họa & nhận diện đồng bộ:** Tranh nền đoàn tàu hơi nước & tàu cao tốc Shinkansen hai bên desktop (`>= 960px`), vòm cầu vồng pastel phía sau avatar, dải phân cách đoàn tàu mini ở footer, hiệu ứng hơi nước & tia sáng cầu vồng nhẹ (`Imagination Steam`, tôn trọng `prefers-reduced-motion`), multi-size PNG favicons và ảnh preview mạng xã hội `1200×630` (`public/assets/toqger/og-thumbnail.png`).
+- **Minh họa & nhận diện đồng bộ:** Tranh nền đoàn tàu hơi nước & tàu cao tốc hai bên desktop (`>= 960px`) kết hợp nhiều lớp ảnh chìm nhà ga & đội tàu Ressha trên nền kem chấm bi, nhà ga lớn ToQGer (Grand Terminal) phía sau avatar, dải phân cách đoàn tàu mini ở footer, hiệu ứng hơi nước & tia sáng nhẹ (`Imagination Steam`, tôn trọng `prefers-reduced-motion`), bộ PNG favicons hình **Red Ressha** và ảnh preview mạng xã hội `1200×630` mang dấu ấn `LINE #36 · TOQGER` (`public/assets/toqger/og-thumbnail.png`).
 - **Mở khóa toàn bộ layout & display modes:**
   - **5 Header Styles:** `Classic`, `Hero`, `Banner`, `Cutout`, `Shape` (`lobe`, `squircle`, `arch`, `flower`, `hexagon`, `star`).
-  - **4 Collection Layouts + Station Badges:** `List`, `Grid`, `Carousel`, `Showcase`, tùy chỉnh mã tuyến (`Line code`) & màu tuyến (`Line color`) cho từng Collection, hỗ trợ kéo-thả (drag-and-drop) và chuyển collection bằng dropdown.
+  - **4 Collection Layouts + Station Badges (chu kỳ 7 màu pastel):** `List`, `Grid`, `Carousel`, `Showcase`, các nhãn `LINE 01`, `LINE 02`, ... tự động lặp theo chu kỳ **7 màu pastel đỏ - lam - vàng - lục - hồng - cam - tím** (có thể tùy chỉnh mã tuyến & màu tuyến trong Studio), hỗ trợ kéo-thả (drag-and-drop) và chuyển collection bằng dropdown.
   - **7 Display Modes:** `Classic`, `Featured`, `Cards`, `Grid`, `Carousel`, `Profile`, `Single`.
   - **Universal Content Catalog:** `Social / Website`, `Media` (Spotify/YouTube/SoundCloud/Vimeo/Apple Music/Figma/Maps/CodePen/Web iframe), `File` (PDF/audio/video/text preview + download), `Commerce`, `Contact` (1-click copy & `.vcf` vCard), `Events` (countdown & `.ics` calendar), `Text / Rainbow Line Divider`.
 - **Confirmed-Connected Avatar Import & Live Auto-Sync:** Đồng bộ tự động avatar & follower count khi tải trang và qua GitHub Actions (`npm run sync:profiles` → `public/assets/live-sync.json`), luôn fallback an toàn về asset local.
-- **Hidden Rainbow Line Studio (PBKDF2-SHA256):** Ẩn sau biểu tượng ổ khóa nhỏ trong modal **Rainbow Line · Express #38** ở góc trên bên trái. Bản nháp (`localStorage`) chỉ kích hoạt khi chủ sở hữu mở khóa.
+- **Hidden Rainbow Line Studio (PBKDF2-SHA256):** Ẩn sau biểu tượng ổ khóa nhỏ trong modal **Rainbow Line · Express #36** ở góc trên bên trái. Bản nháp (`localStorage`) chỉ kích hoạt khi chủ sở hữu mở khóa.
 
 ---
 
@@ -63,7 +63,7 @@ Các bước bật GitHub Pages:
 
 ## 3. Mở khóa Rainbow Line Studio & đổi mật khẩu
 
-- **Cách mở Studio:** Bấm nút biểu tượng huy hiệu đoàn tàu ở **góc trên bên trái** (`About & Theme`) → trong modal **Rainbow Line · Express #38**, bấm biểu tượng **ổ khóa nhỏ** ở góc dưới bên phải (`Unlock Studio`).
+- **Cách mở Studio:** Bấm nút biểu tượng Red Ressha ở **góc trên bên trái** (`About & Theme`) → trong modal **Rainbow Line · Express #36**, bấm biểu tượng **ổ khóa nhỏ** ở góc dưới bên phải (`Unlock Studio`).
 - **Thông tin xác thực hiện có:** Toàn bộ cấu hình `studioAuth` (salt + hash PBKDF2-SHA256 `100,000` vòng) trong `src/data/profile.config.json` được **giữ nguyên hoàn toàn** từ trước, không lưu plaintext password.
 
 ### Cách A — Đổi mật khẩu trực tiếp trong Studio

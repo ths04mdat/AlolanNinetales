@@ -29,7 +29,11 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { RESSHA_LINE_COLORS, RESSHA_LINE_META } from '../../data/resshaCatalog';
+import {
+  getStationLineColorForIndex,
+  RESSHA_LINE_COLORS,
+  RESSHA_LINE_META,
+} from '../../data/resshaCatalog';
 import {
   resolveAtmosphereSettings,
   validateProfileConfig,
@@ -779,9 +783,11 @@ function LinksContentTab({
 
   const handleAddSection = (event: FormEvent) => {
     event.preventDefault();
-    const title = newSectionTitle.trim() || `Section ${config.sections.length + 1}`;
+    const nextNum = config.sections.length + 1;
+    const title = newSectionTitle.trim() || `Section ${nextNum}`;
     const newSec: Section = {
       id: makeStudioId('section'),
+      lineCode: String(nextNum).padStart(2, '0'),
       title,
       layout: 'list',
       items: [],
@@ -1035,28 +1041,34 @@ function LinksContentTab({
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-border-default)] bg-white/80 px-3 py-2">
-                  <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-[0.08em] border shrink-0"
-                    style={
-                      section.lineColor && section.lineColor in RESSHA_LINE_META
-                        ? {
-                            backgroundColor: RESSHA_LINE_META[section.lineColor].softBg,
-                            borderColor: RESSHA_LINE_META[section.lineColor].border,
-                            color: RESSHA_LINE_META[section.lineColor].ink,
-                          }
-                        : {
-                            backgroundColor: 'var(--primitive-color-cream-100)',
-                            borderColor: 'var(--color-border-default)',
-                            color: 'var(--ink-secondary)',
-                          }
-                    }
-                  >
-                    <span>
-                      {section.lineCode?.trim()
-                        ? `LINE ${section.lineCode.trim()}`
-                        : 'Badge hidden'}
-                    </span>
-                  </span>
+                  {(() => {
+                    const resolvedColor = getStationLineColorForIndex(sIdx, section.lineColor);
+                    const badgeStyle = RESSHA_LINE_META[resolvedColor];
+                    return (
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-[0.08em] border shrink-0"
+                        style={
+                          section.lineCode?.trim()
+                            ? {
+                                backgroundColor: badgeStyle.softBg,
+                                borderColor: badgeStyle.border,
+                                color: badgeStyle.ink,
+                              }
+                            : {
+                                backgroundColor: 'var(--primitive-color-cream-100)',
+                                borderColor: 'var(--color-border-default)',
+                                color: 'var(--ink-secondary)',
+                              }
+                        }
+                      >
+                        <span>
+                          {section.lineCode?.trim()
+                            ? `LINE ${section.lineCode.trim()}`
+                            : 'Badge hidden'}
+                        </span>
+                      </span>
+                    );
+                  })()}
 
                   <div className="flex items-center gap-1.5">
                     <label
@@ -1108,7 +1120,7 @@ function LinksContentTab({
                       }}
                       className="flex-1 rounded-lg border border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)] px-2 py-1 text-[12px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--color-focus-ring)] cursor-pointer"
                     >
-                      <option value="">Default buttercream</option>
+                      <option value="">Auto (7-color pastel cycle)</option>
                       {RESSHA_LINE_COLORS.map((color) => (
                         <option key={color} value={color}>
                           {RESSHA_LINE_META[color].label}

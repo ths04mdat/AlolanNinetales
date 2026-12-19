@@ -32,6 +32,9 @@
   --primitive-color-ressha-orange-soft: #FDE0C8;
   --primitive-color-ressha-orange-mid: #E8A674;
   --primitive-color-ressha-orange-deep: #9A5829;
+  --primitive-color-ressha-purple-soft: #EAE0FA;
+  --primitive-color-ressha-purple-mid: #B89CE3;
+  --primitive-color-ressha-purple-deep: #5E428E;
   --primitive-color-ressha-gold-soft: #FBF0C9;
   --primitive-color-ressha-gold-mid: #DFBE63;
   --primitive-color-ressha-gold-deep: #7E621A;
@@ -69,7 +72,8 @@
   --color-accent-mint: #D6EFE0;
   --color-accent-sakura: #FADCE7;
   --color-accent-apricot: #FDE0C8;
-  --gradient-rainbow-line: linear-gradient(90deg, #F4B8B1 0%, #FAD1AE 20%, #FCE6A6 40%, #BBE3CC 60%, #BADBF6 80%, #F5C2D5 100%);
+  --color-accent-lavender: #EAE0FA;
+  --gradient-rainbow-line: linear-gradient(90deg, #EBDCB8 0%, #DFBE63 22%, #F4E1AB 50%, #DFBE63 78%, #EBDCB8 100%);
 }
 
 /* === COMPONENTS === */

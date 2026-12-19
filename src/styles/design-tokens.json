@@ -47,6 +47,11 @@
           "mid": { "$value": "#E8A674", "$type": "color" },
           "deep": { "$value": "#9A5829", "$type": "color" }
         },
+        "purple": {
+          "soft": { "$value": "#EAE0FA", "$type": "color" },
+          "mid": { "$value": "#B89CE3", "$type": "color" },
+          "deep": { "$value": "#5E428E", "$type": "color" }
+        },
         "gold": {
           "soft": { "$value": "#FBF0C9", "$type": "color" },
           "mid": { "$value": "#DFBE63", "$type": "color" },
@@ -94,11 +99,12 @@
       "accent-coral": { "$value": "{primitive.color.ressha.red.soft}", "$type": "color" },
       "accent-mint": { "$value": "{primitive.color.ressha.green.soft}", "$type": "color" },
       "accent-sakura": { "$value": "{primitive.color.ressha.pink.soft}", "$type": "color" },
-      "accent-apricot": { "$value": "{primitive.color.ressha.orange.soft}", "$type": "color" }
+      "accent-apricot": { "$value": "{primitive.color.ressha.orange.soft}", "$type": "color" },
+      "accent-lavender": { "$value": "{primitive.color.ressha.purple.soft}", "$type": "color" }
     },
     "gradient": {
       "rainbow-line": {
-        "$value": "linear-gradient(90deg, #F4B8B1 0%, #FAD1AE 20%, #FCE6A6 40%, #BBE3CC 60%, #BADBF6 80%, #F5C2D5 100%)",
+        "$value": "linear-gradient(90deg, #EBDCB8 0%, #DFBE63 22%, #F4E1AB 50%, #DFBE63 78%, #EBDCB8 100%)",
         "$type": "other"
       }
     }

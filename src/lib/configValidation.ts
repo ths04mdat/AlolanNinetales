@@ -31,6 +31,7 @@ export const RESSHA_LINE_COLORS_VALID: readonly ResshaLineColor[] = [
   'green',
   'pink',
   'orange',
+  'purple',
   'gold',
   'diesel',
 ];

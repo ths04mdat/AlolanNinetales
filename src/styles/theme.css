@@ -8,9 +8,11 @@
 :root {
   /* Semantic & Legacy Compatibility Aliases (backed by 3-layer design-tokens.css) */
   --backdrop-base: var(--color-backdrop-base);
-  --backdrop-glow-warm: radial-gradient(circle at 14% 86%, rgba(252, 236, 185, 0.72), transparent 50%);
-  --backdrop-glow-peach: radial-gradient(circle at 86% 12%, rgba(250, 220, 231, 0.45), transparent 46%);
-  --backdrop-glow-sun: radial-gradient(circle at 52% 0%, rgba(255, 253, 246, 0.65), transparent 42%);
+  --backdrop-glow-warm: radial-gradient(circle at 14% 86%, rgba(252, 236, 185, 0.78), transparent 50%);
+  --backdrop-glow-peach: radial-gradient(circle at 86% 14%, rgba(253, 224, 200, 0.56), transparent 46%);
+  --backdrop-glow-sun: radial-gradient(circle at 50% 0%, rgba(255, 253, 246, 0.72), transparent 44%);
+  --backdrop-glow-sky: radial-gradient(circle at 12% 18%, rgba(214, 234, 250, 0.34), transparent 40%);
+  --backdrop-station-dots: radial-gradient(rgba(184, 159, 106, 0.22) 1.15px, transparent 1.15px);
   --card-surface: var(--shell-bg);
   --card-border: var(--shell-border);
   --ink-primary: var(--color-ink-primary);
@@ -34,7 +36,13 @@
     font-family: var(--font-sans);
     color: var(--ink-primary);
     background-color: var(--backdrop-base);
-    background-image: var(--backdrop-glow-warm), var(--backdrop-glow-peach), var(--backdrop-glow-sun);
+    background-image:
+      var(--backdrop-station-dots),
+      var(--backdrop-glow-warm),
+      var(--backdrop-glow-peach),
+      var(--backdrop-glow-sky),
+      var(--backdrop-glow-sun);
+    background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

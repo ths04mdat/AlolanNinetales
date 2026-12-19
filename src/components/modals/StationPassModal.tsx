@@ -143,7 +143,7 @@ export function StationPassModal({
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
-      title="Rainbow Line · Express #38"
+      title="Rainbow Line · Express #36"
       maxWidthClass="max-w-[420px]"
     >
       <div className="p-5 space-y-5">
@@ -153,7 +153,7 @@ export function StationPassModal({
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--crest-btn-bg)] border border-[var(--crest-btn-border)]">
               <ToqgerCrestIcon className="w-4 h-4" />
               <span className="tq-station-badge text-[10px] font-semibold uppercase text-[#7E621A]">
-                Super Sentai #38 · ToQGer
+                Super Sentai #36 · ToQGer
               </span>
             </div>
             <h3 className="mt-2 text-[17px] font-semibold text-[var(--ink-primary)]">

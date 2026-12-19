@@ -45,6 +45,16 @@ export const RESSHA_IDS: readonly ResshaId[] = [
   'shield-police',
 ];
 
+export const STATION_LINE_CYCLE: readonly ResshaLineColor[] = [
+  'red',
+  'blue',
+  'yellow',
+  'green',
+  'pink',
+  'orange',
+  'purple',
+];
+
 export const RESSHA_LINE_COLORS: readonly ResshaLineColor[] = [
   'red',
   'blue',
@@ -52,6 +62,7 @@ export const RESSHA_LINE_COLORS: readonly ResshaLineColor[] = [
   'green',
   'pink',
   'orange',
+  'purple',
   'gold',
   'diesel',
 ];
@@ -88,10 +99,16 @@ export const RESSHA_LINE_META: Record<ResshaLineColor, ResshaLineStyle> = {
     ink: 'var(--primitive-color-ressha-pink-deep)',
   },
   orange: {
-    label: 'Apricot Build (Line 06)',
+    label: 'Apricot Orange (Line 06)',
     softBg: 'var(--color-accent-apricot)',
     border: 'var(--primitive-color-ressha-orange-mid)',
     ink: 'var(--primitive-color-ressha-orange-deep)',
+  },
+  purple: {
+    label: 'Lavender Purple (Line 07)',
+    softBg: 'var(--color-accent-lavender)',
+    border: 'var(--primitive-color-ressha-purple-mid)',
+    ink: 'var(--primitive-color-ressha-purple-deep)',
   },
   gold: {
     label: 'Hyper Gold (Flagship)',
@@ -217,6 +234,22 @@ const RESSHA_MAP = new Map<string, ResshaSpec>(
 export function getResshaById(id?: string): ResshaSpec | undefined {
   if (!id) return undefined;
   return RESSHA_MAP.get(id);
+}
+
+/**
+ * Resolves the station badge color for a collection index: uses an explicit valid
+ * `lineColor` override when provided, otherwise cycles deterministically through the
+ * 7 ToQGer pastel colors (red -> blue -> yellow -> green -> pink -> orange -> purple).
+ */
+export function getStationLineColorForIndex(
+  sectionIndex: number,
+  explicitColor?: ResshaLineColor,
+): ResshaLineColor {
+  if (explicitColor && explicitColor in RESSHA_LINE_META) {
+    return explicitColor;
+  }
+  const normalized = ((Math.trunc(sectionIndex) % STATION_LINE_CYCLE.length) + STATION_LINE_CYCLE.length) % STATION_LINE_CYCLE.length;
+  return STATION_LINE_CYCLE[normalized];
 }
 
 /**

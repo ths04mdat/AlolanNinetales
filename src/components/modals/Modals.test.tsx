@@ -804,7 +804,7 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
   });
 
   describe('StationPassModal', () => {
-    it('shows public "Rainbow Line · Express #38" card and Imagination Steam toggle without password input initially', () => {
+    it('shows public "Rainbow Line · Express #36" card and Imagination Steam toggle without password input initially', () => {
       const onToggleAtmosphere = vi.fn();
       const { container } = render(
         <StationPassModal
@@ -821,8 +821,8 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       );
 
       expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByText(/Rainbow Line · Express #38/i)).toBeInTheDocument();
-      expect(screen.getByText(/Super Sentai #38 · ToQGer/i)).toBeInTheDocument();
+      expect(screen.getByText(/Rainbow Line · Express #36/i)).toBeInTheDocument();
+      expect(screen.getByText(/Super Sentai #36 · ToQGer/i)).toBeInTheDocument();
       expect(screen.getByText(/Buttercream Rainbow Line/i)).toBeInTheDocument();
       expect(screen.queryByLabelText(/password/i)).toBeNull();
       expect(document.querySelector('input[type="password"]')).toBeNull();
@@ -985,7 +985,7 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
   });
 
   describe('ProfileFooter', () => {
-    it('renders personalized Share CTA, QR Code, Steam, About controls, and Rainbow Line #38 whisper with zero Linktree strings', async () => {
+    it('renders personalized Share CTA, QR Code, Steam, About controls, and Rainbow Line #36 whisper with zero Linktree strings', async () => {
       const user = userEvent.setup();
       const onOpenShare = vi.fn();
       const onOpenQr = vi.fn();
@@ -1017,7 +1017,7 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       await user.click(screen.getByRole('button', { name: /about/i }));
       expect(onOpenAbout).toHaveBeenCalledTimes(1);
 
-      expect(screen.getByText(/Rainbow Line #38\s*·\s*Ressha Express/i)).toBeInTheDocument();
+      expect(screen.getByText(/Rainbow Line #36\s*·\s*Ressha Express/i)).toBeInTheDocument();
       assertZeroLinktreeBranding(container);
     });
   });

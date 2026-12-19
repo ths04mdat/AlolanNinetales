@@ -28,6 +28,7 @@ export type ResshaLineColor =
   | 'green'
   | 'pink'
   | 'orange'
+  | 'purple'
   | 'gold'
   | 'diesel';
 

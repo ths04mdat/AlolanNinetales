@@ -218,6 +218,7 @@ describe('ResshaAtmosphere', () => {
 
     rerender(<ResshaAtmosphere atmosphereEnabled={true} atmosphereIntensity="gentle" />);
     expect(container.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(20);
+    expect(container.querySelectorAll('[data-toqger-watermark]').length).toBeGreaterThanOrEqual(7);
 
     rerender(<ResshaAtmosphere atmosphereEnabled={true} atmosphereIntensity="off" />);
     expect(container.querySelectorAll('[data-steam-mote="true"]')).toHaveLength(0);

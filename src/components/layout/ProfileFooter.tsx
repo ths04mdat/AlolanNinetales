@@ -12,7 +12,7 @@ export interface ProfileFooterProps {
 
 /**
  * Personalized Buttercream Rainbow Line footer with miniature 3-car express train divider,
- * Share CTA, compact utility actions, and understated Super Sentai #38 whisper.
+ * Share CTA, compact utility actions, and understated Super Sentai #36 whisper.
  */
 export function ProfileFooter({
   displayName,
@@ -70,7 +70,7 @@ export function ProfileFooter({
       </div>
 
       <p className="tq-station-badge text-[10px] sm:text-[11px] uppercase text-[var(--ink-secondary)]/80">
-        Rainbow Line #38 · Ressha Express
+        Rainbow Line #36 · Ressha Express
       </p>
     </footer>
   );
