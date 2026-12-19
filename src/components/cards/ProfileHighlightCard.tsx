@@ -1,16 +1,17 @@
+import { resolveItemThumbnail } from '../../data/resshaCatalog';
 import { SafeImage } from '../common/SafeImage';
 import { PlatformIcon } from '../icons/BrandIcons';
 import {
-  ButtercreamAuroraFallback,
   CardBadgePill,
   CardFooterMeta,
+  RainbowLineFallback,
   ShareDotsButton,
 } from './cardShared';
 import type { DisplayCardProps } from './types';
 
 /**
- * `profile` display mode (Pro unlocked):
- * 3-tile banner strip (or Buttercream Aurora gradient fallback when fewer than 3 images),
+ * `profile` display mode:
+ * 3-tile banner strip (or Rainbow Line pastel fallback when fewer than 3 images),
  * overlapping circular avatar, handle/bio/stats, Follow/Visit CTA pill, and 3-dot Share button.
  */
 export function ProfileHighlightCard({
@@ -22,11 +23,12 @@ export function ProfileHighlightCard({
 }: DisplayCardProps) {
   const bannerImages = Array.isArray(item.mediaItems) ? item.mediaItems : [];
   const hasFullBanner = bannerImages.length >= 3;
+  const visual = resolveItemThumbnail(item);
   const avatarSrc =
     item.profileMeta?.avatarUrl?.trim() ||
-    item.thumbnailUrl?.trim() ||
+    (visual.kind === 'photo' ? visual.imageUrl ?? '' : '') ||
     bannerImages[0]?.imageUrl ||
-    '';
+    (visual.kind === 'ressha' ? visual.imageUrl ?? '' : '');
 
   const rawHandle = item.profileMeta?.handle?.trim() ?? '';
   const formattedHandle = rawHandle
@@ -43,7 +45,7 @@ export function ProfileHighlightCard({
   return (
     <div
       data-display-mode="profile"
-      className="an-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
+      className="tq-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
     >
       <div className="p-[14px] pb-0">
         {hasFullBanner ? (
@@ -82,10 +84,10 @@ export function ProfileHighlightCard({
                 );
               }
               return (
-                <ButtercreamAuroraFallback
+                <RainbowLineFallback
                   key={`${item.id}-fallback-slot-${slotIdx}`}
                   iconName={item.platformBadge || item.icon || 'crest'}
-                  variant={slotIdx % 2 === 0 ? 'butter' : 'aurora'}
+                  variant={slotIdx % 2 === 0 ? 'butter' : 'rainbow'}
                   className="w-full h-full"
                 />
               );
@@ -94,11 +96,11 @@ export function ProfileHighlightCard({
         ) : (
           <div
             data-profile-banner="fallback"
-            className="h-24 sm:h-28 rounded-[20px] overflow-hidden border border-[rgba(216,198,152,0.55)]"
+            className="h-24 sm:h-28 rounded-[20px] overflow-hidden border border-[var(--color-border-default)]/70"
           >
-            <ButtercreamAuroraFallback
+            <RainbowLineFallback
               iconName={item.platformBadge || item.icon || 'crest'}
-              variant="aurora"
+              variant="rainbow"
               className="w-full h-full"
             />
           </div>

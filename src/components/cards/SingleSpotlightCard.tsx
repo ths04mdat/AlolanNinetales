@@ -36,7 +36,7 @@ export function SingleSpotlightCard({
     <div
       data-display-mode="single"
       data-active-index={safeIndex}
-      className="an-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
+      className="tq-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
     >
       <div className="p-[14px] pb-1.5 flex flex-col items-center">
         <button

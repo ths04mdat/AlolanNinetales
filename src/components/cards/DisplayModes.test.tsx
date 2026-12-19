@@ -67,13 +67,13 @@ describe('All 7 Unlocked Display Mode Cards', () => {
       expect(onActivate).toHaveBeenCalledTimes(1);
     });
 
-    it('renders monochrome SVG icon when thumbnailUrl is absent, plus optional badgeText and footerMeta', () => {
+    it('renders pastel Ressha illustration when thumbnailUrl is absent, monochrome icon when resshaId is none, plus badgeText and footerMeta', () => {
       const onActivate = vi.fn();
       const onShare = vi.fn();
 
-      const { container } = render(
+      const { container, rerender } = render(
         <ClassicCard
-          item={githubItem}
+          item={{ ...githubItem, resshaId: 'diesel-utility' }}
           onActivate={onActivate}
           onShare={onShare}
           badgeText="Open Source"
@@ -82,13 +82,40 @@ describe('All 7 Unlocked Display Mode Cards', () => {
       );
 
       assertNoNestedInteractiveElements(container);
-      expect(container.querySelector('img')).toBeNull();
-      expect(container.querySelector('[data-classic-icon="github"] svg')).toBeInTheDocument();
+      const resshaImg = container.querySelector('img');
+      expect(resshaImg).not.toBeNull();
+      expect(resshaImg).toHaveAttribute(
+        'src',
+        resolveAssetUrl('./assets/toqger/ressha/diesel-utility.webp'),
+      );
       expect(screen.getByText('Open Source')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Copy handle' })).toBeInTheDocument();
+
+      rerender(
+        <ClassicCard
+          item={{ ...githubItem, resshaId: 'none' }}
+          onActivate={onActivate}
+          onShare={onShare}
+        />,
+      );
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('[data-classic-icon="github"] svg')).toBeInTheDocument();
     });
 
-    it('renders Buttercream fallback without img when thumbnailUrl is unsafe', () => {
+    it('prioritizes custom photo thumbnailUrl over resshaId when both are provided', () => {
+      const { container } = render(
+        <ClassicCard
+          item={{ ...facebookItem, resshaId: 'blue-shinkansen' }}
+          onActivate={vi.fn()}
+          onShare={vi.fn()}
+        />,
+      );
+
+      const img = container.querySelector('img');
+      expect(img).toHaveAttribute('src', resolveAssetUrl('./assets/media/facebook.jpeg'));
+    });
+
+    it('renders safe fallback without img when thumbnailUrl is unsafe', () => {
       const { container } = render(
         <ClassicCard
           item={{ ...facebookItem, thumbnailUrl: 'javascript:alert(1)' }}
@@ -97,7 +124,7 @@ describe('All 7 Unlocked Display Mode Cards', () => {
         />,
       );
 
-      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('.tq-fan-front img')).toBeNull();
       expect(container.querySelector('[data-fallback="true"]')).toBeInTheDocument();
     });
   });
@@ -145,16 +172,29 @@ describe('All 7 Unlocked Display Mode Cards', () => {
       expect(onActivate).toHaveBeenCalledTimes(1);
     });
 
-    it('renders Buttercream Aurora fallback frame cleanly when media is missing', () => {
-      const { container } = render(
+    it('renders Ressha train illustration when media is missing and fallback frame when resshaId is none', () => {
+      const { container, rerender } = render(
         <FeaturedCard
-          item={{ ...instagramItem, thumbnailUrl: undefined, mediaItems: [] }}
+          item={{ ...instagramItem, thumbnailUrl: undefined, mediaItems: [], resshaId: 'hyper-gold' }}
           onActivate={vi.fn()}
           onShare={vi.fn()}
         />,
       );
 
-      expect(container.querySelector('img')).toBeNull();
+      const img = container.querySelector('img');
+      expect(img).toHaveAttribute(
+        'src',
+        resolveAssetUrl('./assets/toqger/ressha/hyper-gold.webp'),
+      );
+
+      rerender(
+        <FeaturedCard
+          item={{ ...instagramItem, thumbnailUrl: undefined, mediaItems: [], resshaId: 'none' }}
+          onActivate={vi.fn()}
+          onShare={vi.fn()}
+        />,
+      );
+      expect(container.querySelector('.tq-fan-front img')).toBeNull();
       expect(container.querySelector('[data-fallback="true"]')).toBeInTheDocument();
     });
   });
@@ -187,10 +227,10 @@ describe('All 7 Unlocked Display Mode Cards', () => {
       );
 
       assertNoNestedInteractiveElements(container);
-      expect(container.querySelector('.an-fan-stage')).toBeInTheDocument();
-      expect(container.querySelector('.an-fan-front')).toBeInTheDocument();
-      expect(container.querySelector('.an-fan-left')).toBeInTheDocument();
-      expect(container.querySelector('.an-fan-right')).toBeInTheDocument();
+      expect(container.querySelector('.tq-fan-stage')).toBeInTheDocument();
+      expect(container.querySelector('.tq-fan-front')).toBeInTheDocument();
+      expect(container.querySelector('.tq-fan-left')).toBeInTheDocument();
+      expect(container.querySelector('.tq-fan-right')).toBeInTheDocument();
 
       const imgs = container.querySelectorAll('img');
       expect(imgs).toHaveLength(3);
@@ -224,9 +264,8 @@ describe('All 7 Unlocked Display Mode Cards', () => {
         <CardsFanCard item={singleThumbItem} onActivate={vi.fn()} onShare={vi.fn()} />,
       );
 
-      const imgs = container.querySelectorAll('img');
-      expect(imgs).toHaveLength(1);
-      expect(imgs[0]).toHaveAttribute('src', resolveAssetUrl('./assets/media/spotify-1.jpeg'));
+      const frontImg = container.querySelector('.tq-fan-front img');
+      expect(frontImg).toHaveAttribute('src', resolveAssetUrl('./assets/media/spotify-1.jpeg'));
       expect(container.querySelector('[data-fallback-side="left"]')).toBeInTheDocument();
       expect(container.querySelector('[data-fallback-side="right"]')).toBeInTheDocument();
     });
@@ -236,12 +275,13 @@ describe('All 7 Unlocked Display Mode Cards', () => {
         ...biereItem,
         thumbnailUrl: undefined,
         mediaItems: [],
+        resshaId: 'none' as const,
       };
       const { container, rerender } = render(
         <CardsFanCard item={zeroThumb} onActivate={vi.fn()} onShare={vi.fn()} />,
       );
 
-      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('.tq-fan-front img')).toBeNull();
       expect(container.querySelector('[data-fallback="true"]')).toBeInTheDocument();
       expect(container.querySelector('[data-fallback-side="left"]')).toBeInTheDocument();
       expect(container.querySelector('[data-fallback-side="right"]')).toBeInTheDocument();

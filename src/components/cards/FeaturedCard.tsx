@@ -1,11 +1,13 @@
+import { resolveItemThumbnail } from '../../data/resshaCatalog';
 import { SafeImage } from '../common/SafeImage';
 import { PlatformIcon } from '../icons/BrandIcons';
 import { CardFooterMeta, CardTitleContent, ShareDotsButton } from './cardShared';
 import type { DisplayCardProps } from './types';
 
 /**
- * `featured` display mode card matching Linktree's inset 16:9 media card:
+ * `featured` display mode inset 16:9 media card:
  * `p-[14px]` padding, `rounded-[20px]` preview, `64px` bottom chin, and 3-dot Share button.
+ * Uses custom photo when present, or the assigned/default pastel ToQGer Ressha illustration.
  */
 export function FeaturedCard({
   item,
@@ -14,12 +16,18 @@ export function FeaturedCard({
   badgeText,
   footerMeta,
 }: DisplayCardProps) {
-  const mediaSrc = item.thumbnailUrl?.trim() || item.mediaItems?.[0]?.imageUrl || '';
+  const visual = resolveItemThumbnail(item);
+  const firstMedia = item.mediaItems?.[0]?.imageUrl?.trim() || '';
+  const mediaSrc =
+    visual.kind === 'photo'
+      ? visual.imageUrl ?? ''
+      : firstMedia || (visual.kind === 'ressha' ? visual.imageUrl ?? '' : '');
+  const isResshaArtwork = visual.kind === 'ressha' && !firstMedia;
 
   return (
     <div
       data-display-mode="featured"
-      className="an-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
+      className="tq-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
     >
       <div className="relative">
         <button
@@ -28,10 +36,10 @@ export function FeaturedCard({
           className="w-full block cursor-pointer bg-transparent text-center"
         >
           <div className="p-[14px] pb-0">
-            <div className="aspect-video w-full rounded-[20px] overflow-hidden border border-[rgba(216,198,152,0.55)] bg-[#FFFDF4]">
+            <div className="aspect-video w-full rounded-[20px] overflow-hidden border border-[var(--color-border-default)]/70 bg-[#FFF8E2]">
               <SafeImage
                 src={mediaSrc}
-                fallbackSrc={item.fallbackThumbnailUrl}
+                fallbackSrc={visual.kind === 'photo' ? item.fallbackThumbnailUrl : undefined}
                 alt=""
                 fallbackLabel={item.title}
                 fallbackIcon={
@@ -39,7 +47,7 @@ export function FeaturedCard({
                     <PlatformIcon name={item.icon} className="w-10 h-10 opacity-80" />
                   ) : undefined
                 }
-                className="w-full h-full object-cover"
+                className={`w-full h-full ${isResshaArtwork ? 'object-contain p-2' : 'object-cover'}`}
               />
             </div>
           </div>

@@ -1,9 +1,9 @@
 import { SafeImage } from '../common/SafeImage';
 import {
-  ButtercreamAuroraFallback,
   CardBottomChin,
   CardFooterMeta,
   getSafeSubUrl,
+  RainbowLineFallback,
   resolveCardMediaItems,
 } from './cardShared';
 import type { DisplayCardProps } from './types';
@@ -47,7 +47,7 @@ export function GridBentoCard({
   return (
     <div
       data-display-mode="grid"
-      className="an-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
+      className="tq-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
     >
       <div className="p-[14px] pb-0">
         {count === 0 ? (
@@ -56,11 +56,12 @@ export function GridBentoCard({
             data-grid-fallback="true"
             onClick={() => onActivate(item)}
             aria-label={item.title}
-            className="w-full aspect-[16/10] rounded-[20px] overflow-hidden border border-[rgba(216,198,152,0.58)] cursor-pointer block"
+            className="w-full aspect-[16/10] rounded-[20px] overflow-hidden border border-[var(--color-border-default)]/70 cursor-pointer block"
           >
-            <ButtercreamAuroraFallback
-              iconName={item.platformBadge || item.icon || 'image'}
+            <RainbowLineFallback
+              iconName={item.platformBadge || item.icon || 'crest'}
               label={item.title}
+              variant="butter"
               className="w-full h-full"
             />
           </button>

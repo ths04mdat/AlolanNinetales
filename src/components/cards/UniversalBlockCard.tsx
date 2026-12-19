@@ -5,7 +5,6 @@ import { formatCountdown, inspectFileUrl } from '../../lib/contentUtils';
 import type { CommerceMeta, LinkItem } from '../../types/config';
 import { SafeImage } from '../common/SafeImage';
 import {
-  AlolanCrestIcon,
   CalendarIcon,
   CopyIcon,
   DownloadIcon,
@@ -15,6 +14,7 @@ import {
   PhoneIcon,
   QrCodeIcon,
   ShoppingBagIcon,
+  ToqgerCrestIcon,
 } from '../icons/BrandIcons';
 import { ClassicCard } from './ClassicCard';
 
@@ -214,7 +214,7 @@ function FileFooterMeta({
         <button
           type="button"
           onClick={() => onActivate(item)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-medium border border-[var(--item-border)] bg-[#FFFDF4] text-[var(--ink-primary)] hover:bg-[rgba(214,238,252,0.5)] transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-medium border border-[var(--item-border)] bg-[#FFFDF6] text-[var(--ink-primary)] hover:bg-[var(--color-accent-butter)]/60 transition-colors cursor-pointer shrink-0"
         >
           {isPreviewable ? (
             <>
@@ -336,7 +336,7 @@ function EventFooterMeta({
           </span>
         )}
         {location && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[rgba(214,238,252,0.52)] border border-[rgba(182,214,232,0.75)] text-[var(--ink-primary)]">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--color-accent-sky)]/75 border border-[var(--primitive-color-ressha-blue-mid)]/70 text-[var(--ink-primary)]">
             <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
             <span>{location}</span>
           </span>
@@ -362,7 +362,7 @@ function EventFooterMeta({
           <button
             type="button"
             onClick={() => onDownloadIcs(item)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-medium border border-[var(--item-border)] bg-[#FFFDF4] text-[var(--ink-primary)] hover:bg-[rgba(214,238,252,0.5)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-medium border border-[var(--item-border)] bg-[#FFFDF6] text-[var(--ink-primary)] hover:bg-[var(--color-accent-butter)]/60 transition-colors cursor-pointer"
           >
             <CalendarIcon className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Add to Calendar (.ics)</span>
@@ -466,18 +466,18 @@ function DividerBlockCard({ item }: { item: LinkItem }) {
     >
       <span
         aria-hidden="true"
-        className="h-px flex-1 bg-gradient-to-r from-transparent via-[rgba(216,198,152,0.85)] to-[rgba(182,214,232,0.85)]"
+        className="h-px flex-1 bg-gradient-to-r from-transparent via-[var(--color-border-default)] to-[var(--primitive-color-ressha-gold-mid)]/85"
       />
       {showLabel ? (
         <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
           {rawTitle}
         </span>
       ) : (
-        <AlolanCrestIcon className="w-4 h-4 text-[#789AB0] opacity-75 shrink-0" />
+        <ToqgerCrestIcon className="w-5 h-5 opacity-90 shrink-0" />
       )}
       <span
         aria-hidden="true"
-        className="h-px flex-1 bg-gradient-to-r from-[rgba(182,214,232,0.85)] via-[rgba(216,198,152,0.85)] to-transparent"
+        className="h-px flex-1 bg-gradient-to-r from-[var(--primitive-color-ressha-gold-mid)]/85 via-[var(--color-border-default)] to-transparent"
       />
     </div>
   );
@@ -493,9 +493,9 @@ function TextBlockCard({ item }: { item: LinkItem }) {
 
   const tintClass =
     tint === 'butter'
-      ? 'bg-[rgba(246,229,175,0.34)] border-[rgba(216,198,152,0.88)]'
+      ? 'bg-[var(--color-accent-butter)]/42 border-[var(--color-border-default)]'
       : tint === 'aurora'
-        ? 'bg-[rgba(214,238,252,0.42)] border-[rgba(182,214,232,0.88)]'
+        ? 'bg-[var(--color-accent-sky)]/50 border-[var(--primitive-color-ressha-blue-mid)]/75'
         : 'bg-[var(--item-bg)] border-[var(--item-border)]';
 
   const alignClass = align === 'center' ? 'text-center items-center' : 'text-left items-start';

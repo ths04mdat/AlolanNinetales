@@ -18,10 +18,10 @@ function getMonogram(source: string): string {
     .split(/\s+/)
     .filter(Boolean);
 
-  if (words.length === 0) return 'AN';
+  if (words.length === 0) return 'TQ';
   if (words.length === 1) {
     const chars = Array.from(words[0]);
-    return (chars[0] ?? 'A').toLocaleUpperCase();
+    return (chars[0] ?? 'T').toLocaleUpperCase();
   }
 
   const first = Array.from(words[0])[0] ?? '';
@@ -31,7 +31,7 @@ function getMonogram(source: string): string {
 
 /**
  * Renders an image using sanitized + base-resolved URLs, falling back seamlessly to
- * `fallbackSrc` (e.g., local `./assets/media/...`) and then to a Buttercream Aurora monogram or icon.
+ * `fallbackSrc` (e.g., local `./assets/media/...`) and then to a Buttercream Pastel monogram or icon.
  */
 export function SafeImage({
   src,
@@ -67,7 +67,7 @@ export function SafeImage({
         : null;
 
   if (!activeSrc) {
-    const monogram = getMonogram(fallbackLabel || alt || 'AN');
+    const monogram = getMonogram(fallbackLabel || alt || 'TQ');
     const decorative = alt.trim().length === 0;
 
     return (
@@ -76,7 +76,7 @@ export function SafeImage({
         aria-label={decorative ? undefined : alt}
         aria-hidden={decorative ? true : undefined}
         data-fallback="true"
-        className={`flex items-center justify-center overflow-hidden select-none bg-gradient-to-br from-[#FFF8E0] via-[#FFFDF4] to-[#D6EEFC] text-[#4A6B82] ${className}`.trim()}
+        className={`flex items-center justify-center overflow-hidden select-none bg-gradient-to-br from-[#FFF8E2] via-[#FFFDF6] to-[#FAEDC8] text-[#6B5D4D] ${className}`.trim()}
       >
         {fallbackIcon ?? (
           <span

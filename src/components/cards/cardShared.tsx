@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { sanitizeExternalUrl } from '../../lib/configValidation';
-import type { LinkItem, MediaItem } from '../../types/config';
+import { getResshaById } from '../../data/resshaCatalog';
+import { resolveAssetUrl, sanitizeExternalUrl } from '../../lib/configValidation';
+import type { LinkItem, MediaItem, ResshaId } from '../../types/config';
 import { MoreDotsIcon, PlatformIcon } from '../icons/BrandIcons';
 
 /**
@@ -13,7 +14,7 @@ export function getSafeSubUrl(url?: string): string | undefined {
 
 /**
  * Resolves `item.mediaItems` for multi-media cards, promoting a single `thumbnailUrl`
- * into a one-element list when `mediaItems` is absent or empty.
+ * (or an explicitly selected `resshaId`) into a one-element list when `mediaItems` is absent.
  */
 export function resolveCardMediaItems(item: LinkItem): MediaItem[] {
   if (Array.isArray(item.mediaItems) && item.mediaItems.length > 0) {
@@ -31,15 +32,29 @@ export function resolveCardMediaItems(item: LinkItem): MediaItem[] {
     ];
   }
 
+  if (item.resshaId && item.resshaId !== 'none') {
+    const ressha = getResshaById(item.resshaId);
+    if (ressha) {
+      return [
+        {
+          id: `${item.id}-ressha`,
+          imageUrl: ressha.thumbnailUrl,
+          caption: item.subtitle,
+          url: item.url,
+        },
+      ];
+    }
+  }
+
   return [];
 }
 
 /**
- * Small Buttercream Aurora badge pill rendered beside card titles when `badgeText` is supplied.
+ * Small Buttercream Rainbow Line badge pill rendered beside card titles when `badgeText` is supplied.
  */
 export function CardBadgePill({ text }: { text: string }) {
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide bg-[rgba(246,229,175,0.78)] border border-[rgba(216,198,152,0.85)] text-[var(--ink-primary)] shrink-0">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide bg-[var(--color-accent-butter)]/85 border border-[var(--color-border-default)] text-[var(--ink-primary)] shrink-0">
       {text}
     </span>
   );
@@ -65,7 +80,7 @@ export function ShareDotsButton({
         e.stopPropagation();
         onClick();
       }}
-      className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[rgba(246,229,175,0.52)] transition-colors cursor-pointer shrink-0"
+      className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--color-accent-butter)]/60 transition-colors cursor-pointer shrink-0"
     >
       <MoreDotsIcon className="w-4 h-4" aria-hidden="true" />
     </button>
@@ -151,44 +166,59 @@ export function CardBottomChin({
 export function CardFooterMeta({ footerMeta }: { footerMeta?: ReactNode }) {
   if (!footerMeta) return null;
   return (
-    <div className="px-4 pb-3.5 pt-1.5 border-t border-[rgba(216,198,152,0.42)]">
+    <div className="px-4 pb-3.5 pt-1.5 border-t border-[var(--color-border-default)]/55">
       {footerMeta}
     </div>
   );
 }
 
 /**
- * Graceful Buttercream Aurora decorative panel used when multi-media slots are sparse or empty.
+ * Graceful Buttercream Rainbow Line decorative panel used when multi-media slots are sparse or empty.
  */
-export function ButtercreamAuroraFallback({
+export function RainbowLineFallback({
+  resshaId,
   iconName,
   label,
   variant = 'butter',
   className = '',
 }: {
+  resshaId?: ResshaId;
   iconName?: string;
   label?: string;
-  variant?: 'butter' | 'aurora';
+  variant?: 'butter' | 'rainbow' | 'peach';
   className?: string;
 }) {
+  const ressha = resshaId ? getResshaById(resshaId) : undefined;
   const gradient =
-    variant === 'aurora'
-      ? 'from-[#E2F1FB] via-[#FFFDF4] to-[#F6E5AF]'
-      : 'from-[#F6E5AF] via-[#FFFDF4] to-[#D6EEFC]';
+    variant === 'rainbow'
+      ? 'from-[#FCECB9] via-[#FFFDF6] to-[#FADCE7]'
+      : variant === 'peach'
+        ? 'from-[#FDE0C8] via-[#FFFDF6] to-[#D6EFE0]'
+        : 'from-[#FAEDC8] via-[#FFFDF6] to-[#F9D6D0]/70';
 
   return (
     <div
-      className={`relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br ${gradient} text-[#4A6B82] ${className}`.trim()}
+      className={`relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br ${gradient} text-[#6B5D4D] ${className}`.trim()}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-6 -right-6 w-24 h-24 rounded-full bg-[#FFFDF4]/55 blur-xl"
+        className="pointer-events-none absolute -top-6 -right-6 w-24 h-24 rounded-full bg-[#FFFDF6]/65 blur-xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-6 -left-6 w-24 h-24 rounded-full bg-[#D6EEFC]/55 blur-xl"
+        className="pointer-events-none absolute -bottom-6 -left-6 w-24 h-24 rounded-full bg-[#FCECB9]/65 blur-xl"
       />
-      <PlatformIcon name={iconName || 'crest'} className="relative z-10 w-8 h-8 opacity-75" />
+      {ressha ? (
+        <img
+          src={resolveAssetUrl(ressha.thumbnailUrl)}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          className="relative z-10 w-16 h-16 rounded-2xl object-cover shadow-xs"
+        />
+      ) : (
+        <PlatformIcon name={iconName || 'crest'} className="relative z-10 w-8 h-8 opacity-85" />
+      )}
       {label && (
         <span className="relative z-10 mt-1.5 px-3 text-[12px] font-medium text-[var(--ink-secondary)] truncate max-w-full">
           {label}

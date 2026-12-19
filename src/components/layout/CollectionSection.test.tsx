@@ -93,7 +93,9 @@ describe('CollectionSection (4 unlocked collection layouts)', () => {
     const handlers = makeHandlers();
     const section: Section = {
       id: 'sec-list',
-      title: '💛ˇMusik',
+      lineCode: '02',
+      lineColor: 'yellow',
+      title: 'Musik Express',
       items: sampleItems.slice(0, 2),
     };
 
@@ -109,7 +111,8 @@ describe('CollectionSection (4 unlocked collection layouts)', () => {
     assertNoNestedInteractiveElements(container);
     const sectionEl = container.querySelector('section[data-collection-layout="list"]');
     expect(sectionEl).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '💛ˇMusik', level: 3 })).toBeInTheDocument();
+    expect(screen.getByText('LINE 02')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Musik Express/i, level: 3 })).toBeInTheDocument();
     expect(sectionEl?.querySelectorAll('[data-display-mode]')).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: /^Dành hết xuân thì/i }));
