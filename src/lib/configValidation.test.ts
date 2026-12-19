@@ -6,6 +6,7 @@ import liveConfig from '../data/profile.config.json';
 import {
   sanitizeExternalUrl,
   resolveAssetUrl,
+  resolveAtmosphereSettings,
   computeTotalFollowers,
   computeConfigFingerprint,
   validateProfileConfig,
@@ -220,6 +221,23 @@ describe('seed profile.config.json and validateProfileConfig', () => {
     };
     const legacyRes = validateProfileConfig(legacyCfg);
     expect(legacyRes.ok).toBe(true);
+    if (legacyRes.ok) {
+      expect(resolveAtmosphereSettings(legacyRes.value.theme)).toEqual({
+        enabled: false,
+        intensity: 'gentle',
+      });
+    }
+
+    const badLegacyIntensity = structuredClone(seedConfig) as unknown as Record<string, unknown>;
+    badLegacyIntensity.theme = {
+      snowEnabled: true,
+      snowIntensity: 'blizzard',
+    };
+    const badLegacyRes = validateProfileConfig(badLegacyIntensity);
+    expect(badLegacyRes.ok).toBe(false);
+    if (!badLegacyRes.ok) {
+      expect(badLegacyRes.errors.some((e) => e.includes('snowIntensity'))).toBe(true);
+    }
 
     const badRessha = structuredClone(seedConfig) as unknown as Record<string, unknown>;
     const badSections = structuredClone(seedConfig.sections) as unknown as Array<Record<string, unknown>>;

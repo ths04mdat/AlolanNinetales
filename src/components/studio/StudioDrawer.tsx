@@ -1038,7 +1038,7 @@ function LinksContentTab({
                   <span
                     className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-[0.08em] border shrink-0"
                     style={
-                      section.lineColor
+                      section.lineColor && section.lineColor in RESSHA_LINE_META
                         ? {
                             backgroundColor: RESSHA_LINE_META[section.lineColor].softBg,
                             borderColor: RESSHA_LINE_META[section.lineColor].border,
@@ -1051,7 +1051,11 @@ function LinksContentTab({
                           }
                     }
                   >
-                    <span>LINE {(section.lineCode?.trim() || String(sIdx + 1).padStart(2, '0'))}</span>
+                    <span>
+                      {section.lineCode?.trim()
+                        ? `LINE ${section.lineCode.trim()}`
+                        : 'Badge hidden'}
+                    </span>
                   </span>
 
                   <div className="flex items-center gap-1.5">
@@ -1104,7 +1108,7 @@ function LinksContentTab({
                       }}
                       className="flex-1 rounded-lg border border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)] px-2 py-1 text-[12px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--color-focus-ring)] cursor-pointer"
                     >
-                      <option value="">Auto (by station order)</option>
+                      <option value="">Default buttercream</option>
                       {RESSHA_LINE_COLORS.map((color) => (
                         <option key={color} value={color}>
                           {RESSHA_LINE_META[color].label}

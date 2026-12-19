@@ -3,6 +3,7 @@ import {
   CardBottomChin,
   CardFooterMeta,
   getSafeSubUrl,
+  isResshaAssetUrl,
   RainbowLineFallback,
   resolveCardMediaItems,
 } from './cardShared';
@@ -98,7 +99,11 @@ export function GridBentoCard({
                     fallbackSrc={idx === 0 && !item.mediaItems?.length ? item.fallbackThumbnailUrl : undefined}
                     alt=""
                     fallbackLabel={tile.caption || item.title}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className={`w-full h-full transition-transform duration-300 group-hover:scale-[1.03] ${
+                      isResshaAssetUrl(tile.imageUrl)
+                        ? 'object-contain p-1.5 bg-[#FFF8E2]'
+                        : 'object-cover'
+                    }`}
                   />
                   {tile.caption?.trim() && (
                     <span className="pointer-events-none absolute inset-x-0 bottom-0 px-2.5 py-1.5 bg-gradient-to-t from-[#211B14]/75 via-[#211B14]/40 to-transparent text-[#FFFDF4] text-[12px] font-medium truncate">

@@ -1,4 +1,5 @@
 import { resolveItemThumbnail } from '../../data/resshaCatalog';
+import { sanitizeImageUrl } from '../../lib/configValidation';
 import { SafeImage } from '../common/SafeImage';
 import { PlatformIcon } from '../icons/BrandIcons';
 import { CardFooterMeta, CardTitleContent, ShareDotsButton } from './cardShared';
@@ -17,7 +18,8 @@ export function FeaturedCard({
   footerMeta,
 }: DisplayCardProps) {
   const visual = resolveItemThumbnail(item);
-  const firstMedia = item.mediaItems?.[0]?.imageUrl?.trim() || '';
+  const rawFirstMedia = item.mediaItems?.[0]?.imageUrl?.trim() || '';
+  const firstMedia = rawFirstMedia ? sanitizeImageUrl(rawFirstMedia) ?? '' : '';
   const mediaSrc =
     visual.kind === 'photo'
       ? visual.imageUrl ?? ''

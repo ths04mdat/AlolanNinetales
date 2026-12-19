@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { RESSHA_LINE_META, resolveItemThumbnail } from '../../data/resshaCatalog';
+import { sanitizeImageUrl } from '../../lib/configValidation';
 import type { CollectionLayout, LinkItem, Section } from '../../types/config';
 import {
   ContentItemRenderer,
@@ -42,7 +43,7 @@ interface CollectionItemTileProps {
 }
 
 /**
- * Compact rounded Buttercream Aurora collection tile used by `grid`, `carousel`,
+ * Compact rounded Rainbow Line collection tile used by `grid`, `carousel`,
  * and `showcase` shelf layouts, preserving all item actions and isolated 3-dot Share.
  */
 function CollectionItemTile({
@@ -52,7 +53,8 @@ function CollectionItemTile({
   className = '',
 }: CollectionItemTileProps) {
   const visual = resolveItemThumbnail(item);
-  const firstMedia = item.mediaItems?.[0]?.imageUrl?.trim() || '';
+  const rawFirstMedia = item.mediaItems?.[0]?.imageUrl?.trim() || '';
+  const firstMedia = rawFirstMedia ? sanitizeImageUrl(rawFirstMedia) ?? '' : '';
   const thumbSrc =
     visual.kind === 'photo'
       ? visual.imageUrl ?? ''

@@ -3,17 +3,9 @@ import path from 'node:path';
 import sharp from 'sharp';
 
 const ROOT_DIR = process.cwd();
+// Pass TOQGER_RAW_DIR=/path/to/raw-artworks when regenerating from master plates.
 const DEFAULT_RAW_DIR =
-  process.env.TOQGER_RAW_DIR ||
-  path.join(
-    'C:',
-    'Users',
-    'ASUS',
-    '.gemini',
-    'antigravity',
-    'brain',
-    'e43403cb-82f9-4d41-9d7d-c56cdf801f8e',
-  );
+  process.env.TOQGER_RAW_DIR || path.join(ROOT_DIR, 'scripts', 'raw-toqger-assets');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const TOQGER_DIR = path.join(PUBLIC_DIR, 'assets', 'toqger');
 const RESSHA_DIR = path.join(TOQGER_DIR, 'ressha');

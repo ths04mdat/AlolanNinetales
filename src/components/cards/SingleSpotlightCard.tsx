@@ -5,6 +5,7 @@ import {
   CardBottomChin,
   CardFooterMeta,
   getSafeSubUrl,
+  isResshaAssetUrl,
   resolveCardMediaItems,
 } from './cardShared';
 import type { DisplayCardProps } from './types';
@@ -55,7 +56,9 @@ export function SingleSpotlightCard({
                 <PlatformIcon name={item.icon} className="w-10 h-10 opacity-80" />
               ) : undefined
             }
-            className="w-full h-full object-cover"
+            className={`w-full h-full ${
+              isResshaAssetUrl(currentPost?.imageUrl) ? 'object-contain p-2 bg-[#FFF8E2]' : 'object-cover'
+            }`}
           />
         </button>
       </div>

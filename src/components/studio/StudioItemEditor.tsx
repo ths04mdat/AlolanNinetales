@@ -1167,7 +1167,18 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
             }}
             onClearCustomThumbnail={() => {
               const { thumbnailUrl: _thumb, fallbackThumbnailUrl: _fallback, ...rest } = item;
-              onChange(rest);
+              if (rest.connectedAccount) {
+                setConnectAutoSync(false);
+                onChange({
+                  ...rest,
+                  connectedAccount: {
+                    ...rest.connectedAccount,
+                    autoSyncAvatar: false,
+                  },
+                });
+              } else {
+                onChange(rest);
+              }
             }}
           />
 

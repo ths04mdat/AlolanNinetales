@@ -19,7 +19,6 @@ export function ClassicCard({
   footerMeta,
 }: DisplayCardProps) {
   const visual = resolveItemThumbnail(item);
-  const rawThumb = typeof item.thumbnailUrl === 'string' && item.thumbnailUrl.trim().length > 0;
   const hasIcon = typeof item.icon === 'string' && item.icon.trim().length > 0;
 
   return (
@@ -43,22 +42,6 @@ export function ClassicCard({
               <SafeImage
                 src={visual.imageUrl}
                 fallbackSrc={visual.fallbackUrl}
-                alt=""
-                fallbackLabel={item.title}
-                fallbackIcon={
-                  hasIcon ? <PlatformIcon name={item.icon} className="w-6 h-6" /> : undefined
-                }
-                className="w-full h-full object-cover"
-              />
-            </span>
-          ) : rawThumb ? (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full overflow-hidden border border-[var(--color-border-default)] bg-[#FFFDF6] shrink-0"
-            >
-              <SafeImage
-                src={item.thumbnailUrl}
-                fallbackSrc={item.fallbackThumbnailUrl}
                 alt=""
                 fallbackLabel={item.title}
                 fallbackIcon={

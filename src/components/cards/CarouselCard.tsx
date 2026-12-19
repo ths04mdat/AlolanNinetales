@@ -5,6 +5,7 @@ import {
   CardBottomChin,
   CardFooterMeta,
   getSafeSubUrl,
+  isResshaAssetUrl,
   RainbowLineFallback,
   resolveCardMediaItems,
 } from './cardShared';
@@ -100,13 +101,15 @@ export function CarouselCard({
                         : 'border-[rgba(216,198,152,0.55)] opacity-85 scale-[0.98]'
                     }`}
                   >
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-[#FFFDF4]">
+                    <div className="aspect-[16/10] w-full overflow-hidden bg-[#FFF8E2]">
                       <SafeImage
                         src={slide.imageUrl}
                         fallbackSrc={idx === 0 && !item.mediaItems?.length ? item.fallbackThumbnailUrl : undefined}
                         alt=""
                         fallbackLabel={slide.caption || item.title}
-                        className="w-full h-full object-cover"
+                        className={`w-full h-full ${
+                          isResshaAssetUrl(slide.imageUrl) ? 'object-contain p-1.5' : 'object-cover'
+                        }`}
                       />
                     </div>
                     {slide.caption?.trim() && (

@@ -21,7 +21,6 @@ import {
   QrCode,
   Share,
   ShoppingBag,
-  Snowflake,
   Sparkles,
   TrainFront,
   Unlock,
@@ -489,6 +488,7 @@ export function PlatformIcon({
     case 'toqger':
     case 'ressha':
     case 'train':
+    // Legacy icon key aliases retained for older imported configs
     case 'alolan':
     case 'ninetales':
     case 'crest':
@@ -521,7 +521,6 @@ export {
   QrCode as QrCodeIcon,
   Share as ShareIcon,
   ShoppingBag as ShoppingBagIcon,
-  Snowflake as SnowflakeIcon,
   Sparkles as SparklesIcon,
   TrainFront as TrainIcon,
   Unlock as UnlockIcon,

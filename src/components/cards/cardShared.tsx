@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { getResshaById } from '../../data/resshaCatalog';
+import { getResshaById, resolveItemThumbnail } from '../../data/resshaCatalog';
 import { resolveAssetUrl, sanitizeExternalUrl } from '../../lib/configValidation';
 import type { LinkItem, MediaItem, ResshaId } from '../../types/config';
 import { MoreDotsIcon, PlatformIcon } from '../icons/BrandIcons';
@@ -13,37 +13,34 @@ export function getSafeSubUrl(url?: string): string | undefined {
 }
 
 /**
- * Resolves `item.mediaItems` for multi-media cards, promoting a single `thumbnailUrl`
- * (or an explicitly selected `resshaId`) into a one-element list when `mediaItems` is absent.
+ * Detects whether a media URL points to a square pastel ToQGer Ressha badge illustration
+ * so wide/tall media frames use `object-contain` padding instead of cropping the train.
+ */
+export function isResshaAssetUrl(url?: string): boolean {
+  return typeof url === 'string' && url.includes('assets/toqger/ressha/');
+}
+
+/**
+ * Resolves `item.mediaItems` for multi-media cards, delegating to `resolveItemThumbnail`
+ * when `mediaItems` is absent so valid photos, explicit Ressha selections, deterministic
+ * default Ressha trains, and `'none'` / unsafe-URL icon fallbacks stay consistent across
+ * every display mode.
  */
 export function resolveCardMediaItems(item: LinkItem): MediaItem[] {
   if (Array.isArray(item.mediaItems) && item.mediaItems.length > 0) {
     return item.mediaItems;
   }
 
-  if (typeof item.thumbnailUrl === 'string' && item.thumbnailUrl.trim().length > 0) {
+  const visual = resolveItemThumbnail(item);
+  if ((visual.kind === 'photo' || visual.kind === 'ressha') && visual.imageUrl) {
     return [
       {
-        id: `${item.id}-thumb`,
-        imageUrl: item.thumbnailUrl,
+        id: `${item.id}-${visual.kind}`,
+        imageUrl: visual.imageUrl,
         caption: item.subtitle,
         url: item.url,
       },
     ];
-  }
-
-  if (item.resshaId && item.resshaId !== 'none') {
-    const ressha = getResshaById(item.resshaId);
-    if (ressha) {
-      return [
-        {
-          id: `${item.id}-ressha`,
-          imageUrl: ressha.thumbnailUrl,
-          caption: item.subtitle,
-          url: item.url,
-        },
-      ];
-    }
   }
 
   return [];

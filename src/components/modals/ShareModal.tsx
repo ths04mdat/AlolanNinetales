@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { resolveItemThumbnail } from '../../data/resshaCatalog';
 import { copyTextToClipboard } from '../../lib/clipboard';
-import { resolveAssetUrl, sanitizeExternalUrl } from '../../lib/configValidation';
+import {
+  resolveAssetUrl,
+  sanitizeExternalUrl,
+  sanitizeImageUrl,
+} from '../../lib/configValidation';
 import { buildShareTargets } from '../../lib/contentUtils';
 import type { LinkItem, ProfileIdentity } from '../../types/config';
 import { ModalShell } from '../common/ModalShell';
@@ -197,10 +201,12 @@ export function ShareModal({
 
   const modalTitle = mode === 'link' ? 'Share link' : 'Share profile';
   const resolvedLinkVisual = item ? resolveItemThumbnail(item) : null;
+  const rawFirstMedia = item?.mediaItems?.[0]?.imageUrl?.trim() || '';
+  const safeFirstMedia = rawFirstMedia ? sanitizeImageUrl(rawFirstMedia) ?? undefined : undefined;
   const linkThumbnail =
     resolvedLinkVisual?.kind === 'photo'
       ? resolvedLinkVisual.imageUrl
-      : item?.mediaItems?.[0]?.imageUrl ||
+      : safeFirstMedia ||
         (resolvedLinkVisual?.kind === 'ressha' ? resolvedLinkVisual.imageUrl : undefined);
 
   return (

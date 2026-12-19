@@ -693,6 +693,17 @@ export function validateProfileConfig(
         `theme.atmosphereIntensity must be one of: ${ATMOSPHERE_INTENSITIES.join(', ')}`,
       );
     }
+    if (
+      input.theme.snowIntensity !== undefined &&
+      (typeof input.theme.snowIntensity !== 'string' ||
+        !ATMOSPHERE_INTENSITIES.includes(
+          input.theme.snowIntensity as (typeof ATMOSPHERE_INTENSITIES)[number],
+        ))
+    ) {
+      errors.push(
+        `theme.snowIntensity must be one of: ${ATMOSPHERE_INTENSITIES.join(', ')}`,
+      );
+    }
   }
 
   if (input.syncSettings !== undefined) {

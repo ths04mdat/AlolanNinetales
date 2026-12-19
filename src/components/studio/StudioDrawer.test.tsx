@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import seedConfigJson from '../../test/fixtures/seed.profile.config.json';
 import { inspectFileUrl } from '../../lib/contentUtils';
+import { applyLiveSyncToConfig } from '../../lib/socialSync';
 import { verifyStudioPassword } from '../../lib/studioCrypto';
 import type { ProfileConfig } from '../../types/config';
 import { StudioDraftBar } from './StudioDraftBar';
@@ -768,7 +769,15 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
     it('lets owner assign a Ressha train via ResshaPicker, clear custom thumbnails with 1 click, and edit collection station lineCode & lineColor', async () => {
       const user = userEvent.setup();
       const onConfigSpy = vi.fn();
-      render(<StudioTestHarness onConfigSpy={onConfigSpy} />);
+      const cfgWithAutoSync = cloneSeedConfig();
+      cfgWithAutoSync.sections[0].items[0].connectedAccount = {
+        platform: 'instagram',
+        handle: 'ths04.mdat__',
+        confirmed: true,
+        autoSyncAvatar: true,
+        autoSyncFollowers: false,
+      };
+      render(<StudioTestHarness initialConfig={cfgWithAutoSync} onConfigSpy={onConfigSpy} />);
 
       // 1. Update section 1 station lineCode & lineColor
       const lineCodeInput = screen.getByLabelText('Collection 1 line code');
@@ -788,12 +797,27 @@ describe('Task 9: Hidden Password-Protected Studio Workspace', () => {
       latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
       expect(latest.sections[2].items[0].resshaId).toBe('fire-rescue');
 
-      // 3. Edit Instagram (has custom thumbnailUrl) -> shows custom-photo notice & 1-click "Use Ressha instead"
+      // 3. Edit Instagram (has custom thumbnailUrl & autoSyncAvatar: true) -> shows custom-photo notice & 1-click "Use Ressha instead"
       await user.click(screen.getByRole('button', { name: 'Edit Instagram' }));
       expect(screen.getByText(/custom photo thumbnail is currently active/i)).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: /use ressha instead/i }));
       latest = onConfigSpy.mock.calls.at(-1)?.[0] as ProfileConfig;
       expect(latest.sections[0].items[0].thumbnailUrl).toBeUndefined();
+      expect(latest.sections[0].items[0].connectedAccount?.autoSyncAvatar).toBe(false);
+
+      // Live sync snapshot must NOT snap Instagram back to synced photo once owner chose Ressha
+      const afterSync = applyLiveSyncToConfig(latest, {
+        'instagram:ths04.mdat__': {
+          key: 'instagram:ths04.mdat__',
+          platform: 'instagram',
+          handle: 'ths04.mdat__',
+          avatarUrl: 'https://cdn.example.com/fresh-ig.jpg',
+          followersCount: 199,
+          updatedAt: '2026-12-19T00:00:00.000Z',
+          source: 'test',
+        },
+      });
+      expect(afterSync.sections[0].items[0].thumbnailUrl).toBeUndefined();
     });
   });
 
