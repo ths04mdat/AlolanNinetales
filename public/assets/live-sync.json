@@ -1,4 +1,15 @@
 {
-  "updatedAt": "2026-12-17T00:00:00.000Z",
-  "accounts": {}
+  "updatedAt": "2026-12-17T17:50:25.198Z",
+  "accounts": {
+    "github:ths04mdat": {
+      "key": "github:ths04mdat",
+      "platform": "github",
+      "handle": "ths04mdat",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/234415734?v=4",
+      "followersCount": 0,
+      "displayBio": "风",
+      "updatedAt": "2026-12-19T04:45:06.195Z",
+      "source": "github"
+    }
+  }
 }
