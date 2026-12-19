@@ -1,3 +1,4 @@
+import { resolveItemThumbnail } from '../../data/resshaCatalog';
 import { SafeImage } from '../common/SafeImage';
 import { PlatformIcon } from '../icons/BrandIcons';
 import { CardFooterMeta, CardTitleContent, ShareDotsButton } from './cardShared';
@@ -6,9 +7,9 @@ import type { DisplayCardProps } from './types';
 export type { DisplayCardProps } from './types';
 
 /**
- * Standard Linktree-parity `classic` pill row (`min-h-[64px]`, `rounded-[28px]`)
- * with left 48x48 circular thumbnail or 24x24 monochrome SVG icon, centered title,
- * optional badge/subtitle, and an isolated right-aligned 3-dot Share button.
+ * Standard `classic` pill row (`min-h-[64px]`, `rounded-[28px]`)
+ * with left 48x48 circular photo or pastel ToQGer Ressha medallion (or 24x24 monochrome icon
+ * when `resshaId: 'none'`), centered title, optional badge/subtitle, and isolated 3-dot Share button.
  */
 export function ClassicCard({
   item,
@@ -17,14 +18,14 @@ export function ClassicCard({
   badgeText,
   footerMeta,
 }: DisplayCardProps) {
-  const hasThumbnail =
-    typeof item.thumbnailUrl === 'string' && item.thumbnailUrl.trim().length > 0;
+  const visual = resolveItemThumbnail(item);
   const hasIcon = typeof item.icon === 'string' && item.icon.trim().length > 0;
 
   return (
     <div
       data-display-mode="classic"
-      className="an-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)]"
+      data-visual-kind={visual.kind}
+      className="tq-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)]"
     >
       <div className="relative flex items-center">
         <button
@@ -32,14 +33,15 @@ export function ClassicCard({
           onClick={() => onActivate(item)}
           className="relative w-full min-h-[64px] py-2.5 px-16 flex flex-col items-center justify-center text-center rounded-[28px] cursor-pointer bg-transparent"
         >
-          {hasThumbnail ? (
+          {visual.kind === 'photo' || visual.kind === 'ressha' ? (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full overflow-hidden border border-[rgba(216,198,152,0.55)] bg-[#FFFDF4] shrink-0"
+              data-ressha-id={visual.ressha?.id}
+              className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full overflow-hidden border border-[var(--color-border-default)] bg-[#FFF8E2] shrink-0 shadow-[0_2px_6px_rgba(92,70,36,0.08)]"
             >
               <SafeImage
-                src={item.thumbnailUrl}
-                fallbackSrc={item.fallbackThumbnailUrl}
+                src={visual.imageUrl}
+                fallbackSrc={visual.fallbackUrl}
                 alt=""
                 fallbackLabel={item.title}
                 fallbackIcon={

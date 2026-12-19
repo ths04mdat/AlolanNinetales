@@ -93,7 +93,9 @@ describe('CollectionSection (4 unlocked collection layouts)', () => {
     const handlers = makeHandlers();
     const section: Section = {
       id: 'sec-list',
-      title: '💛ˇMusik',
+      lineCode: '02',
+      lineColor: 'yellow',
+      title: 'Musik Express',
       items: sampleItems.slice(0, 2),
     };
 
@@ -109,7 +111,8 @@ describe('CollectionSection (4 unlocked collection layouts)', () => {
     assertNoNestedInteractiveElements(container);
     const sectionEl = container.querySelector('section[data-collection-layout="list"]');
     expect(sectionEl).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '💛ˇMusik', level: 3 })).toBeInTheDocument();
+    expect(screen.getByText('LINE 02')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Musik Express/i, level: 3 })).toBeInTheDocument();
     expect(sectionEl?.querySelectorAll('[data-display-mode]')).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: /^Dành hết xuân thì/i }));
@@ -390,5 +393,30 @@ describe('CollectionSection (4 unlocked collection layouts)', () => {
     await user.click(screen.getByRole('button', { name: /Save Contact \(\.vcf\)/i }));
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(2);
     expect(clickSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('cycles station badge colors through red -> blue -> yellow -> green -> pink -> orange -> purple -> red when lineColor is omitted', () => {
+    const expected = ['red', 'blue', 'yellow', 'green', 'pink', 'orange', 'purple', 'red'];
+    const handlers = makeHandlers();
+
+    expected.forEach((expectedColor, idx) => {
+      const { container, unmount } = render(
+        <CollectionSection
+          section={{
+            id: `sec-cycle-${idx}`,
+            lineCode: String(idx + 1).padStart(2, '0'),
+            title: `Station ${idx + 1}`,
+            items: [sampleItems[0]],
+          }}
+          sectionIndex={idx}
+          fallbackOwnerName="Minh Đạt"
+          isUnlocked={false}
+          {...handlers}
+        />,
+      );
+      const badge = container.querySelector('[data-station-line-badge]');
+      expect(badge).toHaveAttribute('data-line-color', expectedColor);
+      unmount();
+    });
   });
 });

@@ -167,7 +167,7 @@ function resolveMediaView(item: LinkItem | null): ResolvedMediaView {
 }
 
 /**
- * In-page Buttercream Aurora media & file preview modal supporting Spotify/YouTube/smart/web
+ * In-page Rainbow Line media & file preview modal supporting Spotify/YouTube/smart/web
  * iframes, native HTML5 audio/video, image lightboxes, and PDF/text file previews with strict URL sanitization.
  */
 export function MediaEmbedModal({
@@ -419,7 +419,7 @@ export function MediaEmbedModal({
                 href={view.externalHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[rgba(246,229,175,0.75)] hover:bg-[rgba(214,238,252,0.85)] border border-[rgba(216,198,152,0.85)] text-[13px] font-semibold text-[var(--ink-primary)] transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--color-accent-butter)]/75 hover:bg-[var(--color-accent-sky)]/85 border border-[var(--color-border-default)] text-[13px] font-semibold text-[var(--ink-primary)] transition-colors"
               >
                 <span>
                   {view.providerLabel.toLowerCase() !== 'web'
@@ -457,7 +457,7 @@ export function MediaEmbedModal({
                 href={view.externalHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[rgba(246,229,175,0.75)] hover:bg-[rgba(214,238,252,0.85)] border border-[rgba(216,198,152,0.85)] text-[13px] font-semibold text-[var(--ink-primary)] transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--color-accent-butter)]/75 hover:bg-[var(--color-accent-sky)]/85 border border-[var(--color-border-default)] text-[13px] font-semibold text-[var(--ink-primary)] transition-colors"
               >
                 <span>Open in new tab</span>
                 <ExternalLinkIcon className="w-3.5 h-3.5" aria-hidden="true" />

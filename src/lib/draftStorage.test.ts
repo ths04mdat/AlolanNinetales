@@ -9,6 +9,8 @@ import {
   resolveActiveConfig,
   saveDraft,
   setStudioUnlocked,
+  STUDIO_DRAFT_STORAGE_KEY,
+  STUDIO_UNLOCKED_STORAGE_KEY,
 } from './draftStorage';
 
 const seedConfig = seedConfigJson as ProfileConfig;
@@ -25,7 +27,9 @@ describe('draftStorage', () => {
     window.localStorage.clear();
   });
 
-  it('tracks studio unlock state in sessionStorage', () => {
+  it('tracks studio unlock state in sessionStorage using ToQGer storage keys', () => {
+    expect(STUDIO_UNLOCKED_STORAGE_KEY).toBe('toqger_studio_unlocked_v1');
+    expect(STUDIO_DRAFT_STORAGE_KEY).toBe('toqger_studio_draft_v1');
     expect(isStudioUnlocked(window.sessionStorage)).toBe(false);
 
     setStudioUnlocked(true, window.sessionStorage);
@@ -106,7 +110,7 @@ describe('draftStorage', () => {
     const deployed = cloneConfig();
     setStudioUnlocked(true, window.sessionStorage);
 
-    window.localStorage.setItem('alolan_studio_draft_v1', '{bad-json');
+    window.localStorage.setItem(STUDIO_DRAFT_STORAGE_KEY, '{bad-json');
     expect(readDraft(window.localStorage)).toBeNull();
     expect(
       resolveActiveConfig(deployed, {
@@ -121,7 +125,7 @@ describe('draftStorage', () => {
     });
 
     window.localStorage.setItem(
-      'alolan_studio_draft_v1',
+      STUDIO_DRAFT_STORAGE_KEY,
       JSON.stringify({
         config: { profile: { displayName: 'Missing required fields' } },
         baseFingerprint: 'cfg-1234',

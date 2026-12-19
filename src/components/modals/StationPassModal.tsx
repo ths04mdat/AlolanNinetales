@@ -2,21 +2,21 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { verifyStudioPassword } from '../../lib/studioCrypto';
 import type { ProfileIdentity, StudioAuth } from '../../types/config';
 import { ModalShell } from '../common/ModalShell';
-import { AlolanNinetalesPortrait } from '../icons/AlolanNinetalesArt';
+import { ToqgerTerminalPortrait } from '../icons/ToqgerArtwork';
 import {
-  AlolanCrestIcon,
+  CloudIcon,
   LockIcon,
-  SnowflakeIcon,
+  ToqgerCrestIcon,
   UnlockIcon,
 } from '../icons/BrandIcons';
 
-export interface AlolanAboutModalProps {
+export interface StationPassModalProps {
   isOpen: boolean;
   profile: ProfileIdentity;
   studioAuth: StudioAuth;
-  snowEnabled: boolean;
+  atmosphereEnabled: boolean;
   isUnlocked: boolean;
-  onToggleSnow: () => void;
+  onToggleAtmosphere: () => void;
   onUnlockSuccess: () => void;
   onOpenStudio: () => void;
   onClose: () => void;
@@ -25,20 +25,21 @@ export interface AlolanAboutModalProps {
 const MAX_COOLDOWN_SECONDS = 16;
 
 /**
- * Top-left Alolan Ninetales modal: renders a serene Buttercream Aurora public card
- * with a Snowfall toggle and a discreet padlock trigger that reveals PBKDF2-SHA256 Studio unlock.
+ * Top-left ToQGer Rainbow Line Station Pass modal: presents the Buttercream Rainbow Line
+ * boarding card, an Imagination Steam ambient toggle, and a discreet padlock trigger that
+ * reveals PBKDF2-SHA256 verification for the hidden Rainbow Line Studio.
  */
-export function AlolanAboutModal({
+export function StationPassModal({
   isOpen,
   profile,
   studioAuth,
-  snowEnabled,
+  atmosphereEnabled,
   isUnlocked,
-  onToggleSnow,
+  onToggleAtmosphere,
   onUnlockSuccess,
   onOpenStudio,
   onClose,
-}: AlolanAboutModalProps) {
+}: StationPassModalProps) {
   const passwordInputId = useId();
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
@@ -118,10 +119,7 @@ export function AlolanAboutModal({
       setErrorMessage('Incorrect password. Please try again.');
 
       if (nextFailures >= 3) {
-        const waitSeconds = Math.min(
-          MAX_COOLDOWN_SECONDS,
-          2 ** (nextFailures - 3),
-        );
+        const waitSeconds = Math.min(MAX_COOLDOWN_SECONDS, 2 ** (nextFailures - 3));
         setCooldownSeconds(waitSeconds);
       }
     } catch {
@@ -145,43 +143,41 @@ export function AlolanAboutModal({
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
-      title="Alolan Ninetales · #038"
+      title="Rainbow Line · Express #36"
       maxWidthClass="max-w-[420px]"
     >
       <div className="p-5 space-y-5">
-        <div className="rounded-[24px] border border-[rgba(216,198,152,0.85)] bg-gradient-to-br from-[#FFF8E0] via-[#FFFDF4] to-[#E5F4FC]/70 p-4 sm:p-5 text-center space-y-3.5">
-          <AlolanNinetalesPortrait />
+        <div className="rounded-[24px] border border-[var(--color-border-default)] bg-gradient-to-br from-[#FFF8E2] via-[#FFFDF6] to-[#FAEDC8]/80 p-4 sm:p-5 text-center space-y-3.5">
+          <ToqgerTerminalPortrait />
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--crest-bg)] border border-[rgba(182,214,232,0.8)]">
-              <AlolanCrestIcon className="w-3.5 h-3.5 text-[#4A6B82]" />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4A6B82]">
-                Pokédex #038
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--crest-btn-bg)] border border-[var(--crest-btn-border)]">
+              <ToqgerCrestIcon className="w-4 h-4" />
+              <span className="tq-station-badge text-[10px] font-semibold uppercase text-[#7E621A]">
+                Super Sentai #36 · ToQGer
               </span>
             </div>
             <h3 className="mt-2 text-[17px] font-semibold text-[var(--ink-primary)]">
-              Buttercream Aurora Edition
+              Buttercream Rainbow Line
             </h3>
           </div>
           <p className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
-            Personal bio-link space for{' '}
-            <span className="font-medium text-[var(--ink-primary)]">
-              {profile.displayName}
-            </span>{' '}
-            (@{profile.handle}) — crafted in soft cream butter and aurora frost.
+            Personal railway bio-link station for{' '}
+            <span className="font-medium text-[var(--ink-primary)]">{profile.displayName}</span>{' '}
+            (@{profile.handle}) — crafted in warm pastel buttercream and Imagination rails.
           </p>
         </div>
 
-        <div className="rounded-[20px] border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-[20px] border border-[var(--color-border-default)] bg-[#FFFDF6]/90 px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--crest-bg)] text-[#4A6B82] shrink-0">
-              <SnowflakeIcon className="w-4 h-4" aria-hidden="true" />
+            <span className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--crest-btn-bg)] border border-[var(--crest-btn-border)] text-[#8C691C] shrink-0">
+              <CloudIcon className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <p className="text-[14px] font-medium text-[var(--ink-primary)]">
-                Snowfall Effect
+                Imagination Steam
               </p>
               <p className="text-[12px] text-[var(--ink-secondary)]">
-                Gentle ambient frost motes
+                Gentle vanilla steam &amp; rainbow sparkles
               </p>
             </div>
           </div>
@@ -189,16 +185,16 @@ export function AlolanAboutModal({
           <button
             type="button"
             role="switch"
-            aria-checked={snowEnabled}
-            aria-label="Snowfall Effect"
-            onClick={onToggleSnow}
+            aria-checked={atmosphereEnabled}
+            aria-label="Imagination Steam"
+            onClick={onToggleAtmosphere}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer shrink-0 ${
-              snowEnabled
-                ? 'bg-[rgba(214,238,252,0.85)] border-[rgba(140,188,216,0.9)] text-[#244256]'
-                : 'bg-[rgba(246,229,175,0.45)] border-[rgba(216,198,152,0.85)] text-[var(--ink-secondary)]'
+              atmosphereEnabled
+                ? 'bg-[var(--color-accent-mint)] border-[var(--primitive-color-ressha-green-mid)] text-[#26523B]'
+                : 'bg-[var(--color-accent-butter)]/55 border-[var(--color-border-default)] text-[var(--ink-secondary)]'
             }`}
           >
-            <span>{snowEnabled ? 'On' : 'Off'}</span>
+            <span>{atmosphereEnabled ? 'On' : 'Off'}</span>
           </button>
         </div>
 
@@ -206,7 +202,7 @@ export function AlolanAboutModal({
           <button
             type="button"
             onClick={onOpenStudio}
-            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#211B14] hover:bg-[#342B20] text-[#FFFDF4] text-[14px] font-semibold transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#241C14] hover:bg-[#3A2E22] text-[#FFFDF6] text-[14px] font-semibold transition-colors cursor-pointer"
           >
             <UnlockIcon className="w-4 h-4" aria-hidden="true" />
             <span>Open Studio</span>
@@ -214,7 +210,7 @@ export function AlolanAboutModal({
         ) : showPasswordForm ? (
           <form
             onSubmit={(e) => void handleSubmit(e)}
-            className="rounded-[20px] border border-[rgba(216,198,152,0.9)] bg-[#FFFDF7] p-4 space-y-3"
+            className="rounded-[20px] border border-[var(--color-border-default)] bg-[#FFFDF6] p-4 space-y-3"
           >
             <label
               htmlFor={passwordInputId}
@@ -230,7 +226,7 @@ export function AlolanAboutModal({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
-              className="w-full rounded-xl border border-[rgba(216,198,152,0.9)] bg-white px-3.5 py-2.5 text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/60 focus:outline-none focus:border-[#5B7E96]"
+              className="w-full rounded-xl border border-[var(--color-border-default)] bg-white px-3.5 py-2.5 text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/60 focus:outline-none focus:border-[var(--color-focus-ring)]"
             />
 
             {showAlert && alertText && (
@@ -250,14 +246,14 @@ export function AlolanAboutModal({
                   setPassword('');
                   setErrorMessage(null);
                 }}
-                className="px-3.5 py-2 rounded-full text-[13px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[rgba(246,229,175,0.4)] transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-full text-[13px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--color-accent-butter)]/45 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isVerifying || cooldownSeconds > 0}
-                className="px-4 py-2 rounded-full bg-[#211B14] hover:bg-[#342B20] disabled:opacity-50 disabled:cursor-not-allowed text-[#FFFDF4] text-[13px] font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#241C14] hover:bg-[#3A2E22] disabled:opacity-50 disabled:cursor-not-allowed text-[#FFFDF6] text-[13px] font-semibold transition-colors cursor-pointer"
               >
                 {isVerifying ? 'Verifying…' : 'Unlock'}
               </button>
@@ -266,8 +262,8 @@ export function AlolanAboutModal({
         ) : null}
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-[11px] text-[var(--ink-secondary)]/75">
-            Self-owned static bio-link
+          <span className="text-[11px] text-[var(--ink-secondary)]/80">
+            Self-owned Rainbow Line bio-link
           </span>
           {!isUnlocked && !showPasswordForm && (
             <button
@@ -275,7 +271,7 @@ export function AlolanAboutModal({
               aria-label="Unlock Studio"
               title="Unlock Studio"
               onClick={() => setShowPasswordForm(true)}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)]/70 hover:text-[var(--ink-primary)] hover:bg-[rgba(246,229,175,0.5)] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)]/70 hover:text-[var(--ink-primary)] hover:bg-[var(--color-accent-butter)]/55 transition-colors cursor-pointer"
             >
               <LockIcon className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

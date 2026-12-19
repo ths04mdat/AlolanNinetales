@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  getStationLineColorForIndex,
+  RESSHA_LINE_META,
+  resolveItemThumbnail,
+} from '../../data/resshaCatalog';
+import { sanitizeImageUrl } from '../../lib/configValidation';
 import type { CollectionLayout, LinkItem, Section } from '../../types/config';
 import {
   ContentItemRenderer,
@@ -7,9 +13,9 @@ import {
   type ContentItemHandlers,
 } from '../cards/ContentItemRenderer';
 import {
-  ButtercreamAuroraFallback,
   CardBadgePill,
   CardFooterMeta,
+  RainbowLineFallback,
   ShareDotsButton,
 } from '../cards/cardShared';
 import {
@@ -21,6 +27,7 @@ import { PlatformIcon } from '../icons/BrandIcons';
 
 export interface CollectionSectionProps {
   section: Section;
+  sectionIndex?: number;
   fallbackOwnerName?: string;
   isUnlocked: boolean;
   onOpenEmbed: (item: LinkItem) => void;
@@ -41,7 +48,7 @@ interface CollectionItemTileProps {
 }
 
 /**
- * Compact rounded Buttercream Aurora collection tile used by `grid`, `carousel`,
+ * Compact rounded Rainbow Line collection tile used by `grid`, `carousel`,
  * and `showcase` shelf layouts, preserving all item actions and isolated 3-dot Share.
  */
 function CollectionItemTile({
@@ -50,8 +57,15 @@ function CollectionItemTile({
   onShare,
   className = '',
 }: CollectionItemTileProps) {
-  const thumbSrc = item.thumbnailUrl?.trim() || item.mediaItems?.[0]?.imageUrl || '';
+  const visual = resolveItemThumbnail(item);
+  const rawFirstMedia = item.mediaItems?.[0]?.imageUrl?.trim() || '';
+  const firstMedia = rawFirstMedia ? sanitizeImageUrl(rawFirstMedia) ?? '' : '';
+  const thumbSrc =
+    visual.kind === 'photo'
+      ? visual.imageUrl ?? ''
+      : firstMedia || (visual.kind === 'ressha' ? visual.imageUrl ?? '' : '');
   const hasThumbnail = thumbSrc.length > 0;
+  const isResshaArtwork = visual.kind === 'ressha' && !firstMedia;
   const hasIcon = typeof item.icon === 'string' && item.icon.trim().length > 0;
   const badgeText = getContentBadgeText(item);
   const footerMeta = renderContentFooterMeta(item, {
@@ -64,7 +78,7 @@ function CollectionItemTile({
   return (
     <div
       data-collection-item={item.id}
-      className={`an-item-surface relative rounded-[24px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden flex flex-col justify-between ${className}`.trim()}
+      className={`tq-item-surface relative rounded-[24px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden flex flex-col justify-between ${className}`.trim()}
     >
       <div className="relative">
         <button
@@ -73,11 +87,11 @@ function CollectionItemTile({
           className="w-full block cursor-pointer bg-transparent text-left"
         >
           <div className="p-2.5 pb-0">
-            <div className="aspect-[4/3] w-full rounded-[18px] overflow-hidden border border-[rgba(216,198,152,0.55)] bg-[#FFFDF4]">
+            <div className="aspect-[4/3] w-full rounded-[18px] overflow-hidden border border-[var(--color-border-default)]/70 bg-[#FFF8E2]">
               {hasThumbnail ? (
                 <SafeImage
                   src={thumbSrc}
-                  fallbackSrc={item.fallbackThumbnailUrl}
+                  fallbackSrc={visual.kind === 'photo' ? item.fallbackThumbnailUrl : undefined}
                   alt=""
                   fallbackLabel={item.title}
                   fallbackIcon={
@@ -85,10 +99,10 @@ function CollectionItemTile({
                       <PlatformIcon name={item.icon} className="w-8 h-8 opacity-80" />
                     ) : undefined
                   }
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full ${isResshaArtwork ? 'object-contain p-1.5' : 'object-cover'}`}
                 />
               ) : (
-                <ButtercreamAuroraFallback
+                <RainbowLineFallback
                   iconName={item.icon || item.platformBadge || item.contentType || 'crest'}
                   variant="butter"
                   className="w-full h-full"
@@ -131,6 +145,7 @@ function CollectionItemTile({
  */
 export function CollectionSection({
   section,
+  sectionIndex = 0,
   fallbackOwnerName = '',
   isUnlocked,
   onOpenEmbed,
@@ -254,7 +269,7 @@ export function CollectionSection({
                 type="button"
                 aria-label="Previous item"
                 onClick={() => goToCarouselIndex(safeCarouselIdx - 1)}
-                className="an-glass-btn w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
+                className="tq-glass-btn w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -262,7 +277,7 @@ export function CollectionSection({
               <span
                 aria-live="polite"
                 data-carousel-counter="true"
-                className="px-3 py-1 rounded-full text-[12px] font-semibold bg-[rgba(255,253,247,0.82)] border border-[rgba(216,198,152,0.75)] text-[var(--ink-secondary)]"
+                className="px-3 py-1 rounded-full text-[12px] font-semibold bg-[var(--station-pill-bg)] border border-[var(--station-pill-border)] text-[var(--ink-secondary)]"
               >
                 {safeCarouselIdx + 1} / {visibleItems.length}
               </span>
@@ -271,7 +286,7 @@ export function CollectionSection({
                 type="button"
                 aria-label="Next item"
                 onClick={() => goToCarouselIndex(safeCarouselIdx + 1)}
-                className="an-glass-btn w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
+                className="tq-glass-btn w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -341,14 +356,34 @@ export function CollectionSection({
       data-collection-layout={layout}
       className="flex flex-col gap-[14px]"
     >
-      {hasTitle && (
-        <h3
-          id={headingId}
-          className="text-[14px] sm:text-[16px] font-bold text-center text-[var(--ink-primary)] tracking-[-0.01em] pt-1"
-        >
-          {section.title}
-        </h3>
-      )}
+      {hasTitle && (() => {
+        const resolvedLineColor = getStationLineColorForIndex(sectionIndex, section.lineColor);
+        const lineMeta = RESSHA_LINE_META[resolvedLineColor];
+        return (
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {section.lineCode?.trim() && (
+              <span
+                data-station-line-badge={section.lineCode.trim()}
+                data-line-color={resolvedLineColor}
+                style={{
+                  backgroundColor: lineMeta.softBg,
+                  borderColor: lineMeta.border,
+                  color: lineMeta.ink,
+                }}
+                className="tq-station-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold uppercase border"
+              >
+                LINE {section.lineCode.trim()}
+              </span>
+            )}
+            <h3
+              id={headingId}
+              className="text-[14px] sm:text-[16px] font-bold text-center text-[var(--ink-primary)] tracking-[-0.01em]"
+            >
+              {section.title}
+            </h3>
+          </div>
+        );
+      })()}
 
       {renderLayoutBody()}
     </section>

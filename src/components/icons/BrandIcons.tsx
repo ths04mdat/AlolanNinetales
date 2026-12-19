@@ -3,6 +3,7 @@ import {
   Award,
   Calendar,
   Check,
+  Cloud,
   Copy,
   Download,
   ExternalLink,
@@ -20,13 +21,14 @@ import {
   QrCode,
   Share,
   ShoppingBag,
-  Snowflake,
+  Sparkles,
+  TrainFront,
   Unlock,
   Users,
   Video,
   X as CloseX,
 } from 'lucide-react';
-import { AlolanFoxCrestIcon } from './AlolanNinetalesArt';
+import { ToqgerCrestIcon } from './ToqgerArtwork';
 
 export interface IconProps {
   className?: string;
@@ -64,10 +66,10 @@ export const SUPPORTED_PLATFORM_NAMES = [
 ] as const;
 
 /**
- * Re-exports the authentic Alolan Ninetales (Cửu Vĩ Hồ) nine-tailed fox crest icon
- * for TopBar, Studio, Footer CTA, dividers, and platform icon lookups.
+ * Re-exports the pastel ToQGer Express crest emblem for TopBar, Studio, Footer CTA,
+ * dividers, and icon lookups.
  */
-export { AlolanFoxCrestIcon as AlolanCrestIcon };
+export { ToqgerCrestIcon };
 
 function InstagramIcon({ className = 'w-5 h-5' }: IconProps) {
   return (
@@ -483,10 +485,14 @@ export function PlatformIcon({
       return <AlignLeft className={className} aria-hidden="true" />;
     case 'link':
       return <LinkIcon className={className} aria-hidden="true" />;
+    case 'toqger':
+    case 'ressha':
+    case 'train':
+    // Legacy icon key aliases retained for older imported configs
     case 'alolan':
     case 'ninetales':
     case 'crest':
-      return <AlolanFoxCrestIcon className={className} />;
+      return <ToqgerCrestIcon className={className} />;
     case 'globe':
     case 'web':
     case 'website':
@@ -500,6 +506,7 @@ export {
   Calendar as CalendarIcon,
   Check as CheckIcon,
   CloseX as CloseIcon,
+  Cloud as CloudIcon,
   Copy as CopyIcon,
   Download as DownloadIcon,
   ExternalLink as ExternalLinkIcon,
@@ -514,7 +521,8 @@ export {
   QrCode as QrCodeIcon,
   Share as ShareIcon,
   ShoppingBag as ShoppingBagIcon,
-  Snowflake as SnowflakeIcon,
+  Sparkles as SparklesIcon,
+  TrainFront as TrainIcon,
   Unlock as UnlockIcon,
   Users as UsersIcon,
 };

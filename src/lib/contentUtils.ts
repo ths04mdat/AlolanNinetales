@@ -389,11 +389,11 @@ export function generateIcsCalendar(event: EventMeta, title: string): string {
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Alolan Ninetales//BioLink//EN',
+    'PRODID:-//ToQGer Rainbow Line//BioLink//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${dtStart}-${uidSlug}@alolan-ninetales.local`,
+    `UID:${dtStart}-${uidSlug}@toqger-rainbow-line.local`,
     `DTSTAMP:${dtStamp}`,
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,

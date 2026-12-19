@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { ArrowDown, ArrowUp, Plus, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
+import { getDefaultResshaIdForItem } from '../../data/resshaCatalog';
 import {
   ACTION_TYPES,
   CONTENT_TYPES,
@@ -25,6 +26,7 @@ import type {
 } from '../../types/config';
 import { CheckIcon, SUPPORTED_PLATFORM_NAMES } from '../icons/BrandIcons';
 import { DisplayModePicker } from './DisplayModePicker';
+import { ResshaPicker } from './ResshaPicker';
 import { UrlValidationHint, isUrlInputInvalid } from './UrlValidationHint';
 
 export interface StudioItemEditorProps {
@@ -60,7 +62,7 @@ const STUDIO_ICON_OPTIONS: readonly string[] = Array.from(
 const SUPPORTED_ICON_SET = new Set<string>(STUDIO_ICON_OPTIONS);
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-[rgba(216,198,152,0.9)] bg-white px-3 py-2 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/55 focus:outline-none focus:border-[#5B7E96]';
+  'w-full rounded-xl border border-[var(--color-border-default)] bg-white px-3 py-2 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/55 focus:outline-none focus:border-[var(--color-focus-ring)]';
 const LABEL_CLASS = 'block text-[11px] font-semibold text-[var(--ink-secondary)] mb-1';
 
 interface SmallImageChoiceState {
@@ -1035,8 +1037,8 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
           </div>
 
           {showSmartEmbedPill && smartEmbed && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(182,214,232,0.9)] bg-[rgba(214,238,252,0.45)] px-3 py-2">
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#244256]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--primitive-color-ressha-blue-mid)] bg-[var(--color-accent-sky)]/55 px-3 py-2">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--primitive-color-ressha-blue-deep)]">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{smartEmbed.providerLabel} URL detected — open inside modal player?</span>
               </span>
@@ -1151,6 +1153,35 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
             </div>
           </div>
 
+          <ResshaPicker
+            value={item.resshaId}
+            hasCustomThumbnail={Boolean(item.thumbnailUrl && item.thumbnailUrl.trim().length > 0)}
+            defaultResshaId={getDefaultResshaIdForItem(item)}
+            onSelect={(nextRessha) => {
+              if (nextRessha === undefined) {
+                const { resshaId: _removed, ...rest } = item;
+                onChange(rest);
+              } else {
+                onChange({ ...item, resshaId: nextRessha });
+              }
+            }}
+            onClearCustomThumbnail={() => {
+              const { thumbnailUrl: _thumb, fallbackThumbnailUrl: _fallback, ...rest } = item;
+              if (rest.connectedAccount) {
+                setConnectAutoSync(false);
+                onChange({
+                  ...rest,
+                  connectedAccount: {
+                    ...rest.connectedAccount,
+                    autoSyncAvatar: false,
+                  },
+                });
+              } else {
+                onChange(rest);
+              }
+            }}
+          />
+
           <div className="rounded-2xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7]/90 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
@@ -1204,7 +1235,7 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
             {repoReminder && (
               <p
                 role="status"
-                className="rounded-xl border border-[rgba(182,214,232,0.9)] bg-[rgba(214,238,252,0.45)] px-3 py-2 text-[12px] text-[#244256]"
+                className="rounded-xl border border-[var(--primitive-color-ressha-blue-mid)] bg-[var(--color-accent-sky)]/55 px-3 py-2 text-[12px] text-[var(--primitive-color-ressha-blue-deep)]"
               >
                 {repoReminder.reason === 'size'
                   ? `File is ${repoReminder.sizeLabel} (≥ 250 KB safety limit), so it was linked as ${repoReminder.repoPath}. `
@@ -1223,7 +1254,7 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
               <div className="flex items-center gap-1.5">
                 {item.connectedAccount?.confirmed && (
                   <>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(214,238,252,0.78)] border border-[rgba(140,188,216,0.9)] text-[#244256]">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-accent-sky)]/85 border border-[var(--primitive-color-ressha-blue-mid)] text-[var(--primitive-color-ressha-blue-deep)]">
                       <CheckIcon className="w-3 h-3" aria-hidden="true" />
                       <span>Confirmed Connected</span>
                     </span>
@@ -1320,7 +1351,7 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
                     setConnectPlatform(initialSocialGuess.platform);
                     setConnectHandle(initialSocialGuess.handle);
                   }}
-                  className="text-[11px] font-medium text-[#4A6B82] hover:underline cursor-pointer"
+                  className="text-[11px] font-medium text-[var(--color-focus-ring)] hover:underline cursor-pointer"
                 >
                   Use handle from Destination URL (@{initialSocialGuess.handle})
                 </button>
@@ -1332,7 +1363,7 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
                 role="status"
                 className={`rounded-xl px-3 py-1.5 text-[12px] ${
                   connectStatus.kind === 'ok'
-                    ? 'border border-[rgba(182,214,232,0.9)] bg-[rgba(214,238,252,0.45)] text-[#244256]'
+                    ? 'border border-[var(--primitive-color-ressha-blue-mid)] bg-[var(--color-accent-sky)]/55 text-[var(--primitive-color-ressha-blue-deep)]'
                     : 'border border-amber-200 bg-amber-50 text-amber-900'
                 }`}
               >
@@ -1545,7 +1576,7 @@ export function StudioItemEditor({ item, onChange, onToast }: StudioItemEditorPr
               >
                 <option value="none">Default cream</option>
                 <option value="butter">Butter tint</option>
-                <option value="aurora">Aurora tint</option>
+                <option value="aurora">Sky Express tint</option>
               </select>
             </div>
           </div>

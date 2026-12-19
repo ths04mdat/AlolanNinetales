@@ -5,18 +5,19 @@ import { TopBar } from './components/header/TopBar';
 import { CollectionSection } from './components/layout/CollectionSection';
 import { DesktopQrWidget } from './components/layout/DesktopQrWidget';
 import { ProfileFooter } from './components/layout/ProfileFooter';
-import { AlolanAboutModal } from './components/modals/AlolanAboutModal';
 import { FollowersModal } from './components/modals/FollowersModal';
 import { MediaEmbedModal } from './components/modals/MediaEmbedModal';
 import { ShareModal } from './components/modals/ShareModal';
+import { StationPassModal } from './components/modals/StationPassModal';
 import { StudioDraftBar } from './components/studio/StudioDraftBar';
 import { StudioDrawer } from './components/studio/StudioDrawer';
-import { AlolanAtmosphere } from './components/theme/AlolanAtmosphere';
+import { ResshaAtmosphere } from './components/theme/ResshaAtmosphere';
 import seedConfigJson from './data/profile.config.json';
 import { copyTextToClipboard } from './lib/clipboard';
 import {
   computeConfigFingerprint,
   computeTotalFollowers,
+  resolveAtmosphereSettings,
   validateProfileConfig,
 } from './lib/configValidation';
 import {
@@ -26,6 +27,7 @@ import {
   setStudioUnlocked,
   type ResolvedActiveConfig,
 } from './lib/draftStorage';
+import { DEFAULT_SITE_URL } from './lib/siteUrl';
 import { applyLiveSyncToConfig, fetchLiveSyncSnapshot } from './lib/socialSync';
 import type { LinkItem, LiveSyncEntry, ProfileConfig } from './types/config';
 
@@ -55,9 +57,9 @@ function readReducedMotionPreference(): boolean {
 }
 
 /**
- * Root Alolan Ninetales Buttercream Aurora bio-link application.
- * Public visitors see the clean deployed config; the owner can unlock the hidden
- * PBKDF2-SHA256 Studio to preview local drafts and export `profile.config.json`.
+ * Root ToQGer Rainbow Line — Pastel Express bio-link application.
+ * Public visitors see the clean deployed station; the owner can unlock the hidden
+ * PBKDF2-SHA256 Rainbow Line Studio to preview local drafts and export `profile.config.json`.
  */
 export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
   const deployedFingerprint = useMemo(
@@ -92,17 +94,18 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(
     readReducedMotionPreference,
   );
-  const configSnowDefault =
-    activeConfig.theme.snowEnabled && activeConfig.theme.snowIntensity !== 'off';
-  const [visitorSnowOverride, setVisitorSnowOverride] = useState<boolean | null>(null);
-  const prevConfigSnowDefaultRef = useRef(configSnowDefault);
+  const resolvedAtmosphere = resolveAtmosphereSettings(activeConfig.theme);
+  const configAtmosphereDefault =
+    resolvedAtmosphere.enabled && resolvedAtmosphere.intensity !== 'off';
+  const [visitorAtmosphereOverride, setVisitorAtmosphereOverride] = useState<boolean | null>(null);
+  const prevConfigAtmosphereDefaultRef = useRef(configAtmosphereDefault);
 
   useEffect(() => {
-    if (prevConfigSnowDefaultRef.current !== configSnowDefault) {
-      prevConfigSnowDefaultRef.current = configSnowDefault;
-      setVisitorSnowOverride(null);
+    if (prevConfigAtmosphereDefaultRef.current !== configAtmosphereDefault) {
+      prevConfigAtmosphereDefaultRef.current = configAtmosphereDefault;
+      setVisitorAtmosphereOverride(null);
     }
-  }, [configSnowDefault]);
+  }, [configAtmosphereDefault]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -131,8 +134,8 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
     }
   }, []);
 
-  const effectiveSnowEnabled =
-    !prefersReducedMotion && (visitorSnowOverride ?? configSnowDefault);
+  const effectiveAtmosphereEnabled =
+    !prefersReducedMotion && (visitorAtmosphereOverride ?? configAtmosphereDefault);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -234,13 +237,13 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
     syncedConfig.profile.pageTitle,
   ]);
 
-  const handleToggleSnow = useCallback(() => {
+  const handleToggleAtmosphere = useCallback(() => {
     if (prefersReducedMotion) {
-      showToast('Snowfall stays off while Reduced Motion is enabled');
+      showToast('Imagination Steam stays off while Reduced Motion is enabled');
       return;
     }
-    setVisitorSnowOverride((prev) => !(prev ?? configSnowDefault));
-  }, [configSnowDefault, prefersReducedMotion, showToast]);
+    setVisitorAtmosphereOverride((prev) => !(prev ?? configAtmosphereDefault));
+  }, [configAtmosphereDefault, prefersReducedMotion, showToast]);
 
   const handleStudioChangeConfig = useCallback(
     (nextConfig: ProfileConfig) => {
@@ -355,19 +358,20 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
   const pageUrl =
     typeof window !== 'undefined' && window.location?.href
       ? window.location.href
-      : 'https://ths04mdat.github.io/';
+      : DEFAULT_SITE_URL;
 
-  const effectiveSnowIntensity: 'subtle' | 'gentle' | 'off' = !effectiveSnowEnabled
+  const syncedAtmosphere = resolveAtmosphereSettings(syncedConfig.theme);
+  const effectiveAtmosphereIntensity: 'subtle' | 'gentle' | 'off' = !effectiveAtmosphereEnabled
     ? 'off'
-    : syncedConfig.theme.snowIntensity === 'off'
+    : syncedAtmosphere.intensity === 'off'
       ? 'subtle'
-      : (syncedConfig.theme.snowIntensity ?? 'subtle');
+      : syncedAtmosphere.intensity;
 
   return (
     <div className="relative min-h-screen">
-      <AlolanAtmosphere
-        snowEnabled={effectiveSnowEnabled}
-        snowIntensity={effectiveSnowIntensity}
+      <ResshaAtmosphere
+        atmosphereEnabled={effectiveAtmosphereEnabled}
+        atmosphereIntensity={effectiveAtmosphereIntensity}
       />
 
       <div
@@ -378,7 +382,7 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
         {toastMessage && (
           <div
             role="status"
-            className="an-modal-enter px-4 py-2 rounded-full border border-[rgba(216,198,152,0.95)] bg-[#FFFDF4]/95 backdrop-blur-md shadow-[0_10px_28px_rgba(64,52,32,0.16)] text-[13px] font-medium text-[var(--ink-primary)] text-center"
+            className="tq-modal-enter px-4 py-2 rounded-full border border-[var(--color-border-default)] bg-[#FFFDF6]/95 backdrop-blur-md shadow-[0_10px_28px_rgba(92,70,36,0.16)] text-[13px] font-medium text-[var(--ink-primary)] text-center"
           >
             {toastMessage}
           </div>
@@ -386,7 +390,9 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
       </div>
 
       <main className="relative z-10 min-h-screen flex flex-col items-center sm:pt-10 sm:pb-14 sm:px-4">
-        <div className="an-card-shell relative overflow-hidden w-full max-w-[580px] min-h-screen sm:min-h-0 flex flex-col">
+        <div className="tq-card-shell relative overflow-hidden w-full max-w-[580px] min-h-screen sm:min-h-0 flex flex-col">
+          <div aria-hidden="true" className="tq-rainbow-ribbon shrink-0" />
+
           <TopBar
             onOpenAbout={() => setIsAboutOpen(true)}
             onOpenShare={() => handleOpenProfileShare('share')}
@@ -401,10 +407,11 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
 
           <div className="px-3.5 sm:px-7 pb-8 flex-1 flex flex-col justify-between">
             <div className="flex flex-col gap-7">
-              {syncedConfig.sections.map((section) => (
+              {syncedConfig.sections.map((section, sIdx) => (
                 <CollectionSection
                   key={section.id}
                   section={section}
+                  sectionIndex={sIdx}
                   fallbackOwnerName={syncedConfig.profile.displayName}
                   isUnlocked={isUnlocked}
                   onOpenEmbed={setMediaModalItem}
@@ -417,10 +424,10 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
 
             <ProfileFooter
               displayName={syncedConfig.profile.displayName}
-              snowEnabled={effectiveSnowEnabled}
+              atmosphereEnabled={effectiveAtmosphereEnabled}
               onOpenShare={() => handleOpenProfileShare('share')}
               onOpenQr={() => handleOpenProfileShare('qr')}
-              onToggleSnow={handleToggleSnow}
+              onToggleAtmosphere={handleToggleAtmosphere}
               onOpenAbout={() => setIsAboutOpen(true)}
             />
           </div>
@@ -483,13 +490,13 @@ export function App({ deployedConfig = DEFAULT_DEPLOYED_CONFIG }: AppProps) {
         onToast={showToast}
       />
 
-      <AlolanAboutModal
+      <StationPassModal
         isOpen={isAboutOpen}
         profile={syncedConfig.profile}
         studioAuth={activeConfig.studioAuth}
-        snowEnabled={effectiveSnowEnabled}
+        atmosphereEnabled={effectiveAtmosphereEnabled}
         isUnlocked={isUnlocked}
-        onToggleSnow={handleToggleSnow}
+        onToggleAtmosphere={handleToggleAtmosphere}
         onUnlockSuccess={handleUnlockSuccess}
         onOpenStudio={() => {
           setIsAboutOpen(false);

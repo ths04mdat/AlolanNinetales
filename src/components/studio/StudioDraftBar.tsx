@@ -12,7 +12,7 @@ export interface StudioDraftBarProps {
 }
 
 /**
- * Owner-only floating Buttercream Aurora draft bar rendered only when Studio is unlocked
+ * Owner-only floating Rainbow Line Studio draft bar rendered only when Studio is unlocked
  * and an active draft or deployed-config conflict exists.
  */
 export function StudioDraftBar({
@@ -95,7 +95,7 @@ export function StudioDraftBar({
           <button
             type="button"
             onClick={onLockStudio}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[12px] font-medium border border-[rgba(182,214,232,0.9)] bg-[rgba(214,238,252,0.45)] hover:bg-[rgba(214,238,252,0.75)] text-[#244256] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[12px] font-medium border border-[var(--primitive-color-ressha-blue-mid)] bg-[var(--color-accent-sky)]/55 hover:bg-[var(--color-accent-sky)]/85 text-[var(--primitive-color-ressha-blue-deep)] transition-colors cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Lock Studio</span>

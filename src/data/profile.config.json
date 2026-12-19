@@ -5,7 +5,7 @@
     "handle": "mdat.ths04",
     "bio": "bạc 'hà' xỉu",
     "avatarUrl": "./assets/media/avatar.gif",
-    "pageTitle": "Minh Đạt (@mdat.ths04) · Alolan Ninetales Bio-Link",
+    "pageTitle": "Minh Đạt (@mdat.ths04) · Rainbow Line Express",
     "headerStyle": "classic",
     "headerShape": "lobe"
   },
@@ -97,7 +97,9 @@
   "sections": [
     {
       "id": "section-social",
-      "title": "🩵ˇsoziale Medien",
+      "lineCode": "01",
+      "lineColor": "red",
+      "title": "Soziale Medien",
       "items": [
         {
           "id": "item-instagram",
@@ -204,7 +206,9 @@
     },
     {
       "id": "section-musik",
-      "title": "💛ˇMusik",
+      "lineCode": "02",
+      "lineColor": "blue",
+      "title": "Musik Express",
       "items": [
         {
           "id": "item-biere",
@@ -277,7 +281,9 @@
     },
     {
       "id": "section-arbeitszimmer",
-      "title": "🩷ˇArbeitszimmer",
+      "lineCode": "03",
+      "lineColor": "yellow",
+      "title": "Arbeitszimmer Depot",
       "items": [
         {
           "id": "item-github",
@@ -287,6 +293,7 @@
           "contentType": "link",
           "actionType": "link",
           "icon": "github",
+          "resshaId": "diesel-utility",
           "connectedAccount": {
             "platform": "github",
             "handle": "ths04mdat",
@@ -303,14 +310,15 @@
           "displayMode": "classic",
           "contentType": "link",
           "actionType": "link",
-          "icon": "award"
+          "icon": "award",
+          "resshaId": "hyper-gold"
         }
       ]
     }
   ],
   "theme": {
-    "snowEnabled": true,
-    "snowIntensity": "subtle",
+    "atmosphereEnabled": true,
+    "atmosphereIntensity": "subtle",
     "showQrWidget": false
   },
   "syncSettings": {

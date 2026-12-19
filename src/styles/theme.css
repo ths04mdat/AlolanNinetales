@@ -1,33 +1,30 @@
 @import "tailwindcss";
+@import "./design-tokens.css";
 
 @theme {
   --breakpoint-sm: 36rem;
 }
 
 :root {
-  /* Buttercream Aurora Palette Tokens (Spec §5.1) */
-  --backdrop-base: #EAE0C5;
-  --backdrop-glow-warm: radial-gradient(circle at 15% 85%, rgba(255, 235, 175, 0.65), transparent 48%);
-  --backdrop-glow-frost: radial-gradient(circle at 82% 12%, rgba(214, 238, 252, 0.65), transparent 46%);
-  --card-surface: linear-gradient(180deg, #FFF8E0 0%, #FFFDF4 52%, #F6FAFD 100%);
-  --card-border: rgba(220, 206, 170, 0.72);
-  --item-bg: rgba(255, 253, 247, 0.66);
-  --item-border: rgba(216, 198, 152, 0.85);
-  --item-hover-bg: linear-gradient(90deg, rgba(250, 236, 190, 0.42), rgba(224, 242, 252, 0.36));
-  --item-hover-border: rgba(182, 214, 232, 0.9);
-  --ink-primary: #211B14;
-  --ink-secondary: #665B4C;
-  --accent-butter: #F6E5AF;
-  --accent-aurora: #D6EEFC;
-  --glass-btn-bg: rgba(255, 253, 245, 0.74);
-  --glass-btn-border: rgba(255, 255, 255, 0.85);
-
-  /* Accent, Avatar & Motion Tokens */
-  --avatar-halo: 0 0 0 3px rgba(255, 244, 205, 0.92), 0 0 18px rgba(170, 218, 242, 0.48);
-  --crest-bg: rgba(229, 244, 252, 0.82);
+  /* Semantic & Legacy Compatibility Aliases (backed by 3-layer design-tokens.css) */
+  --backdrop-base: var(--color-backdrop-base);
+  --backdrop-glow-warm: radial-gradient(circle at 14% 86%, rgba(252, 236, 185, 0.78), transparent 50%);
+  --backdrop-glow-peach: radial-gradient(circle at 86% 14%, rgba(253, 224, 200, 0.56), transparent 46%);
+  --backdrop-glow-sun: radial-gradient(circle at 50% 0%, rgba(255, 253, 246, 0.72), transparent 44%);
+  --backdrop-glow-sky: radial-gradient(circle at 12% 18%, rgba(214, 234, 250, 0.34), transparent 40%);
+  --backdrop-station-dots: radial-gradient(rgba(184, 159, 106, 0.22) 1.15px, transparent 1.15px);
+  --card-surface: var(--shell-bg);
+  --card-border: var(--shell-border);
+  --ink-primary: var(--color-ink-primary);
+  --ink-secondary: var(--color-ink-secondary);
+  --accent-butter: var(--color-accent-butter);
+  --accent-rainbow: var(--gradient-rainbow-line);
+  --crest-bg: var(--crest-btn-bg);
+  --font-display: var(--primitive-font-display);
+  --font-sans: var(--primitive-font-sans);
+  --font-mono: var(--primitive-font-mono);
   --fan-rotate-left: -7deg;
   --fan-rotate-right: 7deg;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 @layer base {
@@ -39,10 +36,22 @@
     font-family: var(--font-sans);
     color: var(--ink-primary);
     background-color: var(--backdrop-base);
-    background-image: var(--backdrop-glow-warm), var(--backdrop-glow-frost);
+    background-image:
+      var(--backdrop-station-dots),
+      var(--backdrop-glow-warm),
+      var(--backdrop-glow-peach),
+      var(--backdrop-glow-sky),
+      var(--backdrop-glow-sun);
+    background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 
   * {
@@ -58,34 +67,38 @@
   }
 
   :focus-visible {
-    outline: 2px solid #5B7E96;
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 }
 
-/* Buttercream Aurora Main Profile Card */
-.an-card-shell {
-  background: var(--card-surface);
+/* Rainbow Line Pastel Express Main Profile Card */
+.tq-card-shell {
+  background: var(--shell-bg);
   border: 0;
   border-radius: 0;
-  box-shadow: 0 20px 56px rgba(84, 66, 36, 0.12);
+  box-shadow: var(--shell-shadow);
 }
 
 @media (min-width: 576px) {
-  .an-card-shell {
-    border: 1px solid var(--card-border);
-    border-top-left-radius: 28px;
-    border-top-right-radius: 28px;
-    border-bottom-left-radius: 28px;
-    border-bottom-right-radius: 28px;
+  .tq-card-shell {
+    border: 1px solid var(--shell-border);
+    border-radius: var(--shell-radius);
   }
 }
 
-/* Standard Link Item & Hover Aurora Wash */
-.an-item-surface {
+/* Delicate 3px Pastel Rainbow Line Top Ribbon */
+.tq-rainbow-ribbon {
+  height: 3px;
+  width: 100%;
+  background: var(--gradient-rainbow-line);
+}
+
+/* Standard Station Card & Warm Rainbow Wash on Hover */
+.tq-item-surface {
   background: var(--item-bg);
   border: 1px solid var(--item-border);
-  border-radius: 28px;
+  border-radius: var(--item-radius);
   transition:
     background 220ms ease,
     border-color 220ms ease,
@@ -93,71 +106,78 @@
     box-shadow 220ms ease;
 }
 
-.an-item-surface:hover {
+.tq-item-surface:hover {
   background: var(--item-hover-bg);
   border-color: var(--item-hover-border);
-  box-shadow: 0 6px 20px rgba(130, 158, 180, 0.14);
+  transform: translateY(-1px);
+  box-shadow: var(--item-shadow-hover);
 }
 
-.an-glass-btn {
+.tq-glass-btn {
   background: var(--glass-btn-bg);
   border: 1px solid var(--glass-btn-border);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 2px 10px rgba(64, 52, 32, 0.08);
+  box-shadow: var(--glass-btn-shadow);
   transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
 }
 
-.an-glass-btn:hover {
+.tq-glass-btn:hover {
   transform: scale(1.04);
-  box-shadow: 0 4px 14px rgba(64, 52, 32, 0.12);
+  box-shadow: 0 4px 14px rgba(92, 70, 36, 0.14);
+}
+
+/* Station Line Code Pill */
+.tq-station-badge {
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
 }
 
 /* Fanned Cards Display Mode (`cards`) */
-.an-fan-stage {
+.tq-fan-stage {
   position: relative;
   perspective: 900px;
 }
 
-.an-fan-card {
+.tq-fan-card {
   transition:
     transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
-.an-fan-front {
+.tq-fan-front {
   transform: translate3d(0, 0, 0) scale(1);
   z-index: 3;
 }
 
-.an-fan-left {
+.tq-fan-left {
   transform: translate3d(-18px, 6px, 0) rotate(var(--fan-rotate-left)) scale(0.92);
   z-index: 2;
 }
 
-.an-fan-right {
+.tq-fan-right {
   transform: translate3d(18px, 6px, 0) rotate(var(--fan-rotate-right)) scale(0.92);
   z-index: 1;
 }
 
-.an-fan-stage:hover .an-fan-front,
-.an-fan-stage:focus-within .an-fan-front {
+.tq-fan-stage:hover .tq-fan-front,
+.tq-fan-stage:focus-within .tq-fan-front {
   transform: translate3d(0, -4px, 0) scale(1.03);
 }
 
-.an-fan-stage:hover .an-fan-left,
-.an-fan-stage:focus-within .an-fan-left {
+.tq-fan-stage:hover .tq-fan-left,
+.tq-fan-stage:focus-within .tq-fan-left {
   transform: translate3d(-34px, 2px, 0) rotate(-11deg) scale(0.95);
 }
 
-.an-fan-stage:hover .an-fan-right,
-.an-fan-stage:focus-within .an-fan-right {
+.tq-fan-stage:hover .tq-fan-right,
+.tq-fan-stage:focus-within .tq-fan-right {
   transform: translate3d(34px, 2px, 0) rotate(11deg) scale(0.95);
 }
 
 /* Header Shape Utilities (lobe, squircle, arch, flower, hexagon, star) */
-.an-shape-lobe {
+.tq-shape-lobe {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='black' d='M8,18 C22,2 38,2 50,14 C62,2 78,2 92,18 C102,34 102,66 92,82 C78,98 62,98 50,86 C38,98 22,98 8,82 C-2,66 -2,34 8,18 Z'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='black' d='M8,18 C22,2 38,2 50,14 C62,2 78,2 92,18 C102,34 102,66 92,82 C78,98 62,98 50,86 C38,98 22,98 8,82 C-2,66 -2,34 8,18 Z'/%3E%3C/svg%3E");
   -webkit-mask-size: 100% 100%;
@@ -166,15 +186,15 @@
   mask-repeat: no-repeat;
 }
 
-.an-shape-squircle {
+.tq-shape-squircle {
   border-radius: 28%;
 }
 
-.an-shape-arch {
+.tq-shape-arch {
   border-radius: 50% 50% 18% 18% / 58% 58% 14% 14%;
 }
 
-.an-shape-flower {
+.tq-shape-flower {
   clip-path: polygon(
     50% 0%, 62% 10%, 79% 6%, 84% 22%, 98% 30%, 92% 46%,
     100% 62%, 88% 74%, 88% 90%, 72% 91%, 60% 100%, 45% 94%,
@@ -183,11 +203,11 @@
   );
 }
 
-.an-shape-hexagon {
+.tq-shape-hexagon {
   clip-path: polygon(50% 2%, 93% 26%, 93% 74%, 50% 98%, 7% 74%, 7% 26%);
 }
 
-.an-shape-star {
+.tq-shape-star {
   clip-path: polygon(
     50% 2%, 63% 32%, 96% 35%, 71% 57%, 79% 90%,
     50% 72%, 21% 90%, 29% 57%, 4% 35%, 37% 32%
@@ -195,41 +215,41 @@
 }
 
 /* Hero & Cutout Gradient Feather Masks */
-.an-hero-feather {
+.tq-hero-feather {
   -webkit-mask-image: linear-gradient(180deg, #000000 58%, rgba(0, 0, 0, 0.72) 80%, transparent 100%);
   mask-image: linear-gradient(180deg, #000000 58%, rgba(0, 0, 0, 0.72) 80%, transparent 100%);
 }
 
-.an-cutout-feather {
+.tq-cutout-feather {
   -webkit-mask-image: linear-gradient(180deg, #000000 64%, rgba(0, 0, 0, 0.65) 86%, transparent 100%);
   mask-image: linear-gradient(180deg, #000000 64%, rgba(0, 0, 0, 0.65) 86%, transparent 100%);
 }
 
-/* Ambient Alolan Snowfall Drift */
-@keyframes an-snow-drift {
+/* Ambient Imagination Steam Puffs & Pastel Rainbow Sparkles */
+@keyframes tq-steam-rise {
   0% {
-    transform: translate3d(0, -8vh, 0) scale(0.9);
+    transform: translate3d(0, 104vh, 0) scale(0.84);
     opacity: 0;
   }
-  15% {
-    opacity: var(--mote-opacity, 0.42);
+  16% {
+    opacity: var(--mote-opacity, 0.45);
   }
-  85% {
-    opacity: var(--mote-opacity, 0.42);
+  84% {
+    opacity: var(--mote-opacity, 0.45);
   }
   100% {
-    transform: translate3d(var(--mote-drift-x, 18px), 106vh, 0) scale(1.05);
+    transform: translate3d(var(--mote-drift-x, 22px), -10vh, 0) scale(1.18);
     opacity: 0;
   }
 }
 
-.an-snow-mote {
-  animation: an-snow-drift var(--mote-duration, 18s) linear var(--mote-delay, 0s) infinite;
+.tq-steam-mote {
+  animation: tq-steam-rise var(--mote-duration, 20s) linear var(--mote-delay, 0s) infinite;
   will-change: transform, opacity;
 }
 
 /* Modal Entrance Transition */
-@keyframes an-modal-in {
+@keyframes tq-modal-in {
   from {
     opacity: 0;
     transform: translate3d(0, 10px, 0) scale(0.98);
@@ -240,22 +260,23 @@
   }
 }
 
-.an-modal-enter {
-  animation: an-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+.tq-modal-enter {
+  animation: tq-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
-  .an-snow-mote {
+  .tq-steam-mote {
     animation: none !important;
     display: none !important;
   }
 
-  .an-fan-card,
-  .an-item-surface,
-  .an-glass-btn,
-  .an-modal-enter {
+  .tq-fan-card,
+  .tq-item-surface,
+  .tq-glass-btn,
+  .tq-modal-enter {
     animation: none !important;
     transition: none !important;
+    transform: none !important;
   }
 }

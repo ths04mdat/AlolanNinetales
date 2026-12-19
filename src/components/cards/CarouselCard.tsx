@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SafeImage } from '../common/SafeImage';
 import {
-  ButtercreamAuroraFallback,
   CardBottomChin,
   CardFooterMeta,
   getSafeSubUrl,
+  isResshaAssetUrl,
+  RainbowLineFallback,
   resolveCardMediaItems,
 } from './cardShared';
 import type { DisplayCardProps } from './types';
@@ -46,7 +47,7 @@ export function CarouselCard({
     <div
       data-display-mode="carousel"
       data-active-index={safeIndex}
-      className="an-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
+      className="tq-item-surface relative rounded-[28px] border-[var(--item-border)] bg-[var(--item-bg)] overflow-hidden"
     >
       <div className="relative pt-[14px]">
         {slides.length === 0 ? (
@@ -56,11 +57,12 @@ export function CarouselCard({
               data-carousel-fallback="true"
               onClick={() => onActivate(item)}
               aria-label={item.title}
-              className="w-full aspect-[16/10] rounded-[20px] overflow-hidden border border-[rgba(216,198,152,0.58)] cursor-pointer block"
+              className="w-full aspect-[16/10] rounded-[20px] overflow-hidden border border-[var(--color-border-default)]/70 cursor-pointer block"
             >
-              <ButtercreamAuroraFallback
-                iconName={item.platformBadge || item.icon || 'image'}
+              <RainbowLineFallback
+                iconName={item.platformBadge || item.icon || 'crest'}
                 label={item.title}
+                variant="rainbow"
                 className="w-full h-full"
               />
             </button>
@@ -99,13 +101,15 @@ export function CarouselCard({
                         : 'border-[rgba(216,198,152,0.55)] opacity-85 scale-[0.98]'
                     }`}
                   >
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-[#FFFDF4]">
+                    <div className="aspect-[16/10] w-full overflow-hidden bg-[#FFF8E2]">
                       <SafeImage
                         src={slide.imageUrl}
                         fallbackSrc={idx === 0 && !item.mediaItems?.length ? item.fallbackThumbnailUrl : undefined}
                         alt=""
                         fallbackLabel={slide.caption || item.title}
-                        className="w-full h-full object-cover"
+                        className={`w-full h-full ${
+                          isResshaAssetUrl(slide.imageUrl) ? 'object-contain p-1.5' : 'object-cover'
+                        }`}
                       />
                     </div>
                     {slide.caption?.trim() && (
@@ -124,7 +128,7 @@ export function CarouselCard({
                   type="button"
                   aria-label="Previous slide"
                   onClick={() => goToSlide(safeIndex - 1)}
-                  className="an-glass-btn absolute left-5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
+                  className="tq-glass-btn absolute left-5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -132,7 +136,7 @@ export function CarouselCard({
                   type="button"
                   aria-label="Next slide"
                   onClick={() => goToSlide(safeIndex + 1)}
-                  className="an-glass-btn absolute right-5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
+                  className="tq-glass-btn absolute right-5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>

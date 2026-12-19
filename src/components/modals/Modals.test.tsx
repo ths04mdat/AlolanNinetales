@@ -7,7 +7,7 @@ import { hashStudioPassword } from '../../lib/studioCrypto';
 import type { LinkItem, ProfileConfig } from '../../types/config';
 import { DesktopQrWidget } from '../layout/DesktopQrWidget';
 import { ProfileFooter } from '../layout/ProfileFooter';
-import { AlolanAboutModal } from './AlolanAboutModal';
+import { StationPassModal } from './StationPassModal';
 import { FollowersModal } from './FollowersModal';
 import { MediaEmbedModal } from './MediaEmbedModal';
 import { ShareModal } from './ShareModal';
@@ -803,17 +803,17 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
     });
   });
 
-  describe('AlolanAboutModal', () => {
-    it('shows public "Alolan Ninetales · #038" card and Snowfall toggle without password input initially', () => {
-      const onToggleSnow = vi.fn();
+  describe('StationPassModal', () => {
+    it('shows public "Rainbow Line · Express #36" card and Imagination Steam toggle without password input initially', () => {
+      const onToggleAtmosphere = vi.fn();
       const { container } = render(
-        <AlolanAboutModal
+        <StationPassModal
           isOpen={true}
           profile={seedConfig.profile}
           studioAuth={seedConfig.studioAuth}
-          snowEnabled={true}
+          atmosphereEnabled={true}
           isUnlocked={false}
-          onToggleSnow={onToggleSnow}
+          onToggleAtmosphere={onToggleAtmosphere}
           onUnlockSuccess={vi.fn()}
           onOpenStudio={vi.fn()}
           onClose={vi.fn()}
@@ -821,14 +821,16 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       );
 
       expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByText(/Alolan Ninetales · #038/i)).toBeInTheDocument();
+      expect(screen.getByText(/Rainbow Line · Express #36/i)).toBeInTheDocument();
+      expect(screen.getByText(/Super Sentai #36 · ToQGer/i)).toBeInTheDocument();
+      expect(screen.getByText(/Buttercream Rainbow Line/i)).toBeInTheDocument();
       expect(screen.queryByLabelText(/password/i)).toBeNull();
       expect(document.querySelector('input[type="password"]')).toBeNull();
 
-      const snowSwitch = screen.getByRole('switch', { name: /snowfall/i });
-      expect(snowSwitch).toHaveAttribute('aria-checked', 'true');
-      fireEvent.click(snowSwitch);
-      expect(onToggleSnow).toHaveBeenCalledTimes(1);
+      const steamSwitch = screen.getByRole('switch', { name: /imagination steam/i });
+      expect(steamSwitch).toHaveAttribute('aria-checked', 'true');
+      fireEvent.click(steamSwitch);
+      expect(onToggleAtmosphere).toHaveBeenCalledTimes(1);
 
       expect(screen.getByRole('button', { name: 'Unlock Studio' })).toBeInTheDocument();
       assertZeroLinktreeBranding(container);
@@ -839,13 +841,13 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       const onOpenStudio = vi.fn();
 
       render(
-        <AlolanAboutModal
+        <StationPassModal
           isOpen={true}
           profile={seedConfig.profile}
           studioAuth={seedConfig.studioAuth}
-          snowEnabled={false}
+          atmosphereEnabled={false}
           isUnlocked={true}
-          onToggleSnow={vi.fn()}
+          onToggleAtmosphere={vi.fn()}
           onUnlockSuccess={vi.fn()}
           onOpenStudio={onOpenStudio}
           onClose={vi.fn()}
@@ -863,13 +865,13 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       const fastAuth = await hashStudioPassword('alolan-ninetales-038', 10000);
 
       render(
-        <AlolanAboutModal
+        <StationPassModal
           isOpen={true}
           profile={seedConfig.profile}
           studioAuth={fastAuth}
-          snowEnabled={true}
+          atmosphereEnabled={true}
           isUnlocked={false}
-          onToggleSnow={vi.fn()}
+          onToggleAtmosphere={vi.fn()}
           onUnlockSuccess={onUnlockSuccess}
           onOpenStudio={vi.fn()}
           onClose={vi.fn()}
@@ -905,13 +907,13 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
 
       const onUnlockSuccess = vi.fn();
       const { unmount } = render(
-        <AlolanAboutModal
+        <StationPassModal
           isOpen={true}
           profile={seedConfig.profile}
           studioAuth={fastAuth}
-          snowEnabled={true}
+          atmosphereEnabled={true}
           isUnlocked={false}
-          onToggleSnow={vi.fn()}
+          onToggleAtmosphere={vi.fn()}
           onUnlockSuccess={onUnlockSuccess}
           onOpenStudio={vi.fn()}
           onClose={vi.fn()}
@@ -983,20 +985,20 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
   });
 
   describe('ProfileFooter', () => {
-    it('renders personalized Share CTA, QR Code, Snowfall, About controls, and #038 whisper with zero Linktree strings', async () => {
+    it('renders personalized Share CTA, QR Code, Steam, About controls, and Rainbow Line #36 whisper with zero Linktree strings', async () => {
       const user = userEvent.setup();
       const onOpenShare = vi.fn();
       const onOpenQr = vi.fn();
-      const onToggleSnow = vi.fn();
+      const onToggleAtmosphere = vi.fn();
       const onOpenAbout = vi.fn();
 
       const { container } = render(
         <ProfileFooter
           displayName="Minh Đạt"
-          snowEnabled={true}
+          atmosphereEnabled={true}
           onOpenShare={onOpenShare}
           onOpenQr={onOpenQr}
-          onToggleSnow={onToggleSnow}
+          onToggleAtmosphere={onToggleAtmosphere}
           onOpenAbout={onOpenAbout}
         />,
       );
@@ -1007,15 +1009,15 @@ describe('Task 8: Interactive Modals, ProfileFooter & DesktopQrWidget', () => {
       await user.click(screen.getByRole('button', { name: /qr code/i }));
       expect(onOpenQr).toHaveBeenCalledTimes(1);
 
-      const snowBtn = screen.getByRole('button', { name: /snowfall/i });
-      expect(snowBtn).toHaveAttribute('aria-pressed', 'true');
-      await user.click(snowBtn);
-      expect(onToggleSnow).toHaveBeenCalledTimes(1);
+      const steamBtn = screen.getByRole('button', { name: /steam/i });
+      expect(steamBtn).toHaveAttribute('aria-pressed', 'true');
+      await user.click(steamBtn);
+      expect(onToggleAtmosphere).toHaveBeenCalledTimes(1);
 
       await user.click(screen.getByRole('button', { name: /about/i }));
       expect(onOpenAbout).toHaveBeenCalledTimes(1);
 
-      expect(screen.getByText(/#038\s*·\s*Alolan Ninetales/i)).toBeInTheDocument();
+      expect(screen.getByText(/Rainbow Line #36\s*·\s*Ressha Express/i)).toBeInTheDocument();
       assertZeroLinktreeBranding(container);
     });
   });

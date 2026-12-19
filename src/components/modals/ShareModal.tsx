@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { resolveItemThumbnail } from '../../data/resshaCatalog';
 import { copyTextToClipboard } from '../../lib/clipboard';
-import { resolveAssetUrl, sanitizeExternalUrl } from '../../lib/configValidation';
+import {
+  resolveAssetUrl,
+  sanitizeExternalUrl,
+  sanitizeImageUrl,
+} from '../../lib/configValidation';
 import { buildShareTargets } from '../../lib/contentUtils';
 import type { LinkItem, ProfileIdentity } from '../../types/config';
 import { ModalShell } from '../common/ModalShell';
@@ -195,7 +200,14 @@ export function ShareModal({
   };
 
   const modalTitle = mode === 'link' ? 'Share link' : 'Share profile';
-  const linkThumbnail = item?.thumbnailUrl || item?.mediaItems?.[0]?.imageUrl;
+  const resolvedLinkVisual = item ? resolveItemThumbnail(item) : null;
+  const rawFirstMedia = item?.mediaItems?.[0]?.imageUrl?.trim() || '';
+  const safeFirstMedia = rawFirstMedia ? sanitizeImageUrl(rawFirstMedia) ?? undefined : undefined;
+  const linkThumbnail =
+    resolvedLinkVisual?.kind === 'photo'
+      ? resolvedLinkVisual.imageUrl
+      : safeFirstMedia ||
+        (resolvedLinkVisual?.kind === 'ressha' ? resolvedLinkVisual.imageUrl : undefined);
 
   return (
     <ModalShell
@@ -284,9 +296,9 @@ export function ShareModal({
                 data-share-preview="profile"
                 style={{
                   backgroundImage:
-                    'radial-gradient(circle at 84% 16%, rgba(214, 238, 252, 0.16), transparent 52%), radial-gradient(circle at 14% 86%, rgba(246, 229, 175, 0.18), transparent 52%)',
+                    'radial-gradient(circle at 84% 16%, rgba(250, 220, 231, 0.2), transparent 52%), radial-gradient(circle at 14% 86%, rgba(252, 236, 185, 0.22), transparent 52%)',
                 }}
-                className="relative rounded-[24px] bg-[#25211C] border border-[rgba(246,229,175,0.34)] px-6 py-7 flex flex-col items-center text-center shadow-[0_16px_36px_rgba(33,27,20,0.22)]"
+                className="relative rounded-[24px] bg-[#241C14] border border-[rgba(244,225,171,0.36)] px-6 py-7 flex flex-col items-center text-center shadow-[0_16px_36px_rgba(36,28,20,0.22)]"
               >
                 <div
                   style={{ boxShadow: 'var(--avatar-halo)' }}
@@ -308,7 +320,7 @@ export function ShareModal({
                   @{profile.handle}
                 </p>
                 {shareUrl && (
-                  <p className="mt-2 text-[12px] text-[#D6EEFC]/80 truncate max-w-full">
+                  <p className="mt-2 text-[12px] text-[var(--color-accent-butter)]/90 truncate max-w-full">
                     {formatDisplayUrl(shareUrl)}
                   </p>
                 )}
@@ -346,7 +358,7 @@ export function ShareModal({
 
             <div
               aria-label="Share channels"
-              className="flex items-start gap-2.5 overflow-x-auto pb-1 pt-0.5"
+              className="flex items-start gap-2.5 overflow-x-auto pb-1 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {shareTargets.map((target) => {
                 if (target.action === 'copy') {
@@ -381,7 +393,7 @@ export function ShareModal({
                       disabled={!shareUrl}
                       className="flex flex-col items-center gap-1.5 min-w-[64px] shrink-0 group cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[#FFFDF7] group-hover:bg-[rgba(214,238,252,0.62)] border border-[rgba(216,198,152,0.85)] text-[var(--ink-primary)] transition-colors">
+                      <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[#FFFDF6] group-hover:bg-[var(--color-accent-butter)]/70 border border-[var(--color-border-default)] text-[var(--ink-primary)] transition-colors">
                         <PlatformIcon name="messenger" className="w-5 h-5" />
                       </span>
                       <span className="text-[11px] font-medium text-[var(--ink-secondary)] whitespace-nowrap">
@@ -418,7 +430,7 @@ export function ShareModal({
                     rel={isEmail ? undefined : 'noopener noreferrer'}
                     className="flex flex-col items-center gap-1.5 min-w-[64px] shrink-0 group"
                   >
-                    <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[#FFFDF7] group-hover:bg-[rgba(214,238,252,0.62)] border border-[rgba(216,198,152,0.85)] text-[var(--ink-primary)] transition-colors">
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[#FFFDF6] group-hover:bg-[var(--color-accent-butter)]/70 border border-[var(--color-border-default)] text-[var(--ink-primary)] transition-colors">
                       <PlatformIcon name={target.id} className="w-5 h-5" />
                     </span>
                     <span className="text-[11px] font-medium text-[var(--ink-secondary)] whitespace-nowrap">

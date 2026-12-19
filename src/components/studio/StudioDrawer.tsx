@@ -29,7 +29,15 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { validateProfileConfig } from '../../lib/configValidation';
+import {
+  getStationLineColorForIndex,
+  RESSHA_LINE_COLORS,
+  RESSHA_LINE_META,
+} from '../../data/resshaCatalog';
+import {
+  resolveAtmosphereSettings,
+  validateProfileConfig,
+} from '../../lib/configValidation';
 import {
   CONNECTABLE_PLATFORMS,
   extractSocialFromUrl,
@@ -45,14 +53,15 @@ import type {
   FollowerAccount,
   LinkItem,
   ProfileConfig,
+  ResshaLineColor,
   Section,
   SocialLink,
 } from '../../types/config';
 import {
-  AlolanCrestIcon,
   CheckIcon,
   CloseIcon,
   SUPPORTED_PLATFORM_NAMES,
+  ToqgerCrestIcon,
 } from '../icons/BrandIcons';
 import { AddContentCatalogModal } from './AddContentCatalogModal';
 import { HeaderStylePicker } from './HeaderStylePicker';
@@ -82,7 +91,7 @@ const STUDIO_TABS: readonly { id: StudioTabId; label: string }[] = [
 ];
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-[rgba(216,198,152,0.9)] bg-white px-3 py-2 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/55 focus:outline-none focus:border-[#5B7E96]';
+  'w-full rounded-xl border border-[var(--color-border-default)] bg-white px-3 py-2 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/55 focus:outline-none focus:border-[var(--color-focus-ring)]';
 const LABEL_CLASS = 'block text-[11px] font-semibold text-[var(--ink-secondary)] mb-1';
 
 const FOCUSABLE_SELECTOR = [
@@ -144,6 +153,8 @@ function cloneSection(source: Section): Section {
     id: makeStudioId('section'),
     title: source.title ? `${source.title} (Copy)` : 'Collection (Copy)',
     ...(source.layout ? { layout: source.layout } : {}),
+    ...(source.lineCode ? { lineCode: source.lineCode } : {}),
+    ...(source.lineColor ? { lineColor: source.lineColor } : {}),
     items: source.items.map((item) => cloneLinkItem(item, true)),
   };
 }
@@ -200,7 +211,7 @@ export function moveItemBetweenSections(
   });
 }
 
-const DRAG_ITEM_MIME = 'application/x-alolan-link-item';
+const DRAG_ITEM_MIME = 'application/x-toqger-link-item';
 
 interface DragItemPayload {
   itemId: string;
@@ -224,14 +235,14 @@ const CollectionLayoutMiniIcon = memo(function CollectionLayoutMiniIcon({
   layout: CollectionLayout;
   active: boolean;
 }) {
-  const accentColor = active ? '#5B7E96' : 'rgba(33, 27, 20, 0.45)';
-  const softColor = active ? '#D6EEFC' : 'rgba(246, 229, 175, 0.85)';
+  const accentColor = active ? 'var(--color-focus-ring)' : 'rgba(36, 28, 20, 0.45)';
+  const softColor = active ? 'var(--color-accent-sky)' : 'rgba(244, 225, 171, 0.9)';
 
   return (
     <svg
       viewBox="0 0 40 28"
       aria-hidden="true"
-      className="w-11 h-8 rounded-lg border border-[rgba(216,198,152,0.7)] bg-gradient-to-b from-[#FFF8E0] to-[#F6FAFD]"
+      className="w-11 h-8 rounded-lg border border-[var(--color-border-default)] bg-gradient-to-b from-[var(--primitive-color-cream-100)] to-[var(--primitive-color-cream-50)]"
     >
       {layout === 'list' && (
         <>
@@ -287,8 +298,8 @@ const CollectionLayoutPicker = memo(function CollectionLayoutPicker({
             onClick={() => onSelectLayout(sectionIndex, opt.id)}
             className={`rounded-2xl py-2 px-1.5 flex flex-col items-center justify-center gap-1 border transition-all cursor-pointer ${
               active
-                ? 'border-[#5B7E96] bg-[#FFF8E0] ring-2 ring-[#D6EEFC] shadow-xs'
-                : 'border-[rgba(216,198,152,0.8)] bg-white/85 hover:bg-[#FFF8E0]/55'
+                ? 'border-[var(--color-focus-ring)] bg-[var(--primitive-color-cream-100)] ring-2 ring-[var(--color-accent-sky)] shadow-xs'
+                : 'border-[var(--color-border-default)] bg-white/85 hover:bg-[var(--primitive-color-cream-100)]/55'
             }`}
           >
             <CollectionLayoutMiniIcon layout={opt.id} active={active} />
@@ -370,10 +381,10 @@ const StudioCollectionItemRow = memo(function StudioCollectionItemRow({
       onDrop={(event) => onDropOnItem(event, sectionId, itemIndex)}
       className={`rounded-2xl border p-3 transition-colors ${
         isDropTarget
-          ? 'border-[#5B7E96] bg-[#FFF8E0] ring-2 ring-[#D6EEFC]'
+          ? 'border-[var(--color-focus-ring)] bg-[var(--primitive-color-cream-100)] ring-2 ring-[var(--color-accent-sky)]'
           : isVisible
-            ? 'border-[rgba(216,198,152,0.85)] bg-white/90'
-            : 'border-dashed border-[rgba(216,198,152,0.75)] bg-[#FFF8E0]/45 opacity-80'
+            ? 'border-[var(--color-border-default)] bg-white/90'
+            : 'border-dashed border-[var(--color-border-default)] bg-[var(--primitive-color-cream-100)]/45 opacity-80'
       } ${isDragging ? 'opacity-55' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -393,7 +404,7 @@ const StudioCollectionItemRow = memo(function StudioCollectionItemRow({
               <span className="px-2 py-0.5 rounded-full bg-[#FFF8E0] border border-[rgba(216,198,152,0.75)]">
                 {item.contentType}
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-[rgba(214,238,252,0.55)] border border-[rgba(182,214,232,0.75)]">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--color-accent-sky)]/60 border border-[var(--primitive-color-ressha-blue-mid)]/80">
                 {item.displayMode}
               </span>
               {!isVisible && (
@@ -416,7 +427,7 @@ const StudioCollectionItemRow = memo(function StudioCollectionItemRow({
                   onMoveToCollection(item.id, sectionId, targetId);
                 }
               }}
-              className="max-w-[136px] rounded-full border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-primary)] focus:outline-none focus:border-[#5B7E96] cursor-pointer"
+              className="max-w-[136px] rounded-full border border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-primary)] focus:outline-none focus:border-[var(--color-focus-ring)] cursor-pointer"
             >
               {collectionOptions.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -772,9 +783,11 @@ function LinksContentTab({
 
   const handleAddSection = (event: FormEvent) => {
     event.preventDefault();
-    const title = newSectionTitle.trim() || `Section ${config.sections.length + 1}`;
+    const nextNum = config.sections.length + 1;
+    const title = newSectionTitle.trim() || `Section ${nextNum}`;
     const newSec: Section = {
       id: makeStudioId('section'),
+      lineCode: String(nextNum).padStart(2, '0'),
       title,
       layout: 'list',
       items: [],
@@ -860,15 +873,15 @@ function LinksContentTab({
             onDrop={handleSectionDrop}
             className={`rounded-[24px] border p-4 space-y-3 transition-colors ${
               isDragTarget
-                ? 'border-[#5B7E96] bg-[#FFF8E0]/85 ring-2 ring-[#D6EEFC]'
-                : 'border-[rgba(216,198,152,0.9)] bg-[#FFFDF7]/95'
+                ? 'border-[var(--color-focus-ring)] bg-[var(--primitive-color-cream-100)]/85 ring-2 ring-[var(--color-accent-sky)]'
+                : 'border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)]/95'
             }`}
           >
             <div className="flex flex-wrap items-center gap-2">
               <span
                 data-collection-folder="true"
                 aria-hidden="true"
-                className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#F6E5AF]/55 border border-[rgba(216,198,152,0.85)] text-[#5B7E96] shrink-0"
+                className="w-8 h-8 rounded-xl flex items-center justify-center bg-[var(--color-accent-butter)]/60 border border-[var(--color-border-default)] text-[var(--color-focus-ring)] shrink-0"
               >
                 <Folder className="w-4 h-4" />
               </span>
@@ -1027,6 +1040,96 @@ function LinksContentTab({
               </p>
             ) : (
               <>
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-border-default)] bg-white/80 px-3 py-2">
+                  {(() => {
+                    const resolvedColor = getStationLineColorForIndex(sIdx, section.lineColor);
+                    const badgeStyle = RESSHA_LINE_META[resolvedColor];
+                    return (
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-[0.08em] border shrink-0"
+                        style={
+                          section.lineCode?.trim()
+                            ? {
+                                backgroundColor: badgeStyle.softBg,
+                                borderColor: badgeStyle.border,
+                                color: badgeStyle.ink,
+                              }
+                            : {
+                                backgroundColor: 'var(--primitive-color-cream-100)',
+                                borderColor: 'var(--color-border-default)',
+                                color: 'var(--ink-secondary)',
+                              }
+                        }
+                      >
+                        <span>
+                          {section.lineCode?.trim()
+                            ? `LINE ${section.lineCode.trim()}`
+                            : 'Badge hidden'}
+                        </span>
+                      </span>
+                    );
+                  })()}
+
+                  <div className="flex items-center gap-1.5">
+                    <label
+                      htmlFor={`section-line-code-${section.id}`}
+                      className="text-[11px] font-semibold text-[var(--ink-secondary)] whitespace-nowrap"
+                    >
+                      Line code
+                    </label>
+                    <input
+                      id={`section-line-code-${section.id}`}
+                      type="text"
+                      aria-label={`Collection ${sIdx + 1} line code`}
+                      maxLength={6}
+                      value={section.lineCode ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const next = config.sections.map((sec, idx) =>
+                          idx === sIdx ? { ...sec, lineCode: val || undefined } : sec,
+                        );
+                        updateSections(next);
+                      }}
+                      placeholder={String(sIdx + 1).padStart(2, '0')}
+                      className="w-16 rounded-lg border border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)] px-2 py-1 text-[12px] font-mono text-[var(--ink-primary)] focus:outline-none focus:border-[var(--color-focus-ring)]"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                    <label
+                      htmlFor={`section-line-color-${section.id}`}
+                      className="text-[11px] font-semibold text-[var(--ink-secondary)] whitespace-nowrap"
+                    >
+                      Line color
+                    </label>
+                    <select
+                      id={`section-line-color-${section.id}`}
+                      aria-label={`Collection ${sIdx + 1} line color`}
+                      value={section.lineColor ?? ''}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const next = config.sections.map((sec, idx) =>
+                          idx === sIdx
+                            ? {
+                                ...sec,
+                                lineColor: raw ? (raw as ResshaLineColor) : undefined,
+                              }
+                            : sec,
+                        );
+                        updateSections(next);
+                      }}
+                      className="flex-1 rounded-lg border border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)] px-2 py-1 text-[12px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--color-focus-ring)] cursor-pointer"
+                    >
+                      <option value="">Auto (7-color pastel cycle)</option>
+                      {RESSHA_LINE_COLORS.map((color) => (
+                        <option key={color} value={color}>
+                          {RESSHA_LINE_META[color].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
                 <CollectionLayoutPicker
                   sectionIndex={sIdx}
                   currentLayout={currentLayout}
@@ -1071,8 +1174,8 @@ function LinksContentTab({
                   data-collection-dropzone={section.id}
                   className={`rounded-2xl border border-dashed py-3 px-3 text-center text-[12px] transition-colors ${
                     isDragTarget
-                      ? 'border-[#5B7E96] bg-[rgba(214,238,252,0.55)] text-[#244256] font-medium'
-                      : 'border-[rgba(216,198,152,0.85)] bg-[#FFF8E0]/35 text-[var(--ink-secondary)]'
+                      ? 'border-[var(--color-focus-ring)] bg-[var(--color-accent-sky)]/55 text-[var(--primitive-color-ressha-blue-deep)] font-medium'
+                      : 'border-[var(--color-border-default)] bg-[var(--primitive-color-cream-100)]/40 text-[var(--ink-secondary)]'
                   }`}
                 >
                   Add or drag links into this collection
@@ -1428,7 +1531,7 @@ function ProfileHeaderTab({
               aria-invalid={isUrlInputInvalid(config.profile.bannerUrl) || undefined}
               aria-describedby={isUrlInputInvalid(config.profile.bannerUrl) ? bannerErrorId : undefined}
               onChange={(e) => updateProfile({ bannerUrl: e.target.value || undefined })}
-              placeholder="Optional · Aurora wave fallback if empty"
+              placeholder="Optional · Rainbow Line arch fallback if empty"
               className={INPUT_CLASS}
             />
             <UrlValidationHint id={bannerErrorId} value={config.profile.bannerUrl} />
@@ -1466,7 +1569,7 @@ function ProfileHeaderTab({
               </p>
               {config.profile.connectedAvatar?.confirmed && (
                 <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(214,238,252,0.78)] border border-[rgba(140,188,216,0.9)] text-[#244256]">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-accent-sky)]/85 border border-[var(--primitive-color-ressha-blue-mid)] text-[var(--primitive-color-ressha-blue-deep)]">
                     <CheckIcon className="w-3 h-3" aria-hidden="true" />
                     <span>Confirmed Connected</span>
                   </span>
@@ -1557,7 +1660,7 @@ function ProfileHeaderTab({
                 role="status"
                 className={`rounded-xl px-3 py-1.5 text-[12px] ${
                   avatarConnectStatus.kind === 'ok'
-                    ? 'border border-[rgba(182,214,232,0.9)] bg-[rgba(214,238,252,0.45)] text-[#244256]'
+                    ? 'border border-[var(--primitive-color-ressha-blue-mid)] bg-[var(--color-accent-sky)]/55 text-[var(--primitive-color-ressha-blue-deep)]'
                     : 'border border-amber-200 bg-amber-50 text-amber-900'
                 }`}
               >
@@ -1829,7 +1932,7 @@ function ProfileHeaderTab({
                   return (
                     <div className="pt-2 border-t border-[rgba(216,198,152,0.5)] flex flex-wrap items-center gap-2">
                       {isConfirmed && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(214,238,252,0.78)] border border-[rgba(140,188,216,0.9)] text-[#244256] shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-accent-sky)]/85 border border-[var(--primitive-color-ressha-blue-mid)] text-[var(--primitive-color-ressha-blue-deep)] shrink-0">
                           <CheckIcon className="w-3 h-3" aria-hidden="true" />
                           <span>Confirmed Connected</span>
                         </span>
@@ -1858,7 +1961,7 @@ function ProfileHeaderTab({
                           }
                         }}
                         placeholder="Connected handle"
-                        className="min-w-[140px] flex-1 rounded-xl border border-[rgba(216,198,152,0.85)] bg-[#FFFDF7] px-2.5 py-1 text-[12px] text-[var(--ink-primary)] focus:outline-none focus:border-[#5B7E96]"
+                        className="min-w-[140px] flex-1 rounded-xl border border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)] px-2.5 py-1 text-[12px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--color-focus-ring)]"
                       />
 
                       <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)] cursor-pointer select-none">
@@ -2000,57 +2103,69 @@ function ThemePasswordTab({
     }
   };
 
+  const atmosphere = resolveAtmosphereSettings(config.theme);
+
+  const updateAtmosphere = (
+    nextEnabled: boolean,
+    nextIntensity: 'subtle' | 'gentle' | 'off',
+  ) => {
+    const { snowEnabled: _legacyEnabled, snowIntensity: _legacyIntensity, ...restTheme } =
+      config.theme;
+    onChangeConfig({
+      ...config,
+      theme: {
+        ...restTheme,
+        atmosphereEnabled: nextEnabled,
+        atmosphereIntensity: nextIntensity,
+      },
+    });
+  };
+
   return (
     <div className="space-y-5">
-      <div className="rounded-[24px] border border-[rgba(216,198,152,0.9)] bg-[#FFFDF7]/95 p-4 space-y-3.5">
+      <div className="rounded-[24px] border border-[var(--color-border-default)] bg-[var(--primitive-color-cream-50)]/95 p-4 space-y-3.5">
         <h3 className="text-[13px] font-semibold text-[var(--ink-primary)]">
-          Buttercream Aurora Atmosphere
+          Rainbow Line Atmosphere
         </h3>
 
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[13px] font-medium text-[var(--ink-primary)]">Default snowfall</p>
+            <p className="text-[13px] font-medium text-[var(--ink-primary)]">
+              Default Imagination Steam
+            </p>
             <p className="text-[11px] text-[var(--ink-secondary)]">
-              Show drifting Alolan frost motes for visitors by default
+              Show drifting vanilla steam puffs &amp; soft Rainbow Line sparkles for visitors by
+              default
             </p>
           </div>
           <button
             type="button"
             role="switch"
-            aria-label="Default snowfall"
-            aria-checked={config.theme.snowEnabled}
-            onClick={() =>
-              onChangeConfig({
-                ...config,
-                theme: {
-                  ...config.theme,
-                  snowEnabled: !config.theme.snowEnabled,
-                },
-              })
-            }
+            aria-label="Default Imagination Steam"
+            aria-checked={atmosphere.enabled}
+            onClick={() => updateAtmosphere(!atmosphere.enabled, atmosphere.intensity)}
             className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-              config.theme.snowEnabled
-                ? 'bg-[rgba(214,238,252,0.85)] border-[rgba(140,188,216,0.9)] text-[#244256]'
-                : 'bg-[rgba(246,229,175,0.45)] border-[rgba(216,198,152,0.85)] text-[var(--ink-secondary)]'
+              atmosphere.enabled
+                ? 'bg-[var(--color-accent-sky)]/85 border-[var(--primitive-color-ressha-blue-mid)] text-[var(--primitive-color-ressha-blue-deep)]'
+                : 'bg-[var(--color-accent-butter)]/50 border-[var(--color-border-default)] text-[var(--ink-secondary)]'
             }`}
           >
-            {config.theme.snowEnabled ? 'On' : 'Off'}
+            {atmosphere.enabled ? 'On' : 'Off'}
           </button>
         </div>
 
         <div>
-          <label htmlFor={intensityId} className={LABEL_CLASS}>Snow intensity</label>
+          <label htmlFor={intensityId} className={LABEL_CLASS}>
+            Steam &amp; Sparkle intensity
+          </label>
           <select
             id={intensityId}
-            value={config.theme.snowIntensity ?? 'subtle'}
+            value={atmosphere.intensity}
             onChange={(e) =>
-              onChangeConfig({
-                ...config,
-                theme: {
-                  ...config.theme,
-                  snowIntensity: e.target.value as 'subtle' | 'gentle' | 'off',
-                },
-              })
+              updateAtmosphere(
+                atmosphere.enabled,
+                e.target.value as 'subtle' | 'gentle' | 'off',
+              )
             }
             className={INPUT_CLASS}
           >
@@ -2085,8 +2200,8 @@ function ThemePasswordTab({
             }
             className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
               config.theme.showQrWidget !== false
-                ? 'bg-[rgba(214,238,252,0.85)] border-[rgba(140,188,216,0.9)] text-[#244256]'
-                : 'bg-[rgba(246,229,175,0.45)] border-[rgba(216,198,152,0.85)] text-[var(--ink-secondary)]'
+                ? 'bg-[var(--color-accent-sky)]/85 border-[var(--primitive-color-ressha-blue-mid)] text-[var(--primitive-color-ressha-blue-deep)]'
+                : 'bg-[var(--color-accent-butter)]/50 border-[var(--color-border-default)] text-[var(--ink-secondary)]'
             }`}
           >
             {config.theme.showQrWidget !== false ? 'Shown' : 'Hidden'}
@@ -2130,8 +2245,8 @@ function ThemePasswordTab({
             }
             className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer shrink-0 ${
               syncSettings.autoSyncOnLoad
-                ? 'bg-[rgba(214,238,252,0.85)] border-[rgba(140,188,216,0.9)] text-[#244256]'
-                : 'bg-[rgba(246,229,175,0.45)] border-[rgba(216,198,152,0.85)] text-[var(--ink-secondary)]'
+                ? 'bg-[var(--color-accent-sky)]/85 border-[var(--primitive-color-ressha-blue-mid)] text-[var(--primitive-color-ressha-blue-deep)]'
+                : 'bg-[var(--color-accent-butter)]/50 border-[var(--color-border-default)] text-[var(--ink-secondary)]'
             }`}
           >
             {syncSettings.autoSyncOnLoad ? 'On' : 'Off'}
@@ -2462,7 +2577,7 @@ function ExportImportTab({
         <button
           type="button"
           onClick={onLockStudio}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-semibold border border-[rgba(182,214,232,0.9)] bg-[rgba(214,238,252,0.5)] hover:bg-[rgba(214,238,252,0.8)] text-[#244256] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-semibold border border-[var(--primitive-color-ressha-blue-mid)] bg-[var(--color-accent-sky)]/55 hover:bg-[var(--color-accent-sky)]/85 text-[var(--primitive-color-ressha-blue-deep)] transition-colors cursor-pointer"
         >
           <Lock className="w-4 h-4" aria-hidden="true" />
           <span>Lock Studio</span>
@@ -2473,8 +2588,9 @@ function ExportImportTab({
 }
 
 /**
- * Hidden password-gated Buttercream Aurora Studio drawer for live editing of all 5 header styles,
- * all 7 display modes, unlimited content blocks, theme/PBKDF2 password rotation, and JSON export/import.
+ * Hidden password-gated Rainbow Line Studio drawer for live editing of all 5 header styles,
+ * all 7 display modes, visual 10-train Ressha thumbnails, station lines, unlimited content blocks,
+ * theme/PBKDF2 password rotation, and JSON export/import.
  */
 export function StudioDrawer({
   isOpen,
@@ -2622,12 +2738,12 @@ export function StudioDrawer({
         >
           <header className="px-5 py-4 border-b border-[rgba(216,198,152,0.5)] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-9 h-9 rounded-xl flex items-center justify-center bg-[var(--crest-bg)] border border-[rgba(182,214,232,0.85)] text-[#4A6B82] shrink-0">
-                <AlolanCrestIcon className="w-5 h-5" />
+              <span className="w-9 h-9 rounded-xl flex items-center justify-center bg-[var(--crest-btn-bg)] border border-[var(--crest-btn-border)] shrink-0">
+                <ToqgerCrestIcon className="w-5 h-5" />
               </span>
               <div className="min-w-0">
                 <h2 id={titleId} className="text-[16px] font-semibold truncate">
-                  Alolan Studio
+                  Rainbow Line Studio
                 </h2>
                 <p className="text-[11px] text-[var(--ink-secondary)] truncate">
                   Live local draft · Export JSON to deploy on GitHub Pages
