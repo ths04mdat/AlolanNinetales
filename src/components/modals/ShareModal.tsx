@@ -314,7 +314,7 @@ export function ShareModal({
                   @{profile.handle}
                 </p>
                 {shareUrl && (
-                  <p className="mt-2 text-[12px] text-[#D6EEFC]/80 truncate max-w-full">
+                  <p className="mt-2 text-[12px] text-[var(--color-accent-butter)]/90 truncate max-w-full">
                     {formatDisplayUrl(shareUrl)}
                   </p>
                 )}
@@ -352,7 +352,7 @@ export function ShareModal({
 
             <div
               aria-label="Share channels"
-              className="flex items-start gap-2.5 overflow-x-auto pb-1 pt-0.5"
+              className="flex items-start gap-2.5 overflow-x-auto pb-1 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {shareTargets.map((target) => {
                 if (target.action === 'copy') {
@@ -424,7 +424,7 @@ export function ShareModal({
                     rel={isEmail ? undefined : 'noopener noreferrer'}
                     className="flex flex-col items-center gap-1.5 min-w-[64px] shrink-0 group"
                   >
-                    <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[#FFFDF7] group-hover:bg-[rgba(214,238,252,0.62)] border border-[rgba(216,198,152,0.85)] text-[var(--ink-primary)] transition-colors">
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[#FFFDF6] group-hover:bg-[var(--color-accent-butter)]/70 border border-[var(--color-border-default)] text-[var(--ink-primary)] transition-colors">
                       <PlatformIcon name={target.id} className="w-5 h-5" />
                     </span>
                     <span className="text-[11px] font-medium text-[var(--ink-secondary)] whitespace-nowrap">

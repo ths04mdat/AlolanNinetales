@@ -64,7 +64,7 @@ export function QrCodeSvg({
         aria-label={ariaLabel}
         data-qr-skeleton="true"
         style={dimensionStyle}
-        className="rounded-2xl border border-[rgba(216,198,152,0.72)] bg-gradient-to-br from-[#FFF8E0] via-[#FFFDF4] to-[#D6EEFC]/60 flex items-center justify-center p-3"
+        className="rounded-2xl border border-[var(--color-border-default)] bg-gradient-to-br from-[var(--primitive-color-cream-100)] via-[var(--primitive-color-cream-50)] to-[var(--color-accent-butter)]/55 flex items-center justify-center p-3"
       >
         <div className="w-full h-full rounded-xl border border-dashed border-[rgba(182,165,120,0.6)]" />
       </div>
