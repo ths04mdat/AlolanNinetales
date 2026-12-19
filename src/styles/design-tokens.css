@@ -1,0 +1,95 @@
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-cream-50: #FFFDF6;
+  --primitive-color-cream-100: #FFF8E2;
+  --primitive-color-cream-200: #FAEDC8;
+  --primitive-color-cream-300: #F4E1AB;
+  --primitive-color-cream-400: #EBDCB8;
+  --primitive-color-cream-500: #D9C596;
+  --primitive-color-cream-600: #B89F6A;
+  --primitive-color-ink-300: #9B8C79;
+  --primitive-color-ink-500: #6B5D4D;
+  --primitive-color-ink-700: #4A3D2F;
+  --primitive-color-ink-900: #241C14;
+  --primitive-color-ressha-red-soft: #F9D6D0;
+  --primitive-color-ressha-red-mid: #E69288;
+  --primitive-color-ressha-red-deep: #A64B42;
+  --primitive-color-ressha-blue-soft: #D6EAFA;
+  --primitive-color-ressha-blue-mid: #8ABAE3;
+  --primitive-color-ressha-blue-deep: #3A6992;
+  --primitive-color-ressha-yellow-soft: #FCECB9;
+  --primitive-color-ressha-yellow-mid: #E7C466;
+  --primitive-color-ressha-yellow-deep: #8C691C;
+  --primitive-color-ressha-green-soft: #D6EFE0;
+  --primitive-color-ressha-green-mid: #85C4A1;
+  --primitive-color-ressha-green-deep: #357253;
+  --primitive-color-ressha-pink-soft: #FADCE7;
+  --primitive-color-ressha-pink-mid: #E499B5;
+  --primitive-color-ressha-pink-deep: #9A4967;
+  --primitive-color-ressha-orange-soft: #FDE0C8;
+  --primitive-color-ressha-orange-mid: #E8A674;
+  --primitive-color-ressha-orange-deep: #9A5829;
+  --primitive-color-ressha-gold-soft: #FBF0C9;
+  --primitive-color-ressha-gold-mid: #DFBE63;
+  --primitive-color-ressha-gold-deep: #7E621A;
+  --primitive-color-ressha-diesel-soft: #E7E0D3;
+  --primitive-color-ressha-diesel-mid: #ABA08C;
+  --primitive-color-ressha-diesel-deep: #5D5241;
+  --primitive-font-display: 'Plus Jakarta Sans', 'IBM Plex Sans', -apple-system, sans-serif;
+  --primitive-font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --primitive-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --primitive-radius-sm: 12px;
+  --primitive-radius-md: 18px;
+  --primitive-radius-lg: 24px;
+  --primitive-radius-xl: 28px;
+  --primitive-radius-pill: 9999px;
+  --primitive-shadow-card: 0 20px 56px rgba(92, 70, 36, 0.13);
+  --primitive-shadow-itemHover: 0 8px 22px rgba(140, 105, 28, 0.14);
+  --primitive-shadow-glass: 0 2px 10px rgba(92, 70, 36, 0.09);
+}
+
+/* === SEMANTIC === */
+:root {
+  --color-backdrop-base: #EBDCB8;
+  --color-surface-card-top: #FFF8E2;
+  --color-surface-card-mid: #FFFDF6;
+  --color-surface-card-bottom: #FDF4DD;
+  --color-surface-elevated: rgba(255, 253, 246, 0.78);
+  --color-border-default: rgba(217, 197, 150, 0.84);
+  --color-border-hover: rgba(223, 190, 99, 0.95);
+  --color-ink-primary: #241C14;
+  --color-ink-secondary: #6B5D4D;
+  --color-focus-ring: #3A6992;
+  --color-accent-butter: #F4E1AB;
+  --color-accent-sky: #D6EAFA;
+  --color-accent-coral: #F9D6D0;
+  --color-accent-mint: #D6EFE0;
+  --color-accent-sakura: #FADCE7;
+  --color-accent-apricot: #FDE0C8;
+  --gradient-rainbow-line: linear-gradient(90deg, #F4B8B1 0%, #FAD1AE 20%, #FCE6A6 40%, #BBE3CC 60%, #BADBF6 80%, #F5C2D5 100%);
+}
+
+/* === COMPONENTS === */
+:root {
+  --shell-bg: linear-gradient(180deg, #FFF8E2 0%, #FFFDF6 52%, #FDF4DD 100%);
+  --shell-border: rgba(217, 197, 150, 0.76);
+  --shell-shadow: 0 20px 56px rgba(92, 70, 36, 0.13);
+  --shell-radius: 28px;
+  --item-bg: rgba(255, 253, 246, 0.74);
+  --item-border: rgba(217, 197, 150, 0.84);
+  --item-hover-bg: linear-gradient(90deg, rgba(252, 236, 185, 0.52) 0%, rgba(255, 253, 246, 0.84) 55%, rgba(250, 220, 231, 0.34) 100%);
+  --item-hover-border: rgba(223, 190, 99, 0.95);
+  --item-radius: 28px;
+  --item-shadow-hover: 0 8px 22px rgba(140, 105, 28, 0.14);
+  --glass-btn-bg: rgba(255, 253, 246, 0.80);
+  --glass-btn-border: rgba(255, 255, 255, 0.90);
+  --glass-btn-shadow: 0 2px 10px rgba(92, 70, 36, 0.09);
+  --crest-btn-bg: rgba(252, 236, 185, 0.84);
+  --crest-btn-border: rgba(217, 197, 150, 0.88);
+  --station-pill-bg: rgba(255, 253, 246, 0.86);
+  --station-pill-border: rgba(217, 197, 150, 0.85);
+  --avatar-halo: 0 0 0 3px rgba(255, 248, 226, 0.96), 0 0 0 6px rgba(244, 225, 171, 0.42), 0 8px 22px rgba(140, 105, 28, 0.16);
+}
