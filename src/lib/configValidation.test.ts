@@ -31,9 +31,9 @@ describe('seed profile.config.json and validateProfileConfig', () => {
 
     expect(cfg.sections).toHaveLength(3);
     expect(cfg.sections.map((s) => s.title)).toEqual([
-      '🩵ˇsoziale Medien',
-      '💛ˇMusik',
-      '🩷ˇArbeitszimmer',
+      'Soziale Medien',
+      'Musik Express',
+      'Arbeitszimmer Depot',
     ]);
 
     const allItems = cfg.sections.flatMap((s) => s.items);
