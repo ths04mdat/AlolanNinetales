@@ -1,5 +1,35 @@
-/** All 5 header layouts supported by the Buttercream Aurora profile card. */
+/** All 5 header layouts supported by the ToQGer Rainbow Line profile card. */
 export type HeaderStyle = 'classic' | 'hero' | 'banner' | 'cutout' | 'shape';
+
+/** All 10 selectable Super Sentai ToQGer / support Ressha train identifiers. */
+export type ResshaId =
+  | 'red-steam'
+  | 'blue-shinkansen'
+  | 'yellow-commuter'
+  | 'green-express'
+  | 'pink-local'
+  | 'build-orange'
+  | 'hyper-gold'
+  | 'diesel-utility'
+  | 'fire-rescue'
+  | 'shield-police';
+
+/** Explicit Ressha selection on a link (`'none'` opts out to monochrome icon / monogram). */
+export type ResshaSelection = ResshaId | 'none';
+
+/** Functional fleet category for filtering Ressha trains in Studio. */
+export type ResshaCategory = 'steam' | 'electric' | 'support';
+
+/** Pastel Rainbow Line station badge accent color keys. */
+export type ResshaLineColor =
+  | 'red'
+  | 'blue'
+  | 'yellow'
+  | 'green'
+  | 'pink'
+  | 'orange'
+  | 'gold'
+  | 'diesel';
 
 /** Preset organic clip shapes available when `headerStyle` is `'shape'`. */
 export type HeaderShape = 'lobe' | 'squircle' | 'arch' | 'flower' | 'hexagon' | 'star';
@@ -139,6 +169,7 @@ export interface LinkItem {
   embedProvider?: string;
   thumbnailUrl?: string;
   fallbackThumbnailUrl?: string;
+  resshaId?: ResshaSelection;
   icon?: string;
   platformBadge?: string;
   mediaItems?: MediaItem[];
@@ -154,10 +185,12 @@ export interface LinkItem {
   enabled?: boolean;
 }
 
-/** Section grouping an ordered list of bio-link items under a centered heading. */
+/** Section grouping an ordered list of bio-link items under a centered station heading. */
 export interface Section {
   id: string;
   title: string;
+  lineCode?: string;
+  lineColor?: ResshaLineColor;
   layout?: CollectionLayout;
   items: LinkItem[];
 }
@@ -192,9 +225,11 @@ export interface StudioAuth {
   hash: string;
 }
 
-/** Visual atmosphere preferences persisted in config. */
+/** Visual atmosphere preferences persisted in config (supports legacy snowEnabled/snowIntensity). */
 export interface ThemeSettings {
-  snowEnabled: boolean;
+  atmosphereEnabled?: boolean;
+  atmosphereIntensity?: 'subtle' | 'gentle' | 'off';
+  snowEnabled?: boolean;
   snowIntensity?: 'subtle' | 'gentle' | 'off';
   showQrWidget?: boolean;
 }

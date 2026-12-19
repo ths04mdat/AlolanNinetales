@@ -6,7 +6,56 @@ import type {
   HeaderStyle,
   LinkActionType,
   ProfileConfig,
+  ResshaId,
+  ResshaLineColor,
+  ThemeSettings,
 } from '../types/config';
+
+export const RESSHA_IDS_VALID: readonly ResshaId[] = [
+  'red-steam',
+  'blue-shinkansen',
+  'yellow-commuter',
+  'green-express',
+  'pink-local',
+  'build-orange',
+  'hyper-gold',
+  'diesel-utility',
+  'fire-rescue',
+  'shield-police',
+];
+
+export const RESSHA_LINE_COLORS_VALID: readonly ResshaLineColor[] = [
+  'red',
+  'blue',
+  'yellow',
+  'green',
+  'pink',
+  'orange',
+  'gold',
+  'diesel',
+];
+
+export const ATMOSPHERE_INTENSITIES = ['subtle', 'gentle', 'off'] as const;
+
+/**
+ * Resolves canonical ToQGer atmosphere settings while maintaining full backward
+ * compatibility with legacy `snowEnabled` / `snowIntensity` configs.
+ */
+export function resolveAtmosphereSettings(theme?: ThemeSettings): {
+  enabled: boolean;
+  intensity: 'subtle' | 'gentle' | 'off';
+} {
+  const enabled =
+    typeof theme?.atmosphereEnabled === 'boolean'
+      ? theme.atmosphereEnabled
+      : typeof theme?.snowEnabled === 'boolean'
+        ? theme.snowEnabled
+        : true;
+  const rawIntensity = theme?.atmosphereIntensity ?? theme?.snowIntensity ?? 'subtle';
+  const intensity: 'subtle' | 'gentle' | 'off' =
+    rawIntensity === 'gentle' || rawIntensity === 'off' ? rawIntensity : 'subtle';
+  return { enabled, intensity };
+}
 
 export const COLLECTION_LAYOUTS: readonly CollectionLayout[] = [
   'list',
@@ -421,6 +470,18 @@ function validateLinkItem(
   validateOptionalUrlField(itemRaw, 'thumbnailUrl', pathPrefix, errors);
   validateOptionalUrlField(itemRaw, 'fallbackThumbnailUrl', pathPrefix, errors);
 
+  if (itemRaw.resshaId !== undefined && itemRaw.resshaId !== '') {
+    if (
+      typeof itemRaw.resshaId !== 'string' ||
+      (itemRaw.resshaId !== 'none' &&
+        !RESSHA_IDS_VALID.includes(itemRaw.resshaId as ResshaId))
+    ) {
+      errors.push(
+        `${pathPrefix}.resshaId must be 'none' or one of: ${RESSHA_IDS_VALID.join(', ')}`,
+      );
+    }
+  }
+
   if (itemRaw.connectedAccount !== undefined) {
     validateConnectedProfileRef(itemRaw.connectedAccount, `${pathPrefix}.connectedAccount`, errors);
   }
@@ -569,6 +630,19 @@ export function validateProfileConfig(
       if (typeof section.title !== 'string') {
         errors.push(`sections[${sIdx}].title must be a string`);
       }
+      if (section.lineCode !== undefined && typeof section.lineCode !== 'string') {
+        errors.push(`sections[${sIdx}].lineCode must be a string`);
+      }
+      if (
+        section.lineColor !== undefined &&
+        section.lineColor !== '' &&
+        (typeof section.lineColor !== 'string' ||
+          !RESSHA_LINE_COLORS_VALID.includes(section.lineColor as ResshaLineColor))
+      ) {
+        errors.push(
+          `sections[${sIdx}].lineColor must be one of: ${RESSHA_LINE_COLORS_VALID.join(', ')}`,
+        );
+      }
       if (
         section.layout !== undefined &&
         (typeof section.layout !== 'string' ||
@@ -590,8 +664,35 @@ export function validateProfileConfig(
 
   if (!isPlainObject(input.theme)) {
     errors.push('theme must be an object');
-  } else if (typeof input.theme.snowEnabled !== 'boolean') {
-    errors.push('theme.snowEnabled must be a boolean');
+  } else {
+    const hasAtmosphereBool = typeof input.theme.atmosphereEnabled === 'boolean';
+    const hasLegacySnowBool = typeof input.theme.snowEnabled === 'boolean';
+    if (!hasAtmosphereBool && !hasLegacySnowBool) {
+      errors.push('theme.atmosphereEnabled (or legacy theme.snowEnabled) must be a boolean');
+    }
+    if (
+      input.theme.atmosphereEnabled !== undefined &&
+      typeof input.theme.atmosphereEnabled !== 'boolean'
+    ) {
+      errors.push('theme.atmosphereEnabled must be a boolean');
+    }
+    if (
+      input.theme.snowEnabled !== undefined &&
+      typeof input.theme.snowEnabled !== 'boolean'
+    ) {
+      errors.push('theme.snowEnabled must be a boolean');
+    }
+    if (
+      input.theme.atmosphereIntensity !== undefined &&
+      (typeof input.theme.atmosphereIntensity !== 'string' ||
+        !ATMOSPHERE_INTENSITIES.includes(
+          input.theme.atmosphereIntensity as (typeof ATMOSPHERE_INTENSITIES)[number],
+        ))
+    ) {
+      errors.push(
+        `theme.atmosphereIntensity must be one of: ${ATMOSPHERE_INTENSITIES.join(', ')}`,
+      );
+    }
   }
 
   if (input.syncSettings !== undefined) {

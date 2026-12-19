@@ -266,6 +266,8 @@ describe('generateIcsCalendar', () => {
     const lines = ics.split('\r\n');
     expect(lines[0]).toBe('BEGIN:VCALENDAR');
     expect(lines).toContain('VERSION:2.0');
+    expect(lines).toContain('PRODID:-//ToQGer Rainbow Line//BioLink//EN');
+    expect(ics).toContain('@toqger-rainbow-line.local');
     expect(lines).toContain('BEGIN:VEVENT');
     expect(lines).toContain('DTSTART:20261224T120000Z');
     expect(lines).toContain('DTEND:20261224T143000Z');

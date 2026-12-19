@@ -1,8 +1,8 @@
 import type { ProfileConfig } from '../types/config';
 import { computeConfigFingerprint, validateProfileConfig } from './configValidation';
 
-export const STUDIO_UNLOCKED_STORAGE_KEY = 'alolan_studio_unlocked_v1';
-export const STUDIO_DRAFT_STORAGE_KEY = 'alolan_studio_draft_v1';
+export const STUDIO_UNLOCKED_STORAGE_KEY = 'toqger_studio_unlocked_v1';
+export const STUDIO_DRAFT_STORAGE_KEY = 'toqger_studio_draft_v1';
 
 export interface StoredStudioDraft {
   config: ProfileConfig;

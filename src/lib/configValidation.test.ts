@@ -199,6 +199,48 @@ describe('seed profile.config.json and validateProfileConfig', () => {
       expect(badStaticRes.errors.some((e) => e.includes('staticSyncPath'))).toBe(true);
     }
   });
+
+  it('validates resshaId, lineCode, lineColor and accepts both atmosphereEnabled and legacy snowEnabled', () => {
+    const validToqger = structuredClone(seedConfig) as unknown as ProfileConfig;
+    validToqger.sections[0].lineCode = '01';
+    validToqger.sections[0].lineColor = 'red';
+    validToqger.sections[2].items[0].resshaId = 'diesel-utility';
+    validToqger.sections[2].items[1].resshaId = 'none';
+    validToqger.theme = {
+      atmosphereEnabled: true,
+      atmosphereIntensity: 'subtle',
+      showQrWidget: false,
+    };
+    expect(validateProfileConfig(validToqger).ok).toBe(true);
+
+    const legacyCfg = structuredClone(seedConfig) as unknown as Record<string, unknown>;
+    legacyCfg.theme = {
+      snowEnabled: false,
+      snowIntensity: 'gentle',
+    };
+    const legacyRes = validateProfileConfig(legacyCfg);
+    expect(legacyRes.ok).toBe(true);
+
+    const badRessha = structuredClone(seedConfig) as unknown as Record<string, unknown>;
+    const badSections = structuredClone(seedConfig.sections) as unknown as Array<Record<string, unknown>>;
+    (badSections[0].items as Array<Record<string, unknown>>)[0].resshaId = 'shadow-line';
+    badRessha.sections = badSections;
+    const badResshaRes = validateProfileConfig(badRessha);
+    expect(badResshaRes.ok).toBe(false);
+    if (!badResshaRes.ok) {
+      expect(badResshaRes.errors.some((e) => e.includes('resshaId'))).toBe(true);
+    }
+
+    const badLineColor = structuredClone(seedConfig) as unknown as Record<string, unknown>;
+    const badColorSections = structuredClone(seedConfig.sections) as unknown as Array<Record<string, unknown>>;
+    badColorSections[0].lineColor = 'neon-purple';
+    badLineColor.sections = badColorSections;
+    const badColorRes = validateProfileConfig(badLineColor);
+    expect(badColorRes.ok).toBe(false);
+    if (!badColorRes.ok) {
+      expect(badColorRes.errors.some((e) => e.includes('lineColor'))).toBe(true);
+    }
+  });
 });
 
 describe('sanitizeExternalUrl', () => {
