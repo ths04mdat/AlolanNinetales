@@ -28,8 +28,42 @@ export interface GitHubSnapshot {
 
 const SPOTIFY_KV_KEY = 'widget:spotify:v1';
 const SPOTIFY_CACHE_TTL_SECONDS = 60;
+const SPOTIFY_NEGATIVE_TTL_SECONDS = 60;
 const GITHUB_CACHE_TTL_SECONDS = 21600;
+const GITHUB_NEGATIVE_TTL_SECONDS = 120;
+const WIDGET_FETCH_TIMEOUT_MS = 2500;
+const NEGATIVE_SENTINEL = { empty: true } as const;
 const GITHUB_USERNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/;
+
+function isNegativeSentinel(value: unknown): boolean {
+  return (
+    Boolean(value) &&
+    typeof value === 'object' &&
+    (value as Record<string, unknown>).empty === true
+  );
+}
+
+async function writeNegativeCache(env: Env, key: string, ttlSeconds: number): Promise<void> {
+  if (env.CACHE) {
+    await env.CACHE.put(key, JSON.stringify(NEGATIVE_SENTINEL), {
+      expirationTtl: ttlSeconds,
+    });
+  }
+}
+
+function createTimeoutContext(timeoutMs = WIDGET_FETCH_TIMEOUT_MS): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort(new Error(`Widget fetch timed out after ${timeoutMs}ms`));
+  }, timeoutMs);
+  return {
+    signal: controller.signal,
+    cleanup: () => clearTimeout(timer),
+  };
+}
 
 interface SpotifyApiTrack {
   name?: unknown;
@@ -131,9 +165,13 @@ export async function getSpotifyWidget(
     return null;
   }
 
+  const timeout = createTimeoutContext();
   try {
     if (env.CACHE) {
       const cached = await env.CACHE.get(SPOTIFY_KV_KEY, 'json');
+      if (isNegativeSentinel(cached)) {
+        return null;
+      }
       if (isSpotifyLiveState(cached)) {
         return cached;
       }
@@ -148,15 +186,18 @@ export async function getSpotifyWidget(
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`,
+      signal: timeout.signal,
     });
 
     if (!tokenRes.ok) {
+      await writeNegativeCache(env, SPOTIFY_KV_KEY, SPOTIFY_NEGATIVE_TTL_SECONDS);
       return null;
     }
     const tokenPayload = (await tokenRes.json()) as { access_token?: unknown };
     const accessToken =
       typeof tokenPayload.access_token === 'string' ? tokenPayload.access_token.trim() : '';
     if (!accessToken) {
+      await writeNegativeCache(env, SPOTIFY_KV_KEY, SPOTIFY_NEGATIVE_TTL_SECONDS);
       return null;
     }
 
@@ -168,7 +209,7 @@ export async function getSpotifyWidget(
     let state: SpotifyLiveState | null = null;
     const currentRes = await activeFetcher(
       'https://api.spotify.com/v1/me/player/currently-playing',
-      { headers: authHeaders },
+      { headers: authHeaders, signal: timeout.signal },
     );
 
     if (currentRes.status === 200) {
@@ -178,15 +219,17 @@ export async function getSpotifyWidget(
       };
       state = mapSpotifyTrack(currentData.item, Boolean(currentData.is_playing));
     } else if (currentRes.status !== 204 && currentRes.status !== 202) {
+      await writeNegativeCache(env, SPOTIFY_KV_KEY, SPOTIFY_NEGATIVE_TTL_SECONDS);
       return null;
     }
 
     if (!state) {
       const recentRes = await activeFetcher(
         'https://api.spotify.com/v1/me/player/recently-played?limit=1',
-        { headers: authHeaders },
+        { headers: authHeaders, signal: timeout.signal },
       );
       if (!recentRes.ok) {
+        await writeNegativeCache(env, SPOTIFY_KV_KEY, SPOTIFY_NEGATIVE_TTL_SECONDS);
         return null;
       }
       const recentData = (await recentRes.json()) as {
@@ -201,6 +244,7 @@ export async function getSpotifyWidget(
     }
 
     if (!state) {
+      await writeNegativeCache(env, SPOTIFY_KV_KEY, SPOTIFY_NEGATIVE_TTL_SECONDS);
       return null;
     }
 
@@ -211,7 +255,10 @@ export async function getSpotifyWidget(
     }
     return state;
   } catch {
+    await writeNegativeCache(env, SPOTIFY_KV_KEY, SPOTIFY_NEGATIVE_TTL_SECONDS).catch(() => {});
     return null;
+  } finally {
+    timeout.cleanup();
   }
 }
 
@@ -229,9 +276,13 @@ export async function getGitHubSnapshot(
   }
 
   const kvKey = `widget:github:v1:${normalizedHandle}`;
+  const timeout = createTimeoutContext();
   try {
     if (env.CACHE) {
       const cached = await env.CACHE.get(kvKey, 'json');
+      if (isNegativeSentinel(cached)) {
+        return null;
+      }
       if (isGitHubSnapshot(cached)) {
         return cached;
       }
@@ -249,14 +300,18 @@ export async function getGitHubSnapshot(
 
     const encodedHandle = encodeURIComponent(normalizedHandle);
     const [userRes, reposRes] = await Promise.all([
-      activeFetcher(`https://api.github.com/users/${encodedHandle}`, { headers }),
+      activeFetcher(`https://api.github.com/users/${encodedHandle}`, {
+        headers,
+        signal: timeout.signal,
+      }),
       activeFetcher(
         `https://api.github.com/users/${encodedHandle}/repos?sort=updated&per_page=10&type=owner`,
-        { headers },
+        { headers, signal: timeout.signal },
       ),
     ]);
 
     if (!userRes.ok || !reposRes.ok) {
+      await writeNegativeCache(env, kvKey, GITHUB_NEGATIVE_TTL_SECONDS);
       return null;
     }
 
@@ -275,6 +330,7 @@ export async function getGitHubSnapshot(
     }>;
 
     if (!Array.isArray(reposData)) {
+      await writeNegativeCache(env, kvKey, GITHUB_NEGATIVE_TTL_SECONDS);
       return null;
     }
 
@@ -349,6 +405,9 @@ export async function getGitHubSnapshot(
     }
     return snapshot;
   } catch {
+    await writeNegativeCache(env, kvKey, GITHUB_NEGATIVE_TTL_SECONDS).catch(() => {});
     return null;
+  } finally {
+    timeout.cleanup();
   }
 }

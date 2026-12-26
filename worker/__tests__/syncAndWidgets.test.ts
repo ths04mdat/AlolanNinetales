@@ -438,8 +438,12 @@ describe('Avatar sync service (Cron + R2 + SHA-256 deduplication)', () => {
       'https://169.254.169.254/latest/meta-data',
       'https://0.0.0.0/avatar.png',
       'https://[::1]/avatar.png',
+      'https://[::127.0.0.1]/avatar.png',
+      'https://[::169.254.169.254]/avatar.png',
+      'https://[64:ff9b::127.0.0.1]/avatar.png',
       'https://[fc00::1]/avatar.png',
       'https://[fe80::1]/avatar.png',
+      'https://[fec0::1]/avatar.png',
       'https://[::ffff:127.0.0.1]/avatar.png',
       'https://printer.local/avatar.png',
       'https://metadata.internal/avatar.png',
@@ -580,7 +584,8 @@ describe('Live widgets service (Spotify 60s KV + GitHub 6h KV)', () => {
     });
 
     const putSpy = vi.spyOn(env.CACHE, 'put');
-    const fetcher = vi.fn<typeof fetch>(async (input) => {
+    const fetcher = vi.fn<typeof fetch>(async (input, init) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
       const url = requestUrl(input);
       if (url === 'https://accounts.spotify.com/api/token') {
         return new Response(JSON.stringify({ access_token: 'tok-123' }), {
@@ -628,18 +633,64 @@ describe('Live widgets service (Spotify 60s KV + GitHub 6h KV)', () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
-  it('caches GitHub snapshot for 6h in KV and degrades silently to null on 429 rate limit', async () => {
+  it('negative-caches Spotify empty/error responses for 60s with timeout signal', async () => {
+    const putSpy = vi.spyOn(env.CACHE, 'put');
+    const spotifyEnv = makeTestEnv({
+      SPOTIFY_CLIENT_ID: 'cid',
+      SPOTIFY_CLIENT_SECRET: 'csecret',
+      SPOTIFY_REFRESH_TOKEN: 'rtoken',
+    });
+
+    const failingFetcher = vi.fn<typeof fetch>(async (_input, init) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+      return new Response('Upstream error', { status: 500 });
+    });
+
+    expect(await getSpotifyWidget(spotifyEnv, failingFetcher)).toBeNull();
+    expect(failingFetcher).toHaveBeenCalledTimes(1);
+    expect(putSpy).toHaveBeenCalledWith(
+      'widget:spotify:v1',
+      JSON.stringify({ empty: true }),
+      { expirationTtl: 60 },
+    );
+
+    // Subsequent immediate call served from negative KV sentinel -> 0 extra fetches
+    expect(await getSpotifyWidget(spotifyEnv, failingFetcher)).toBeNull();
+    expect(failingFetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('caches GitHub snapshot for 6h in KV and negative-caches 429 rate limits for 120s', async () => {
     const putSpy = vi.spyOn(env.CACHE, 'put');
     const testEnv = makeTestEnv({ GITHUB_TOKEN: 'gh-test-token' });
 
-    const rateLimitedFetcher = vi.fn<typeof fetch>(async () =>
-      new Response('Rate limit exceeded', { status: 429 }),
-    );
+    const rateLimitedFetcher = vi.fn<typeof fetch>(async (_input, init) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+      return new Response('Rate limit exceeded', { status: 429 });
+    });
     expect(await getGitHubSnapshot(testEnv, 'ths04mdat', rateLimitedFetcher)).toBeNull();
-    // Errors must not be cached for 6h
-    expect(putSpy).not.toHaveBeenCalled();
+    expect(rateLimitedFetcher).toHaveBeenCalledTimes(2);
+    // Negative sentinel cached for 120s (NOT 21600s)
+    expect(putSpy).toHaveBeenCalledWith(
+      'widget:github:v1:ths04mdat',
+      JSON.stringify({ empty: true }),
+      { expirationTtl: 120 },
+    );
+    expect(putSpy).not.toHaveBeenCalledWith(
+      'widget:github:v1:ths04mdat',
+      expect.any(String),
+      { expirationTtl: 21600 },
+    );
 
-    const okFetcher = vi.fn<typeof fetch>(async (input) => {
+    // Subsequent immediate call hits negative sentinel without re-fetching upstream
+    expect(await getGitHubSnapshot(testEnv, 'ths04mdat', rateLimitedFetcher)).toBeNull();
+    expect(rateLimitedFetcher).toHaveBeenCalledTimes(2);
+
+    // Clear negative sentinel before verifying positive 6h caching
+    await env.CACHE.delete('widget:github:v1:ths04mdat');
+    putSpy.mockClear();
+
+    const okFetcher = vi.fn<typeof fetch>(async (input, init) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
       const url = requestUrl(input);
       if (url === 'https://api.github.com/users/ths04mdat') {
         return new Response(
