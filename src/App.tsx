@@ -10,9 +10,8 @@ import {
   readSeenAdvancements, readStoredLocale, saveSeenAdvancements, saveStoredLocale,
   type AdvancementId, type EmbedDialogState, type I18nDict, type ShareDialogState,
 } from './lib/publicAppHelpers';
-import { AdvancementToast, type AdvancementPayload } from './components/minecraft/AdvancementToast';
+import type { AdvancementPayload } from './components/minecraft/AdvancementToast';
 import { ChalkHotbar } from './components/minecraft/ChalkHotbar';
-import { LiveWidgetsStrip } from './components/minecraft/LiveWidgetsStrip';
 import { StatusEffectsBar } from './components/minecraft/StatusEffectsBar';
 import { CollectionSection } from './components/profile/CollectionSection';
 import { ProfileFooter } from './components/profile/ProfileFooter';
@@ -20,6 +19,8 @@ import { ProfileHeader } from './components/profile/ProfileHeader';
 import { TopBar } from './components/profile/TopBar';
 import type { CardActionHandlers } from './components/cards/cardShared';
 
+const AdvancementToast = lazy(() => import('./components/minecraft/AdvancementToast').then((m) => ({ default: m.AdvancementToast })));
+const LiveWidgetsStrip = lazy(() => import('./components/minecraft/LiveWidgetsStrip').then((m) => ({ default: m.LiveWidgetsStrip })));
 const ShareModal = lazy(() => import('./components/modals/ShareModal').then((m) => ({ default: m.ShareModal })));
 const MediaEmbedModal = lazy(() => import('./components/modals/MediaEmbedModal').then((m) => ({ default: m.MediaEmbedModal })));
 const VaultViewerModal = lazy(() => import('./components/modals/VaultViewerModal').then((m) => ({ default: m.VaultViewerModal })));
@@ -286,6 +287,8 @@ export function PublicBioLinkApp({
     hasTransitionedFromOverworld &&
     activeToast?.id === 'portal';
 
+  const spotifyForSurface = activeSurface === 'work' || !config.liveWidgets.spotifyEnabled ? null : liveWidgets.spotify;
+  const githubForSurface = config.liveWidgets.githubEnabled ? liveWidgets.github : null;
   const MainTag = isPreview ? 'div' : 'main';
 
   return (
@@ -302,7 +305,11 @@ export function PublicBioLinkApp({
         {config.statusEffects.length > 0 && surfaceIntensity !== 'off' && (
           <StatusEffectsBar effects={config.statusEffects} activeEffectId={activeEffectId} locale={activeLocale} label={dict.statusEffects.label} onToggleEffect={setActiveEffectId} />
         )}
-        <LiveWidgetsStrip spotify={activeSurface === 'work' || !config.liveWidgets.spotifyEnabled ? null : liveWidgets.spotify} github={config.liveWidgets.githubEnabled ? liveWidgets.github : null} surface={activeSurface} spotifyMode={config.liveWidgets.spotifyMode} labels={dict.liveWidgets} />
+        {(spotifyForSurface !== null || githubForSurface !== null) && (
+          <Suspense fallback={null}>
+            <LiveWidgetsStrip spotify={spotifyForSurface} github={githubForSurface} surface={activeSurface} spotifyMode={config.liveWidgets.spotifyMode} labels={dict.liveWidgets} />
+          </Suspense>
+        )}
         {visibleSections.length > 0 ? (
           <div className="flex flex-col gap-7">
             {visibleSections.map((section) => (
@@ -322,7 +329,11 @@ export function PublicBioLinkApp({
         )}
         <ProfileFooter onShare={() => openProfileShare('share')} onOpenQr={() => openProfileShare('qr')} soundEnabled={soundEnabled} onToggleSound={toggleSound} contactEmail={config.workOverrides.contactEmail} locale={activeLocale} availableLocales={availableLocales} onChangeLocale={handleLocaleChange} />
       </MainTag>
-      <AdvancementToast advancement={activeToast} surface={activeSurface} allowOnWorkTransition={allowPortalToastOnWork} onDismiss={() => setActiveToast(null)} dismissLabel={dict.advancement.dismiss} />
+      {activeToast !== null && (
+        <Suspense fallback={null}>
+          <AdvancementToast advancement={activeToast} surface={activeSurface} allowOnWorkTransition={allowPortalToastOnWork} onDismiss={() => setActiveToast(null)} dismissLabel={dict.advancement.dismiss} />
+        </Suspense>
+      )}
       {shareState.isOpen && (
         <Suspense fallback={null}>
           <ShareModal isOpen={shareState.isOpen} onClose={() => setShareState((prev) => ({ ...prev, isOpen: false }))} url={shareState.url} title={shareState.title} subtitle={shareState.subtitle} mode={shareState.mode} initialTab={shareState.initialTab} onQrOpened={() => unlockAdvancement('qr')} labels={{ ...dict.share, close: dict.modals.close, copyFailed: dict.errors.copyFailed }} />
