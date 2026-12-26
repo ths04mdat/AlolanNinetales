@@ -19,6 +19,7 @@ export default defineConfig(async () => {
             name: 'unit',
             environment: 'jsdom',
             globals: false,
+            setupFiles: ['./src/test/setup.ts'],
             include: [
               'shared/__tests__/**/*.test.ts',
               'src/**/*.test.{ts,tsx}',
