@@ -1,6 +1,12 @@
-# Superpowers visual companion, worktrees & temp artifacts
+# Superpowers visual companion, worktrees, local references & temp artifacts
+.agents/
 .superpowers/
 .worktrees/
+rcm/
+
+# Cloudflare local state & secrets
+.wrangler/
+.dev.vars
 
 # Dependencies & builds
 node_modules/

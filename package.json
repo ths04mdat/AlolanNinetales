@@ -1,40 +1,53 @@
 {
-  "name": "alolan-ninetales-biolink",
-  "private": true,
-  "version": "1.0.0",
+  "name": "howdidwegethere",
+  "version": "3.0.0",
   "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "vite build",
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
     "typecheck": "tsc --noEmit",
-    "studio:hash-password": "tsx scripts/hash-password.ts",
-    "sync:profiles": "tsx scripts/sync-profiles.ts"
+    "db:migrate:local": "wrangler d1 migrations apply howdidwegethere-db --local",
+    "tokens:build": "node ../.agents/skills/design-system/scripts/generate-tokens.cjs --config src/styles/design-tokens.json -o src/styles/design-tokens.css",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "lucide-react": "^0.475.0",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@phosphor-icons/react": "^2.1.10",
+    "hono": "^5.0.6",
+    "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.0.0",
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.2.0",
     "@testing-library/user-event": "^14.6.0",
     "@types/node": "^22.13.0",
     "@types/qrcode": "^1.5.5",
-    "@types/react": "^19.0.8",
-    "@types/react-dom": "^19.0.3",
-    "@vitejs/plugin-react": "^4.3.4",
-    "jsdom": "^26.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "jsdom": "^31.3.0",
     "sharp": "^0.35.6",
-    "tailwindcss": "^4.0.0",
-    "tsx": "^4.19.2",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.7.3",
-    "vite": "^6.1.0",
-    "vitest": "^3.0.5"
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.177.0"
   }
 }

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /work
+Disallow: /studio
+Disallow: /api/vault/
+Disallow: /api/studio/
+
+Sitemap: https://ths04.id.vn/sitemap.xml
