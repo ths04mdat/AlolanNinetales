@@ -21,12 +21,16 @@ import {
   saveStudioDraft,
   type RevisionSummary,
   type ShortlinkRecord,
+  type StudioStateResponse,
   type SyncedAvatarRow,
   type VaultDocumentMeta,
 } from '../../lib/studioApiClient';
 import { AppearanceTab } from './AppearanceTab';
 import { LinksTab } from './LinksTab';
+import { PublishHistoryTab } from './PublishHistoryTab';
+import { ShortlinksAnalyticsTab } from './ShortlinksAnalyticsTab';
 import { StudioPreviewPane } from './StudioPreviewPane';
+import { SyncAndWidgetsTab } from './SyncAndWidgetsTab';
 import { WorkAndVaultTab } from './WorkAndVaultTab';
 
 export type StudioTabId = 'links' | 'appearance' | 'work-vault' | 'shortlinks-analytics' | 'sync-widgets' | 'publish';
@@ -58,9 +62,9 @@ const STUDIO_TABS: ReadonlyArray<TabDefinition> = [
   { id: 'links', label: 'Links', heading: 'Links & Profile', description: 'Edit profile identity, organize biome sections, reorder cards, schedule windows, and add content templates.', Icon: LinkSimple },
   { id: 'appearance', label: 'Appearance', heading: 'Appearance & Themes', description: 'Configure identity, header style, voxel avatar shape, chalk atmosphere, hotbar socials, status effects, and locales.', Icon: Palette },
   { id: 'work-vault', label: 'Work & Vault', heading: 'Work Surface & PDF Vault', description: 'Customize recruiter /work overrides and bake client-side redacted WebP vault documents.', Icon: Briefcase },
-  { id: 'shortlinks-analytics', label: 'Shortlinks & Analytics', heading: 'Shortlinks & Analytics', description: 'Edge /go/:slug shortlink CRUD and 7/30/90-day privacy-safe analytics charts will live here.', Icon: ChartBar },
-  { id: 'sync-widgets', label: 'Sync & Widgets', heading: 'Avatar Sync & Live Widgets', description: 'Manual account avatar syncing and Spotify/GitHub widget configuration will live here.', Icon: ArrowsClockwise },
-  { id: 'publish', label: 'Publish', heading: 'Publish & Revisions', description: 'Publish draft to production, bake 1200x630 OG PNG cards, discard changes, or roll back.', Icon: CloudArrowUp },
+  { id: 'shortlinks-analytics', label: 'Shortlinks & Analytics', heading: 'Shortlinks & Analytics', description: 'Manage edge ths04.id.vn/:slug shortlinks and inspect 7/30/90-day privacy-safe traffic trends.', Icon: ChartBar },
+  { id: 'sync-widgets', label: 'Sync & Widgets', heading: 'Avatar Sync & Live Widgets', description: 'Sync connected account avatars into R2 and configure Spotify and GitHub live widgets.', Icon: ArrowsClockwise },
+  { id: 'publish', label: 'Publish', heading: 'Publish & Revisions', description: 'Review draft diffs, bake 1200x630 OG PNG cards, publish live, export JSON, or roll back.', Icon: CloudArrowUp },
 ];
 
 const BTN_PRIMARY =
@@ -87,6 +91,20 @@ export default function StudioApp() {
   const saveSeqRef = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
+  const applyStudioState = useCallback((state: StudioStateResponse) => {
+    draftRef.current = state.draft;
+    publishedEtagRef.current = state.publishedEtag;
+    setDraftConfig(state.draft);
+    setPublishedConfig(state.published);
+    setMeta({
+      draftEtag: state.draftEtag, publishedEtag: state.publishedEtag, hasUnpublishedChanges: state.hasUnpublishedChanges,
+      revisions: state.revisions, shortlinks: state.shortlinks, syncedAvatars: state.syncedAvatars, vaultDocs: state.vaultDocs,
+    });
+    setSaveStatus('idle');
+    setSaveError(null);
+    setLoadState('ready');
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
@@ -95,18 +113,7 @@ export default function StudioApp() {
 
     void fetchStudioState(controller.signal)
       .then((state) => {
-        if (cancelled) return;
-        draftRef.current = state.draft;
-        publishedEtagRef.current = state.publishedEtag;
-        setDraftConfig(state.draft);
-        setPublishedConfig(state.published);
-        setMeta({
-          draftEtag: state.draftEtag, publishedEtag: state.publishedEtag, hasUnpublishedChanges: state.hasUnpublishedChanges,
-          revisions: state.revisions, shortlinks: state.shortlinks, syncedAvatars: state.syncedAvatars, vaultDocs: state.vaultDocs,
-        });
-        setSaveStatus('idle');
-        setSaveError(null);
-        setLoadState('ready');
+        if (!cancelled) applyStudioState(state);
       })
       .catch((error: unknown) => {
         if (cancelled || controller.signal.aborted) return;
@@ -118,7 +125,23 @@ export default function StudioApp() {
       cancelled = true;
       controller.abort();
     };
-  }, [retryNonce]);
+  }, [retryNonce, applyStudioState]);
+
+  const handleRefreshStudioState = useCallback(async () => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    saveAbortRef.current?.abort();
+    saveSeqRef.current += 1;
+    const state = await fetchStudioState();
+    applyStudioState(state);
+  }, [applyStudioState]);
+
+  const handleAuthError = useCallback((error: StudioAuthError) => {
+    setLoadError(error.message);
+    setLoadState('auth-error');
+  }, []);
 
   useEffect(() => () => {
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
@@ -171,11 +194,18 @@ export default function StudioApp() {
   );
 
   const handleVaultDocsChange = useCallback(
-    (updater: VaultDocumentMeta[] | ((prev: VaultDocumentMeta[]) => VaultDocumentMeta[])) => {
-      setMeta((prev) =>
-        prev ? { ...prev, vaultDocs: typeof updater === 'function' ? updater(prev.vaultDocs) : updater } : prev,
-      );
-    },
+    (updater: VaultDocumentMeta[] | ((prev: VaultDocumentMeta[]) => VaultDocumentMeta[])) =>
+      setMeta((prev) => (prev ? { ...prev, vaultDocs: typeof updater === 'function' ? updater(prev.vaultDocs) : updater } : prev)),
+    [],
+  );
+  const handleShortlinksChange = useCallback(
+    (updater: ShortlinkRecord[] | ((prev: ShortlinkRecord[]) => ShortlinkRecord[])) =>
+      setMeta((prev) => (prev ? { ...prev, shortlinks: typeof updater === 'function' ? updater(prev.shortlinks) : updater } : prev)),
+    [],
+  );
+  const handleSyncedAvatarsChange = useCallback(
+    (updater: SyncedAvatarRow[] | ((prev: SyncedAvatarRow[]) => SyncedAvatarRow[])) =>
+      setMeta((prev) => (prev ? { ...prev, syncedAvatars: typeof updater === 'function' ? updater(prev.syncedAvatars) : updater } : prev)),
     [],
   );
 
@@ -321,19 +351,19 @@ export default function StudioApp() {
             </div>
             <p className="m-0 text-sm leading-relaxed text-[var(--chalk-dust)]">{activeTabDef.description}</p>
 
-            {activeTabDef.id === 'links' && (
-              <LinksTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} />
-            )}
-            {activeTabDef.id === 'appearance' && (
-              <AppearanceTab config={draftConfig} onChangeConfig={handleDraftChange} />
-            )}
+            {activeTabDef.id === 'links' && <LinksTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} />}
+            {activeTabDef.id === 'appearance' && <AppearanceTab config={draftConfig} onChangeConfig={handleDraftChange} />}
             {activeTabDef.id === 'work-vault' && (
-              <WorkAndVaultTab
-                config={draftConfig}
-                vaultDocs={meta.vaultDocs}
-                onChangeConfig={handleDraftChange}
-                onVaultDocsChange={handleVaultDocsChange}
-              />
+              <WorkAndVaultTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} onVaultDocsChange={handleVaultDocsChange} />
+            )}
+            {activeTabDef.id === 'shortlinks-analytics' && (
+              <ShortlinksAnalyticsTab shortlinks={meta.shortlinks} onShortlinksChange={handleShortlinksChange} onAuthError={handleAuthError} />
+            )}
+            {activeTabDef.id === 'sync-widgets' && (
+              <SyncAndWidgetsTab config={draftConfig} syncedAvatars={meta.syncedAvatars} onChangeConfig={handleDraftChange} onSyncedAvatarsChange={handleSyncedAvatarsChange} onAuthError={handleAuthError} />
+            )}
+            {activeTabDef.id === 'publish' && (
+              <PublishHistoryTab draftConfig={draftConfig} publishedConfig={publishedConfig} hasUnpublishedChanges={meta.hasUnpublishedChanges} revisions={meta.revisions} onChangeDraftConfig={handleDraftChange} onRefreshStudioState={handleRefreshStudioState} onAuthError={handleAuthError} />
             )}
           </section>
         </section>
