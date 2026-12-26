@@ -235,6 +235,41 @@ describe('ChalkHotbar', () => {
     fireEvent.keyDown(window, { key: '2' });
     expect(onSlotSelect).not.toHaveBeenCalled();
   });
+
+  it('does not arm global Enter on pointer hover, clears armed state on Escape/leave, and ignores isComposing', () => {
+    const onSlotSelect = vi.fn();
+    const onTrackClick = vi.fn();
+
+    render(
+      <ChalkHotbar
+        socials={SAMPLE_SOCIALS}
+        soundEnabled={false}
+        onSlotSelect={onSlotSelect}
+        onTrackClick={onTrackClick}
+      />,
+    );
+
+    const links = screen.getAllByRole('link');
+    links[1].addEventListener('click', (event) => event.preventDefault());
+
+    fireEvent.mouseEnter(links[1]);
+    expect(links[1]).toHaveAttribute('data-selected', 'true');
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(onTrackClick).not.toHaveBeenCalled();
+
+    fireEvent.mouseLeave(links[1]);
+    expect(links[1]).toHaveAttribute('data-selected', 'false');
+
+    fireEvent.keyDown(window, { key: '2', isComposing: true });
+    expect(onSlotSelect).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: '2' });
+    expect(onSlotSelect).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(links[1]).toHaveAttribute('data-selected', 'false');
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(onTrackClick).not.toHaveBeenCalled();
+  });
 });
 
 describe('StatusEffectsBar', () => {

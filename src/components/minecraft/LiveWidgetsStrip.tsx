@@ -79,7 +79,7 @@ export function LiveWidgetsStrip({
       className="flex flex-col gap-3 w-full"
     >
       {showSpotify && spotify && (
-        <div className={`mc-voxel-card ${cardSurfaceClass} p-3 flex items-center gap-3`}>
+        <div className={`mc-voxel-panel ${cardSurfaceClass} p-3 flex items-center gap-3`}>
           <SafeImage
             src={spotify.albumArtUrl}
             alt=""
@@ -116,7 +116,7 @@ export function LiveWidgetsStrip({
       )}
 
       {showGithub && github && (
-        <div className={`mc-voxel-card ${cardSurfaceClass} p-3.5 flex flex-col gap-2.5`}>
+        <div className={`mc-voxel-panel ${cardSurfaceClass} p-3.5 flex flex-col gap-2.5`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <ChalkPlatformIcon name="github" className="w-4 h-4 text-[var(--mc-emerald)] shrink-0" />

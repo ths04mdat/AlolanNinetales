@@ -49,7 +49,8 @@ export function ChalkHotbar({
   onTrackClick,
   onHotkeyUsed,
 }: ChalkHotbarProps) {
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [armedIndex, setArmedIndex] = useState<number | null>(null);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const slotRefs = useRef<Array<HTMLAnchorElement | null>>([]);
 
   const visibleSlots = useMemo(() => {
@@ -66,8 +67,11 @@ export function ChalkHotbar({
     return valid;
   }, [socials]);
 
-  const activeIndex =
-    selectedIndex !== null && selectedIndex < visibleSlots.length ? selectedIndex : null;
+  const activeArmedIndex =
+    armedIndex !== null && armedIndex < visibleSlots.length ? armedIndex : null;
+  const activePreviewIndex =
+    previewIndex !== null && previewIndex < visibleSlots.length ? previewIndex : null;
+  const displayIndex = activePreviewIndex ?? activeArmedIndex;
 
   useEffect(() => {
     if (visibleSlots.length === 0) {
@@ -75,13 +79,18 @@ export function ChalkHotbar({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) {
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
-      if (document.querySelector('[role="dialog"]') !== null) {
+      if (document.querySelector('[role="dialog"]') !== null || isTypingContext(event.target)) {
         return;
       }
-      if (isTypingContext(event.target)) {
+
+      if (event.key === 'Escape') {
+        if (activeArmedIndex !== null) {
+          setArmedIndex(null);
+          setPreviewIndex(null);
+        }
         return;
       }
 
@@ -92,18 +101,19 @@ export function ChalkHotbar({
           return;
         }
         event.preventDefault();
-        setSelectedIndex(idx);
+        setArmedIndex(idx);
+        setPreviewIndex(idx);
         playChalkTap('slot', soundEnabled);
         onSlotSelect?.(idx, entry.social);
         onHotkeyUsed?.();
         return;
       }
 
-      if (event.key === 'Enter' && activeIndex !== null) {
+      if (event.key === 'Enter' && activeArmedIndex !== null) {
         if (isInteractiveFocused(event.target)) {
           return;
         }
-        const anchor = slotRefs.current[activeIndex];
+        const anchor = slotRefs.current[activeArmedIndex];
         if (anchor) {
           event.preventDefault();
           anchor.click();
@@ -113,16 +123,16 @@ export function ChalkHotbar({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeIndex, onHotkeyUsed, onSlotSelect, soundEnabled, visibleSlots]);
+  }, [activeArmedIndex, onHotkeyUsed, onSlotSelect, soundEnabled, visibleSlots]);
 
   if (visibleSlots.length === 0) {
     return null;
   }
 
-  const activeEntry = activeIndex !== null ? visibleSlots[activeIndex] : null;
+  const activeEntry = displayIndex !== null ? visibleSlots[displayIndex] : null;
   const activeAnnouncement = activeEntry
     ? en.hotbar.selectedAnnouncement
-        .replace('{slot}', String((activeIndex ?? 0) + 1))
+        .replace('{slot}', String((displayIndex ?? 0) + 1))
         .replace('{label}', activeEntry.social.label)
     : en.hotbar.keyboardHint;
 
@@ -130,7 +140,7 @@ export function ChalkHotbar({
     <nav aria-label={en.hotbar.label} className="flex flex-col items-center gap-2 w-full">
       <div className="flex flex-wrap items-center justify-center gap-2">
         {visibleSlots.map(({ social, safeUrl }, idx) => {
-          const isSelected = activeIndex === idx;
+          const isSelected = displayIndex === idx;
           const slotNumber = idx + 1;
           const ariaLabel = en.hotbar.openLink.replace('{label}', social.label);
 
@@ -146,10 +156,15 @@ export function ChalkHotbar({
               data-selected={isSelected ? 'true' : 'false'}
               aria-label={ariaLabel}
               title={social.label}
-              onFocus={() => setSelectedIndex(idx)}
-              onMouseEnter={() => setSelectedIndex(idx)}
+              onFocus={() => setPreviewIndex(idx)}
+              onBlur={() => setPreviewIndex(null)}
+              onMouseEnter={() => setPreviewIndex(idx)}
+              onMouseLeave={() => {
+                setPreviewIndex(null);
+                setArmedIndex(null);
+              }}
               onClick={() => {
-                setSelectedIndex(idx);
+                setPreviewIndex(idx);
                 playChalkTap('slot', soundEnabled);
                 onTrackClick?.(social);
               }}
