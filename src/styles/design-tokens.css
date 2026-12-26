@@ -1,0 +1,122 @@
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-slate-overworld-board: #12151B;
+  --primitive-slate-overworld-card: #181C24;
+  --primitive-slate-overworld-card-elev: #1F242F;
+  --primitive-slate-overworld-tile: #242A37;
+  --primitive-slate-overworld-tile-active: #2C3343;
+  --primitive-slate-overworld-shadow-hard: #080A0E;
+  --primitive-slate-overworld-line: #323A4A;
+  --primitive-slate-overworld-border: #6B7487;
+  --primitive-slate-work-board: #101318;
+  --primitive-slate-work-card: #161A21;
+  --primitive-slate-work-card-elev: #1C212B;
+  --primitive-slate-work-tile: #212733;
+  --primitive-slate-work-tile-active: #282F3E;
+  --primitive-slate-work-shadow-hard: #07090C;
+  --primitive-slate-work-line: #2D3544;
+  --primitive-slate-work-border: #646D80;
+  --primitive-slate-nether-board: #15121F;
+  --primitive-slate-nether-card: #1C1829;
+  --primitive-slate-nether-card-elev: #241F35;
+  --primitive-slate-nether-tile: #2B2540;
+  --primitive-slate-nether-tile-active: #342D4D;
+  --primitive-slate-nether-shadow-hard: #0A0812;
+  --primitive-slate-nether-line: #3E3559;
+  --primitive-slate-nether-border: #786C9C;
+  --primitive-chalk-white: #F3EFE6;
+  --primitive-chalk-dust: #BCB7AE;
+  --primitive-chalk-faint: #928E86;
+  --primitive-chalk-on-accent: #12151B;
+  --primitive-mc-torch: #F5C97B;
+  --primitive-mc-diamond: #8BE3E8;
+  --primitive-mc-grass: #A3DE94;
+  --primitive-mc-emerald: #82DBA8;
+  --primitive-mc-redstone: #F29A9A;
+  --primitive-mc-portal: #CFAEF7;
+  --primitive-font-display: 'Patrick Hand', cursive, sans-serif;
+  --primitive-font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --primitive-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --primitive-space-1: 0.25rem;
+  --primitive-space-2: 0.5rem;
+  --primitive-space-3: 0.75rem;
+  --primitive-space-4: 1rem;
+  --primitive-space-5: 1.25rem;
+  --primitive-space-6: 1.5rem;
+  --primitive-space-8: 2rem;
+  --primitive-space-10: 2.5rem;
+  --primitive-space-12: 3rem;
+  --primitive-radius-voxel: 3px;
+  --primitive-radius-card: 3px;
+  --primitive-radius-modal: 6px;
+  --primitive-radius-pill: 9999px;
+  --primitive-border-hairline: 1px;
+  --primitive-border-chalk: 1.5px;
+  --primitive-border-focus: 2px;
+  --primitive-opacity-chalk-dust: 0.04;
+  --primitive-opacity-torch-warmth: 0.055;
+  --primitive-motion-press: 110ms;
+  --primitive-motion-portal: 220ms;
+  --primitive-motion-toast: 260ms;
+  --primitive-motion-stagger-step: 30ms;
+  --primitive-motion-ease-voxel: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* === SEMANTIC === */
+:root {
+  --chalk-board: #12151B;
+  --chalk-card: #181C24;
+  --chalk-card-elev: #1F242F;
+  --chalk-tile: #242A37;
+  --chalk-tile-active: #2C3343;
+  --chalk-shadow-hard: #080A0E;
+  --chalk-line: #323A4A;
+  --chalk-border: #6B7487;
+  --chalk-white: #F3EFE6;
+  --chalk-dust: #BCB7AE;
+  --chalk-faint: #928E86;
+  --chalk-on-accent: #12151B;
+  --chalk-dust-opacity: 0.04;
+  --chalk-torch-warmth-opacity: 0.055;
+  --mc-torch: #F5C97B;
+  --mc-diamond: #8BE3E8;
+  --mc-grass: #A3DE94;
+  --mc-emerald: #82DBA8;
+  --mc-redstone: #F29A9A;
+  --mc-portal: #CFAEF7;
+  --font-display: 'Patrick Hand', cursive, sans-serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --radius-voxel: 3px;
+  --radius-card: 3px;
+  --radius-modal: 6px;
+  --radius-pill: 9999px;
+  --motion-press: 110ms;
+  --motion-portal: 220ms;
+  --motion-toast: 260ms;
+  --motion-stagger-step: 30ms;
+  --motion-ease-voxel: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* === COMPONENTS === */
+:root {
+  --card-radius: 3px;
+  --card-border-width: 1.5px;
+  --card-padding-x: 1rem;
+  --card-padding-y: 0.75rem;
+  --card-shadow-offset: 4px;
+  --card-shadow-offset-hover: 5px;
+  --card-shadow-offset-active: 2px;
+  --hotbar-slot-size: 48px;
+  --hotbar-gap: 0.5rem;
+  --hotbar-frame-color: #F5C97B;
+  --touch-min: 44px;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --focus-color: #F5C97B;
+  --layout-scroll-padding-top: 5rem;
+  --layout-feed-max-width: 680px;
+}

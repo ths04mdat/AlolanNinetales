@@ -1,0 +1,423 @@
+@import "tailwindcss";
+@import "./design-tokens.css";
+
+@theme {
+  --font-display: "Patrick Hand", cursive, sans-serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-chalk-board: var(--chalk-board);
+  --color-chalk-card: var(--chalk-card);
+  --color-chalk-card-elev: var(--chalk-card-elev);
+  --color-chalk-tile: var(--chalk-tile);
+  --color-chalk-tile-active: var(--chalk-tile-active);
+  --color-chalk-shadow-hard: var(--chalk-shadow-hard);
+  --color-chalk-line: var(--chalk-line);
+  --color-chalk-border: var(--chalk-border);
+  --color-chalk-white: var(--chalk-white);
+  --color-chalk-dust: var(--chalk-dust);
+  --color-chalk-faint: var(--chalk-faint);
+  --color-chalk-on-accent: var(--chalk-on-accent);
+
+  --color-mc-torch: var(--mc-torch);
+  --color-mc-diamond: var(--mc-diamond);
+  --color-mc-grass: var(--mc-grass);
+  --color-mc-emerald: var(--mc-emerald);
+  --color-mc-redstone: var(--mc-redstone);
+  --color-mc-portal: var(--mc-portal);
+}
+
+/* === SURFACE OVERRIDES === */
+[data-surface="work"] {
+  --chalk-board: var(--primitive-slate-work-board);
+  --chalk-card: var(--primitive-slate-work-card);
+  --chalk-card-elev: var(--primitive-slate-work-card-elev);
+  --chalk-tile: var(--primitive-slate-work-tile);
+  --chalk-tile-active: var(--primitive-slate-work-tile-active);
+  --chalk-shadow-hard: var(--primitive-slate-work-shadow-hard);
+  --chalk-line: var(--primitive-slate-work-line);
+  --chalk-border: var(--primitive-slate-work-border);
+  --chalk-torch-warmth-opacity: 0.025;
+}
+
+[data-surface="nether"] {
+  --chalk-board: var(--primitive-slate-nether-board);
+  --chalk-card: var(--primitive-slate-nether-card);
+  --chalk-card-elev: var(--primitive-slate-nether-card-elev);
+  --chalk-tile: var(--primitive-slate-nether-tile);
+  --chalk-tile-active: var(--primitive-slate-nether-tile-active);
+  --chalk-shadow-hard: var(--primitive-slate-nether-shadow-hard);
+  --chalk-line: var(--primitive-slate-nether-line);
+  --chalk-border: var(--primitive-slate-nether-border);
+  --chalk-torch-warmth-opacity: 0.035;
+}
+
+[data-intensity="off"] {
+  --chalk-torch-warmth-opacity: 0;
+  --chalk-dust-opacity: 0.02;
+}
+
+/* === BASE DOCUMENT === */
+html {
+  scroll-padding-top: var(--layout-scroll-padding-top, 5rem);
+  background-color: var(--chalk-board);
+  color: var(--chalk-white);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background-color: var(--chalk-board);
+  color: var(--chalk-white);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mc-torch);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--mc-torch) 32%, transparent);
+  color: var(--chalk-white);
+}
+
+/* === LIVING TEXTURED CHALKBOARD SURFACE (100% OPAQUE MATTE) === */
+.mc-chalkboard-surface {
+  position: relative;
+  background-color: var(--chalk-board);
+  isolation: isolate;
+}
+
+.mc-chalkboard-surface::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      ellipse 720px 360px at 50% 0%,
+      color-mix(in srgb, var(--mc-torch) 5.5%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 520px 320px at 88% 18%,
+      color-mix(in srgb, var(--mc-portal) 3.5%, transparent),
+      transparent 70%
+    );
+  opacity: calc(var(--chalk-torch-warmth-opacity, 0.055) / 0.055);
+}
+
+.mc-chalkboard-surface::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--chalk-dust-opacity, 0.04);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cfilter id='dust'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23dust)' opacity='0.9'/%3E%3Cg fill='white' opacity='0.55'%3E%3Ccircle cx='28' cy='46' r='0.9'/%3E%3Ccircle cx='112' cy='24' r='0.7'/%3E%3Ccircle cx='196' cy='62' r='1.1'/%3E%3Ccircle cx='74' cy='138' r='0.8'/%3E%3Ccircle cx='158' cy='176' r='0.9'/%3E%3Ccircle cx='214' cy='198' r='0.7'/%3E%3Ccircle cx='42' cy='212' r='1'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 240px 240px;
+}
+
+.mc-chalkboard-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+[data-surface="work"] .mc-chalkboard-surface::before {
+  background: radial-gradient(
+    ellipse 680px 300px at 50% 0%,
+    color-mix(in srgb, var(--mc-emerald) 3.5%, transparent),
+    transparent 74%
+  );
+}
+
+/* === VOXEL CHALK CARDS & TACTILE PRESS === */
+.mc-voxel-card {
+  position: relative;
+  background-color: var(--chalk-card);
+  border: 1.5px solid var(--chalk-line);
+  border-radius: var(--radius-voxel, 3px);
+  box-shadow: 4px 4px 0 var(--chalk-shadow-hard);
+  transition:
+    transform var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
+    box-shadow var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
+    border-color var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
+    background-color var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out);
+}
+
+.mc-voxel-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--chalk-shadow-hard);
+  border-color: var(--chalk-border);
+}
+
+.mc-voxel-card:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--chalk-shadow-hard);
+}
+
+.mc-voxel-panel {
+  background-color: var(--chalk-card-elev);
+  border: 1.5px solid var(--chalk-border);
+  border-radius: var(--radius-voxel, 3px);
+  box-shadow: 4px 4px 0 var(--chalk-shadow-hard);
+}
+
+.mc-chalk-divider {
+  height: 2px;
+  border: 0;
+  background-image: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--chalk-dust) 55%, transparent) 12%,
+    color-mix(in srgb, var(--chalk-dust) 55%, transparent) 88%,
+    transparent
+  );
+  background-size: 100% 100%;
+  mask-image: repeating-linear-gradient(
+    to right,
+    currentColor 0 10px,
+    transparent 10px 14px
+  );
+}
+
+/* === 6 CHALK-VOXEL HEADER AVATAR SHAPES === */
+.mc-shape-voxel-oct {
+  clip-path: polygon(
+    20% 0%,
+    80% 0%,
+    100% 20%,
+    100% 80%,
+    80% 100%,
+    20% 100%,
+    0% 80%,
+    0% 20%
+  );
+}
+
+.mc-shape-portal-arch {
+  clip-path: polygon(
+    18% 0%,
+    82% 0%,
+    100% 18%,
+    100% 100%,
+    0% 100%,
+    0% 18%
+  );
+  border-radius: 36% 36% 4px 4px / 28% 28% 4px 4px;
+}
+
+.mc-shape-shield {
+  clip-path: polygon(
+    8% 0%,
+    92% 0%,
+    100% 12%,
+    100% 56%,
+    50% 100%,
+    0% 56%,
+    0% 12%
+  );
+}
+
+.mc-shape-diamond {
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+.mc-shape-squircle {
+  border-radius: 28%;
+}
+
+.mc-shape-lobe {
+  border-radius: 42% 58% 46% 54% / 54% 42% 58% 46%;
+}
+
+/* === LINK HIGHLIGHT TREATMENTS === */
+.mc-highlight-torch-glow,
+.torch-glow {
+  border-color: color-mix(in srgb, var(--mc-torch) 78%, var(--chalk-line));
+  box-shadow:
+    4px 4px 0 var(--chalk-shadow-hard),
+    0 0 0 1px color-mix(in srgb, var(--mc-torch) 32%, transparent);
+}
+
+.mc-highlight-torch-glow:hover,
+.torch-glow:hover {
+  border-color: var(--mc-torch);
+  box-shadow:
+    5px 5px 0 var(--chalk-shadow-hard),
+    0 0 0 1.5px color-mix(in srgb, var(--mc-torch) 52%, transparent);
+}
+
+.mc-highlight-enchant-border,
+.enchant-border {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--mc-portal) 82%, var(--mc-diamond));
+  animation: mc-enchant-pulse 3.6s ease-in-out infinite;
+}
+
+.mc-highlight-redstone-dot,
+.redstone-dot {
+  position: relative;
+}
+
+.mc-highlight-redstone-dot::after,
+.redstone-dot::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--mc-redstone);
+  border: 1.5px solid var(--chalk-board);
+  animation: mc-redstone-blink 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* === TYPOGRAPHY & MOTION UTILITIES === */
+.mc-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.mc-mono {
+  font-family: var(--font-mono);
+}
+
+.mc-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-portal-transition {
+  animation: mc-portal-crossfade var(--motion-portal, 220ms) var(--motion-ease-voxel, ease-out) both;
+}
+
+.mc-toast-enter {
+  animation: mc-toast-slide var(--motion-toast, 260ms) var(--motion-ease-voxel, ease-out) both;
+}
+
+.mc-stagger-item {
+  animation: mc-block-rise 220ms var(--motion-ease-voxel, ease-out) both;
+  animation-delay: calc(var(--stagger-index, 0) * var(--motion-stagger-step, 30ms));
+}
+
+.mc-hotbar-slot {
+  min-width: var(--hotbar-slot-size, 48px);
+  min-height: var(--hotbar-slot-size, 48px);
+  background-color: var(--chalk-tile);
+  border: 1.5px solid var(--chalk-line);
+  border-radius: var(--radius-voxel, 3px);
+  box-shadow: 3px 3px 0 var(--chalk-shadow-hard);
+  transition:
+    transform var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
+    box-shadow var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
+    border-color var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
+    background-color var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out);
+}
+
+.mc-hotbar-slot:hover,
+.mc-hotbar-slot[data-selected="true"] {
+  background-color: var(--chalk-tile-active);
+  border-color: var(--mc-torch);
+  transform: translate(-1px, -2px);
+  box-shadow: 4px 4px 0 var(--chalk-shadow-hard);
+}
+
+.mc-hotbar-slot:active {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--chalk-shadow-hard);
+}
+
+/* === KEYFRAMES === */
+@keyframes mc-enchant-pulse {
+  0%,
+  100% {
+    border-color: color-mix(in srgb, var(--mc-portal) 82%, var(--chalk-line));
+  }
+  50% {
+    border-color: color-mix(in srgb, var(--mc-diamond) 88%, var(--chalk-line));
+  }
+}
+
+@keyframes mc-redstone-blink {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+}
+
+@keyframes mc-portal-crossfade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mc-toast-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mc-block-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* === REDUCED MOTION === */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .mc-voxel-card:hover,
+  .mc-voxel-card:active,
+  .mc-hotbar-slot:hover,
+  .mc-hotbar-slot[data-selected="true"],
+  .mc-hotbar-slot:active {
+    transform: none !important;
+  }
+
+  .mc-highlight-enchant-border,
+  .enchant-border,
+  .mc-highlight-redstone-dot::after,
+  .redstone-dot::after,
+  .mc-portal-transition,
+  .mc-toast-enter,
+  .mc-stagger-item {
+    animation: none !important;
+  }
+}

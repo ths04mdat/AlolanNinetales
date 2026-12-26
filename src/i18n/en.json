@@ -1,0 +1,158 @@
+{
+  "topbar": {
+    "skipToContent": "Skip to main content",
+    "shareProfile": "Share profile",
+    "menu": "Open menu",
+    "backToTop": "Back to top",
+    "qrCard": "Show QR code",
+    "soundOn": "Sound: On",
+    "soundOff": "Sound: Off"
+  },
+  "portal": {
+    "label": "Switch dimension",
+    "overworld": "Overworld",
+    "overworldShort": "Personal",
+    "work": "Crafting Bench",
+    "workShort": "Work",
+    "switchToWork": "Switch to Work view",
+    "switchToOverworld": "Switch to Personal view",
+    "dimensionHint": "Toggle between personal hub and recruiter view"
+  },
+  "hotbar": {
+    "label": "Quick social hotbar",
+    "slotHint": "Press {slot} to select, Enter to open",
+    "openLink": "Open {label}",
+    "keyboardHint": "Keys 1–9 select · Enter opens",
+    "selectedAnnouncement": "Slot {slot} selected: {label}",
+    "emptySlot": "Empty slot {slot}"
+  },
+  "statusEffects": {
+    "label": "Filter by status effect",
+    "all": "All",
+    "clearFilter": "Clear filter",
+    "activeFilter": "Showing {count} matching links",
+    "filteredCount": "{count} shown"
+  },
+  "advancement": {
+    "eyebrow": "Advancement Made!",
+    "dismiss": "Dismiss toast",
+    "musicUnlockedTitle": "Music to My Ears",
+    "musicUnlockedDesc": "Opened a Jukebox track inline.",
+    "portalUnlockedTitle": "Suit Up",
+    "portalUnlockedDesc": "Crossed the portal into Work mode.",
+    "hotbarUnlockedTitle": "Quick Draw",
+    "hotbarUnlockedDesc": "Selected a Hotbar slot with the keyboard.",
+    "qrUnlockedTitle": "Map Unlocked",
+    "qrUnlockedDesc": "Inspected the chalk QR pass.",
+    "allUnlockedTitle": "How Did We Get Here?",
+    "allUnlockedDesc": "Triggered every explorer effect on this board."
+  },
+  "liveWidgets": {
+    "spotifyLabel": "Jukebox",
+    "spotifyNowPlaying": "Now playing",
+    "spotifyRecentlyPlayed": "Recently played",
+    "spotifyOpen": "Open in Spotify",
+    "githubLabel": "GitHub Snapshot",
+    "githubRepos": "Public repos",
+    "githubFollowers": "Followers",
+    "githubStars": "Stars",
+    "githubViewProfile": "View GitHub",
+    "unavailable": "Live status resting right now"
+  },
+  "cards": {
+    "openExternal": "Open link",
+    "opensInNewTab": "opens in a new tab",
+    "shareItem": "Share {title}",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "playInline": "Play inline",
+    "previewMedia": "Preview media",
+    "viewDocument": "View only",
+    "downloadFile": "Download file",
+    "saveContact": "Save contact (.vcf)",
+    "addToCalendar": "Add to calendar (.ics)",
+    "rsvp": "RSVP",
+    "liveCountdown": "Starts in",
+    "eventStarted": "Live now",
+    "eventEnded": "Ended",
+    "featured": "Featured",
+    "verified": "Verified",
+    "readMore": "Read more",
+    "readLess": "Show less",
+    "previousSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "slideIndicator": "Slide {current} of {total}",
+    "priceNow": "Price",
+    "priceWas": "Was",
+    "dividerDefault": "Section"
+  },
+  "modals": {
+    "close": "Close dialog",
+    "dialogLabel": "Dialog window",
+    "mediaSandboxNote": "Embedded in a sandboxed frame from {provider}.",
+    "openProvider": "Open on {provider}",
+    "loading": "Loading…"
+  },
+  "share": {
+    "title": "Share this board",
+    "subtitle": "Scan the chalk QR code or copy a direct link.",
+    "copyUrl": "Copy URL",
+    "copiedUrl": "Link copied",
+    "qrLabel": "QR code for {url}",
+    "qrDownloadHint": "Scan with your phone camera to open.",
+    "shareVia": "Share via",
+    "nativeShare": "Share…",
+    "shareItemTitle": "Share {title}",
+    "shortlinkLabel": "Direct link"
+  },
+  "vault": {
+    "title": "View-Only Vault",
+    "viewOnlyBadge": "View only",
+    "watermarkNote": "Redacted & watermarked preview",
+    "pageIndicator": "Page {current} of {total}",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
+    "loading": "Preparing protected preview…",
+    "error": "Could not load this protected document.",
+    "unavailable": "Document preview is temporarily unavailable.",
+    "protectionNote": "Download and printing are disabled for privacy.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
+  "footer": {
+    "madeBy": "Built with pastel chalk on Cloudflare Edge.",
+    "contact": "Contact",
+    "privacyNote": "Cookie-free analytics · Zero trackers",
+    "soundToggle": "Toggle chalk sound effects",
+    "qrToggle": "Open QR card",
+    "disclaimer": "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+    "backToTop": "Top"
+  },
+  "locale": {
+    "label": "Language",
+    "switchTo": "Switch language to {lang}",
+    "en": "EN",
+    "vi": "VI",
+    "de": "DE"
+  },
+  "schedule": {
+    "live": "Live",
+    "scheduled": "Scheduled",
+    "expired": "Expired",
+    "invalidWindow": "Invalid window",
+    "startsOn": "Starts {date}",
+    "endsOn": "Ends {date}"
+  },
+  "empty": {
+    "noLinksTitle": "Nothing pinned here yet",
+    "noLinksDesc": "Fresh blocks are still being crafted for this surface.",
+    "noFilteredTitle": "No matching links",
+    "noFilteredDesc": "No items carry the selected status effect right now.",
+    "clearFilterCta": "Show all links"
+  },
+  "errors": {
+    "loadFailed": "Could not refresh live board data.",
+    "retry": "Retry",
+    "copyFailed": "Copy blocked by browser"
+  }
+}

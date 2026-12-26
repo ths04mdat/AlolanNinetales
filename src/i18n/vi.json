@@ -1,0 +1,158 @@
+{
+  "topbar": {
+    "skipToContent": "Chuyển đến nội dung chính",
+    "shareProfile": "Chia sẻ trang",
+    "menu": "Mở menu",
+    "backToTop": "Lên đầu trang",
+    "qrCard": "Hiện mã QR",
+    "soundOn": "Âm thanh: Bật",
+    "soundOff": "Âm thanh: Tắt"
+  },
+  "portal": {
+    "label": "Chuyển chiều không gian",
+    "overworld": "Overworld",
+    "overworldShort": "Cá nhân",
+    "work": "Crafting Bench",
+    "workShort": "Công việc",
+    "switchToWork": "Chuyển sang chế độ Công việc",
+    "switchToOverworld": "Chuyển sang chế độ Cá nhân",
+    "dimensionHint": "Chuyển giữa trang cá nhân và trang tuyển dụng"
+  },
+  "hotbar": {
+    "label": "Thanh hotbar mạng xã hội nhanh",
+    "slotHint": "Nhấn {slot} để chọn, Enter để mở",
+    "openLink": "Mở {label}",
+    "keyboardHint": "Phím 1–9 để chọn · Enter để mở",
+    "selectedAnnouncement": "Đã chọn ô {slot}: {label}",
+    "emptySlot": "Ô trống {slot}"
+  },
+  "statusEffects": {
+    "label": "Lọc theo hiệu ứng trạng thái",
+    "all": "Tất cả",
+    "clearFilter": "Xóa bộ lọc",
+    "activeFilter": "Đang hiện {count} liên kết phù hợp",
+    "filteredCount": "{count} mục"
+  },
+  "advancement": {
+    "eyebrow": "Đạt thành tựu!",
+    "dismiss": "Đóng thông báo",
+    "musicUnlockedTitle": "Music to My Ears",
+    "musicUnlockedDesc": "Đã mở trình phát Jukebox ngay trong trang.",
+    "portalUnlockedTitle": "Suit Up",
+    "portalUnlockedDesc": "Đã bước qua cổng sang chế độ Công việc.",
+    "hotbarUnlockedTitle": "Quick Draw",
+    "hotbarUnlockedDesc": "Đã chọn ô Hotbar bằng bàn phím.",
+    "qrUnlockedTitle": "Map Unlocked",
+    "qrUnlockedDesc": "Đã xem thẻ mã QR phấn vẽ.",
+    "allUnlockedTitle": "How Did We Get Here?",
+    "allUnlockedDesc": "Đã mở khóa toàn bộ hiệu ứng khám phá trên bảng."
+  },
+  "liveWidgets": {
+    "spotifyLabel": "Jukebox",
+    "spotifyNowPlaying": "Đang phát",
+    "spotifyRecentlyPlayed": "Nghe gần đây",
+    "spotifyOpen": "Mở trên Spotify",
+    "githubLabel": "Ảnh chụp GitHub",
+    "githubRepos": "Kho công khai",
+    "githubFollowers": "Người theo dõi",
+    "githubStars": "Sao",
+    "githubViewProfile": "Xem GitHub",
+    "unavailable": "Trạng thái trực tiếp tạm nghỉ"
+  },
+  "cards": {
+    "openExternal": "Mở liên kết",
+    "opensInNewTab": "mở trong tab mới",
+    "shareItem": "Chia sẻ {title}",
+    "copyLink": "Sao chép liên kết",
+    "copied": "Đã chép",
+    "playInline": "Phát trực tiếp",
+    "previewMedia": "Xem trước media",
+    "viewDocument": "Chỉ xem",
+    "downloadFile": "Tải tệp",
+    "saveContact": "Lưu liên hệ (.vcf)",
+    "addToCalendar": "Thêm vào lịch (.ics)",
+    "rsvp": "Xác nhận tham gia",
+    "liveCountdown": "Bắt đầu sau",
+    "eventStarted": "Đang diễn ra",
+    "eventEnded": "Đã kết thúc",
+    "featured": "Nổi bật",
+    "verified": "Đã xác minh",
+    "readMore": "Xem thêm",
+    "readLess": "Thu gọn",
+    "previousSlide": "Slide trước",
+    "nextSlide": "Slide sau",
+    "slideIndicator": "Slide {current} / {total}",
+    "priceNow": "Giá",
+    "priceWas": "Giá gốc",
+    "dividerDefault": "Khu vực"
+  },
+  "modals": {
+    "close": "Đóng hộp thoại",
+    "dialogLabel": "Cửa sổ hộp thoại",
+    "mediaSandboxNote": "Nhúng trong khung sandbox từ {provider}.",
+    "openProvider": "Mở trên {provider}",
+    "loading": "Đang tải…"
+  },
+  "share": {
+    "title": "Chia sẻ bảng này",
+    "subtitle": "Quét mã QR phấn hoặc sao chép liên kết trực tiếp.",
+    "copyUrl": "Sao chép URL",
+    "copiedUrl": "Đã sao chép liên kết",
+    "qrLabel": "Mã QR cho {url}",
+    "qrDownloadHint": "Quét bằng camera điện thoại để mở.",
+    "shareVia": "Chia sẻ qua",
+    "nativeShare": "Chia sẻ…",
+    "shareItemTitle": "Chia sẻ {title}",
+    "shortlinkLabel": "Liên kết rút gọn"
+  },
+  "vault": {
+    "title": "Kho chỉ xem",
+    "viewOnlyBadge": "Chỉ xem",
+    "watermarkNote": "Bản xem trước đã che thông tin & đóng dấu",
+    "pageIndicator": "Trang {current} / {total}",
+    "prevPage": "Trang trước",
+    "nextPage": "Trang sau",
+    "loading": "Đang chuẩn bị bản xem trước được bảo vệ…",
+    "error": "Không thể tải tài liệu được bảo vệ này.",
+    "unavailable": "Bản xem trước tạm thời chưa khả dụng.",
+    "protectionNote": "Đã tắt tải xuống và in để bảo vệ quyền riêng tư.",
+    "zoomIn": "Phóng to",
+    "zoomOut": "Thu nhỏ"
+  },
+  "footer": {
+    "madeBy": "Vẽ bằng phấn pastel trên Cloudflare Edge.",
+    "contact": "Liên hệ",
+    "privacyNote": "Thống kê không cookie · Không theo dõi",
+    "soundToggle": "Bật/tắt âm thanh phấn",
+    "qrToggle": "Mở thẻ QR",
+    "disclaimer": "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+    "backToTop": "Lên đầu"
+  },
+  "locale": {
+    "label": "Ngôn ngữ",
+    "switchTo": "Chuyển ngôn ngữ sang {lang}",
+    "en": "EN",
+    "vi": "VI",
+    "de": "DE"
+  },
+  "schedule": {
+    "live": "Đang hiển thị",
+    "scheduled": "Đã hẹn lịch",
+    "expired": "Hết hạn",
+    "invalidWindow": "Khoảng thời gian lỗi",
+    "startsOn": "Bắt đầu {date}",
+    "endsOn": "Kết thúc {date}"
+  },
+  "empty": {
+    "noLinksTitle": "Chưa có mục nào ở đây",
+    "noLinksDesc": "Những khối mới đang được chế tác cho bề mặt này.",
+    "noFilteredTitle": "Không có liên kết phù hợp",
+    "noFilteredDesc": "Hiện chưa có mục nào gắn hiệu ứng trạng thái này.",
+    "clearFilterCta": "Hiện tất cả liên kết"
+  },
+  "errors": {
+    "loadFailed": "Không thể làm mới dữ liệu trực tiếp.",
+    "retry": "Thử lại",
+    "copyFailed": "Trình duyệt đã chặn sao chép"
+  }
+}

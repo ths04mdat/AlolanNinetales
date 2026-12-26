@@ -1,0 +1,160 @@
+{
+  "primitive": {
+    "slate": {
+      "overworld": {
+        "board": { "$value": "#12151B", "$type": "color" },
+        "card": { "$value": "#181C24", "$type": "color" },
+        "card-elev": { "$value": "#1F242F", "$type": "color" },
+        "tile": { "$value": "#242A37", "$type": "color" },
+        "tile-active": { "$value": "#2C3343", "$type": "color" },
+        "shadow-hard": { "$value": "#080A0E", "$type": "color" },
+        "line": { "$value": "#323A4A", "$type": "color" },
+        "border": { "$value": "#6B7487", "$type": "color" }
+      },
+      "work": {
+        "board": { "$value": "#101318", "$type": "color" },
+        "card": { "$value": "#161A21", "$type": "color" },
+        "card-elev": { "$value": "#1C212B", "$type": "color" },
+        "tile": { "$value": "#212733", "$type": "color" },
+        "tile-active": { "$value": "#282F3E", "$type": "color" },
+        "shadow-hard": { "$value": "#07090C", "$type": "color" },
+        "line": { "$value": "#2D3544", "$type": "color" },
+        "border": { "$value": "#646D80", "$type": "color" }
+      },
+      "nether": {
+        "board": { "$value": "#15121F", "$type": "color" },
+        "card": { "$value": "#1C1829", "$type": "color" },
+        "card-elev": { "$value": "#241F35", "$type": "color" },
+        "tile": { "$value": "#2B2540", "$type": "color" },
+        "tile-active": { "$value": "#342D4D", "$type": "color" },
+        "shadow-hard": { "$value": "#0A0812", "$type": "color" },
+        "line": { "$value": "#3E3559", "$type": "color" },
+        "border": { "$value": "#786C9C", "$type": "color" }
+      }
+    },
+    "chalk": {
+      "white": { "$value": "#F3EFE6", "$type": "color" },
+      "dust": { "$value": "#BCB7AE", "$type": "color" },
+      "faint": { "$value": "#928E86", "$type": "color" },
+      "on-accent": { "$value": "#12151B", "$type": "color" }
+    },
+    "mc": {
+      "torch": { "$value": "#F5C97B", "$type": "color" },
+      "diamond": { "$value": "#8BE3E8", "$type": "color" },
+      "grass": { "$value": "#A3DE94", "$type": "color" },
+      "emerald": { "$value": "#82DBA8", "$type": "color" },
+      "redstone": { "$value": "#F29A9A", "$type": "color" },
+      "portal": { "$value": "#CFAEF7", "$type": "color" }
+    },
+    "font": {
+      "display": { "$value": "'Patrick Hand', cursive, sans-serif", "$type": "fontFamily" },
+      "sans": { "$value": "'Be Vietnam Pro', system-ui, -apple-system, sans-serif", "$type": "fontFamily" },
+      "mono": { "$value": "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace", "$type": "fontFamily" }
+    },
+    "space": {
+      "1": { "$value": "0.25rem", "$type": "dimension" },
+      "2": { "$value": "0.5rem", "$type": "dimension" },
+      "3": { "$value": "0.75rem", "$type": "dimension" },
+      "4": { "$value": "1rem", "$type": "dimension" },
+      "5": { "$value": "1.25rem", "$type": "dimension" },
+      "6": { "$value": "1.5rem", "$type": "dimension" },
+      "8": { "$value": "2rem", "$type": "dimension" },
+      "10": { "$value": "2.5rem", "$type": "dimension" },
+      "12": { "$value": "3rem", "$type": "dimension" }
+    },
+    "radius": {
+      "voxel": { "$value": "3px", "$type": "dimension" },
+      "card": { "$value": "3px", "$type": "dimension" },
+      "modal": { "$value": "6px", "$type": "dimension" },
+      "pill": { "$value": "9999px", "$type": "dimension" }
+    },
+    "border": {
+      "hairline": { "$value": "1px", "$type": "dimension" },
+      "chalk": { "$value": "1.5px", "$type": "dimension" },
+      "focus": { "$value": "2px", "$type": "dimension" }
+    },
+    "opacity": {
+      "chalk-dust": { "$value": "0.04", "$type": "number" },
+      "torch-warmth": { "$value": "0.055", "$type": "number" }
+    },
+    "motion": {
+      "press": { "$value": "110ms", "$type": "duration" },
+      "portal": { "$value": "220ms", "$type": "duration" },
+      "toast": { "$value": "260ms", "$type": "duration" },
+      "stagger-step": { "$value": "30ms", "$type": "duration" },
+      "ease-voxel": { "$value": "cubic-bezier(0.22, 1, 0.36, 1)", "$type": "cubicBezier" }
+    }
+  },
+  "semantic": {
+    "chalk": {
+      "board": { "$value": "{primitive.slate.overworld.board}", "$type": "color" },
+      "card": { "$value": "{primitive.slate.overworld.card}", "$type": "color" },
+      "card-elev": { "$value": "{primitive.slate.overworld.card-elev}", "$type": "color" },
+      "tile": { "$value": "{primitive.slate.overworld.tile}", "$type": "color" },
+      "tile-active": { "$value": "{primitive.slate.overworld.tile-active}", "$type": "color" },
+      "shadow-hard": { "$value": "{primitive.slate.overworld.shadow-hard}", "$type": "color" },
+      "line": { "$value": "{primitive.slate.overworld.line}", "$type": "color" },
+      "border": { "$value": "{primitive.slate.overworld.border}", "$type": "color" },
+      "white": { "$value": "{primitive.chalk.white}", "$type": "color" },
+      "dust": { "$value": "{primitive.chalk.dust}", "$type": "color" },
+      "faint": { "$value": "{primitive.chalk.faint}", "$type": "color" },
+      "on-accent": { "$value": "{primitive.chalk.on-accent}", "$type": "color" },
+      "dust-opacity": { "$value": "{primitive.opacity.chalk-dust}", "$type": "number" },
+      "torch-warmth-opacity": { "$value": "{primitive.opacity.torch-warmth}", "$type": "number" }
+    },
+    "mc": {
+      "torch": { "$value": "{primitive.mc.torch}", "$type": "color" },
+      "diamond": { "$value": "{primitive.mc.diamond}", "$type": "color" },
+      "grass": { "$value": "{primitive.mc.grass}", "$type": "color" },
+      "emerald": { "$value": "{primitive.mc.emerald}", "$type": "color" },
+      "redstone": { "$value": "{primitive.mc.redstone}", "$type": "color" },
+      "portal": { "$value": "{primitive.mc.portal}", "$type": "color" }
+    },
+    "font": {
+      "display": { "$value": "{primitive.font.display}", "$type": "fontFamily" },
+      "sans": { "$value": "{primitive.font.sans}", "$type": "fontFamily" },
+      "mono": { "$value": "{primitive.font.mono}", "$type": "fontFamily" }
+    },
+    "radius": {
+      "voxel": { "$value": "{primitive.radius.voxel}", "$type": "dimension" },
+      "card": { "$value": "{primitive.radius.card}", "$type": "dimension" },
+      "modal": { "$value": "{primitive.radius.modal}", "$type": "dimension" },
+      "pill": { "$value": "{primitive.radius.pill}", "$type": "dimension" }
+    },
+    "motion": {
+      "press": { "$value": "{primitive.motion.press}", "$type": "duration" },
+      "portal": { "$value": "{primitive.motion.portal}", "$type": "duration" },
+      "toast": { "$value": "{primitive.motion.toast}", "$type": "duration" },
+      "stagger-step": { "$value": "{primitive.motion.stagger-step}", "$type": "duration" },
+      "ease-voxel": { "$value": "{primitive.motion.ease-voxel}", "$type": "cubicBezier" }
+    }
+  },
+  "component": {
+    "card": {
+      "radius": { "$value": "{primitive.radius.voxel}", "$type": "dimension" },
+      "border-width": { "$value": "{primitive.border.chalk}", "$type": "dimension" },
+      "padding-x": { "$value": "{primitive.space.4}", "$type": "dimension" },
+      "padding-y": { "$value": "{primitive.space.3}", "$type": "dimension" },
+      "shadow-offset": { "$value": "4px", "$type": "dimension" },
+      "shadow-offset-hover": { "$value": "5px", "$type": "dimension" },
+      "shadow-offset-active": { "$value": "2px", "$type": "dimension" }
+    },
+    "hotbar": {
+      "slot-size": { "$value": "48px", "$type": "dimension" },
+      "gap": { "$value": "{primitive.space.2}", "$type": "dimension" },
+      "frame-color": { "$value": "{primitive.mc.torch}", "$type": "color" }
+    },
+    "touch": {
+      "min": { "$value": "44px", "$type": "dimension" }
+    },
+    "focus": {
+      "width": { "$value": "{primitive.border.focus}", "$type": "dimension" },
+      "offset": { "$value": "2px", "$type": "dimension" },
+      "color": { "$value": "{primitive.mc.torch}", "$type": "color" }
+    },
+    "layout": {
+      "scroll-padding-top": { "$value": "5rem", "$type": "dimension" },
+      "feed-max-width": { "$value": "680px", "$type": "dimension" }
+    }
+  }
+}

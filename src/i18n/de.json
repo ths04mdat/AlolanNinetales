@@ -1,0 +1,158 @@
+{
+  "topbar": {
+    "skipToContent": "Zum Hauptinhalt springen",
+    "shareProfile": "Profil teilen",
+    "menu": "Menü öffnen",
+    "backToTop": "Nach oben",
+    "qrCard": "QR-Code anzeigen",
+    "soundOn": "Ton: An",
+    "soundOff": "Ton: Aus"
+  },
+  "portal": {
+    "label": "Dimension wechseln",
+    "overworld": "Overworld",
+    "overworldShort": "Privat",
+    "work": "Crafting Bench",
+    "workShort": "Arbeit",
+    "switchToWork": "Zur Arbeitsansicht wechseln",
+    "switchToOverworld": "Zur persönlichen Ansicht wechseln",
+    "dimensionHint": "Zwischen privatem Hub und Recruiter-Ansicht wechseln"
+  },
+  "hotbar": {
+    "label": "Social-Schnellzugriff-Hotbar",
+    "slotHint": "{slot} drücken zum Auswählen, Enter zum Öffnen",
+    "openLink": "{label} öffnen",
+    "keyboardHint": "Tasten 1–9 wählen · Enter öffnet",
+    "selectedAnnouncement": "Slot {slot} ausgewählt: {label}",
+    "emptySlot": "Leerer Slot {slot}"
+  },
+  "statusEffects": {
+    "label": "Nach Statuseffekt filtern",
+    "all": "Alle",
+    "clearFilter": "Filter zurücksetzen",
+    "activeFilter": "{count} passende Links angezeigt",
+    "filteredCount": "{count} angezeigt"
+  },
+  "advancement": {
+    "eyebrow": "Erfolg freigeschaltet!",
+    "dismiss": "Hinweis schließen",
+    "musicUnlockedTitle": "Music to My Ears",
+    "musicUnlockedDesc": "Einen Jukebox-Titel direkt geöffnet.",
+    "portalUnlockedTitle": "Suit Up",
+    "portalUnlockedDesc": "Durch das Portal in den Arbeitsmodus gewechselt.",
+    "hotbarUnlockedTitle": "Quick Draw",
+    "hotbarUnlockedDesc": "Einen Hotbar-Slot per Tastatur ausgewählt.",
+    "qrUnlockedTitle": "Map Unlocked",
+    "qrUnlockedDesc": "Die Kreide-QR-Karte angesehen.",
+    "allUnlockedTitle": "How Did We Get Here?",
+    "allUnlockedDesc": "Alle Entdecker-Effekte auf dieser Tafel ausgelöst."
+  },
+  "liveWidgets": {
+    "spotifyLabel": "Jukebox",
+    "spotifyNowPlaying": "Läuft gerade",
+    "spotifyRecentlyPlayed": "Zuletzt gehört",
+    "spotifyOpen": "In Spotify öffnen",
+    "githubLabel": "GitHub-Überblick",
+    "githubRepos": "Öffentliche Repos",
+    "githubFollowers": "Follower",
+    "githubStars": "Sterne",
+    "githubViewProfile": "GitHub ansehen",
+    "unavailable": "Live-Status pausiert gerade"
+  },
+  "cards": {
+    "openExternal": "Link öffnen",
+    "opensInNewTab": "öffnet in neuem Tab",
+    "shareItem": "{title} teilen",
+    "copyLink": "Link kopieren",
+    "copied": "Kopiert",
+    "playInline": "Direkt abspielen",
+    "previewMedia": "Medienvorschau",
+    "viewDocument": "Nur ansehen",
+    "downloadFile": "Datei herunterladen",
+    "saveContact": "Kontakt speichern (.vcf)",
+    "addToCalendar": "Zum Kalender hinzufügen (.ics)",
+    "rsvp": "Zusagen",
+    "liveCountdown": "Startet in",
+    "eventStarted": "Läuft jetzt",
+    "eventEnded": "Beendet",
+    "featured": "Empfohlen",
+    "verified": "Verifiziert",
+    "readMore": "Mehr lesen",
+    "readLess": "Weniger anzeigen",
+    "previousSlide": "Vorherige Folie",
+    "nextSlide": "Nächste Folie",
+    "slideIndicator": "Folie {current} von {total}",
+    "priceNow": "Preis",
+    "priceWas": "Vorher",
+    "dividerDefault": "Bereich"
+  },
+  "modals": {
+    "close": "Dialog schließen",
+    "dialogLabel": "Dialogfenster",
+    "mediaSandboxNote": "In einer Sandbox von {provider} eingebettet.",
+    "openProvider": "Auf {provider} öffnen",
+    "loading": "Wird geladen…"
+  },
+  "share": {
+    "title": "Diese Tafel teilen",
+    "subtitle": "Kreide-QR-Code scannen oder direkten Link kopieren.",
+    "copyUrl": "URL kopieren",
+    "copiedUrl": "Link kopiert",
+    "qrLabel": "QR-Code für {url}",
+    "qrDownloadHint": "Mit der Handykamera scannen.",
+    "shareVia": "Teilen über",
+    "nativeShare": "Teilen…",
+    "shareItemTitle": "{title} teilen",
+    "shortlinkLabel": "Direktlink"
+  },
+  "vault": {
+    "title": "Nur-Lese-Tresor",
+    "viewOnlyBadge": "Nur ansehen",
+    "watermarkNote": "Geschwärzte Vorschau mit Wasserzeichen",
+    "pageIndicator": "Seite {current} von {total}",
+    "prevPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite",
+    "loading": "Geschützte Vorschau wird vorbereitet…",
+    "error": "Dieses geschützte Dokument konnte nicht geladen werden.",
+    "unavailable": "Dokumentvorschau ist vorübergehend nicht verfügbar.",
+    "protectionNote": "Download und Druck sind zum Schutz der Privatsphäre deaktiviert.",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern"
+  },
+  "footer": {
+    "madeBy": "Mit Pastellkreide auf Cloudflare Edge gebaut.",
+    "contact": "Kontakt",
+    "privacyNote": "Cookie-freie Analyse · Keine Tracker",
+    "soundToggle": "Kreide-Soundeffekte umschalten",
+    "qrToggle": "QR-Karte öffnen",
+    "disclaimer": "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+    "backToTop": "Oben"
+  },
+  "locale": {
+    "label": "Sprache",
+    "switchTo": "Sprache auf {lang} wechseln",
+    "en": "EN",
+    "vi": "VI",
+    "de": "DE"
+  },
+  "schedule": {
+    "live": "Aktiv",
+    "scheduled": "Geplant",
+    "expired": "Abgelaufen",
+    "invalidWindow": "Ungültiger Zeitraum",
+    "startsOn": "Startet am {date}",
+    "endsOn": "Endet am {date}"
+  },
+  "empty": {
+    "noLinksTitle": "Hier ist noch nichts angepinnt",
+    "noLinksDesc": "Für diese Oberfläche entstehen noch neue Blöcke.",
+    "noFilteredTitle": "Keine passenden Links",
+    "noFilteredDesc": "Aktuell trägt kein Eintrag diesen Statuseffekt.",
+    "clearFilterCta": "Alle Links anzeigen"
+  },
+  "errors": {
+    "loadFailed": "Live-Daten konnten nicht aktualisiert werden.",
+    "retry": "Erneut versuchen",
+    "copyFailed": "Kopieren wurde vom Browser blockiert"
+  }
+}
