@@ -90,6 +90,15 @@ export function WorkAndVaultTab({
     setWatermarkText(DEFAULT_WATERMARK_TEXT);
   };
 
+  const handleDiscardDraft = () => {
+    opSeqRef.current += 1;
+    setIsRasterizing(false);
+    setIsBaking(false);
+    setVaultStatus(null);
+    setVaultError(null);
+    clearLocalDraft();
+  };
+
   const handleSelectDocument = async (file: File | undefined) => {
     if (!file) return;
     const seq = ++opSeqRef.current;
@@ -105,7 +114,8 @@ export function WorkAndVaultTab({
       }
       setCanvases(renderedPages);
       setRedactionsByPage({});
-      setDocTitle((prev) => prev.trim() || suggestedTitle);
+      setDocTitle(suggestedTitle);
+      setDocId('');
       setVaultStatus(`Ready: ${renderedPages.length} ${renderedPages.length === 1 ? 'page' : 'pages'} rasterized locally.`);
     } catch (error: unknown) {
       if (!mountedRef.current || seq !== opSeqRef.current) return;
@@ -175,14 +185,22 @@ export function WorkAndVaultTab({
   };
 
   const handleCopyId = async (targetId: string) => {
+    if (!navigator.clipboard?.writeText) {
+      setVaultError('Clipboard access is unavailable in this browser context.');
+      return;
+    }
     try {
-      await navigator.clipboard?.writeText(targetId);
+      await navigator.clipboard.writeText(targetId);
+      if (!mountedRef.current) return;
+      setVaultError(null);
       setCopiedId(targetId);
       window.setTimeout(() => {
         if (mountedRef.current) setCopiedId((curr) => (curr === targetId ? null : curr));
       }, 1500);
     } catch {
-      // Clipboard API may be unavailable in restricted contexts.
+      if (mountedRef.current) {
+        setVaultError('Unable to copy document ID to clipboard.');
+      }
     }
   };
 
@@ -245,8 +263,8 @@ export function WorkAndVaultTab({
               }}
             />
           </label>
-          {canvases.length > 0 && (
-            <button type="button" onClick={clearLocalDraft} className={BTN}>
+          {(canvases.length > 0 || isRasterizing || isBaking) && (
+            <button type="button" onClick={handleDiscardDraft} className={BTN}>
               <X className="w-4 h-4 shrink-0" aria-hidden={true} />
               <span>Discard Draft</span>
             </button>
@@ -272,7 +290,7 @@ export function WorkAndVaultTab({
 
             <button
               type="button"
-              disabled={isBaking}
+              disabled={isBaking || isRasterizing}
               onClick={() => void handleBakeAndUpload()}
               className={`${BTN_PRIMARY} self-start`}
             >

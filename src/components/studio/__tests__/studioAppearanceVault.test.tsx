@@ -555,4 +555,121 @@ describe('Studio WorkAndVaultTab', () => {
       expect(getDocs().some((d) => d.id === 'resume-2026')).toBe(false);
     });
   });
+
+  it('cancels in-flight bake/upload on Discard Draft and disables Bake while rasterizing', async () => {
+    let resolveRasterize!: (pages: HTMLCanvasElement[]) => void;
+    let resolveUpload!: (res: Response) => void;
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveUpload = resolve;
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const page1 = makeFakeCanvas(800, 1000);
+    const rasterizeFn = vi
+      .fn()
+      .mockResolvedValueOnce([page1])
+      .mockImplementationOnce(
+        () =>
+          new Promise<HTMLCanvasElement[]>((resolve) => {
+            resolveRasterize = resolve;
+          }),
+      );
+    const flattenFn = vi.fn().mockResolvedValue([new Blob(['webp'], { type: 'image/webp' })]);
+
+    const { getDocs } = renderWorkVaultHarness({ rasterizeFn, flattenFn });
+    const initialCount = getDocs().length;
+    const fileInput = screen.getByLabelText(/choose pdf or image/i);
+
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['%PDF'], 'first.pdf', { type: 'application/pdf' })] },
+    });
+    expect(await screen.findByText(/page 1 \/ 1/i)).toBeInTheDocument();
+
+    // Start rasterizing a replacement while page 1 is still open -> Bake must be disabled
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['%PDF'], 'second.pdf', { type: 'application/pdf' })] },
+    });
+    const bakeBtn = screen.getByRole('button', { name: /bake & upload redacted pages/i });
+    expect(bakeBtn).toBeDisabled();
+
+    resolveRasterize([page1]);
+    await waitFor(() => expect(bakeBtn).not.toBeDisabled());
+
+    // Start bake & upload, then discard draft before POST /api/studio/vault resolves
+    fireEvent.click(bakeBtn);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: /discard draft/i }));
+    expect(screen.queryByRole('button', { name: /bake & upload redacted pages/i })).not.toBeInTheDocument();
+
+    resolveUpload(
+      jsonResponse({
+        ok: true,
+        document: {
+          id: 'stale-doc',
+          title: 'Stale Doc',
+          pageCount: 1,
+          r2Prefix: 'vault/stale-doc/',
+          watermarkText: 'Viewed on ths04.id.vn',
+          createdAt: '2026-12-26T15:00:00.000Z',
+        },
+      }),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(getDocs()).toHaveLength(initialCount);
+    expect(getDocs().some((d) => d.id === 'stale-doc')).toBe(false);
+    expect(screen.queryByText(/uploaded redacted webp document/i)).not.toBeInTheDocument();
+  });
+
+  it('resets docTitle and docId when loading a replacement file', async () => {
+    const rasterizeFn = vi.fn().mockResolvedValue([makeFakeCanvas(800, 1000)]);
+    renderWorkVaultHarness({ rasterizeFn });
+
+    const fileInput = screen.getByLabelText(/choose pdf or image/i);
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['%PDF'], 'resume_2026.pdf', { type: 'application/pdf' })] },
+    });
+    const titleInput = (await screen.findByLabelText(/document title/i)) as HTMLInputElement;
+    const idInput = screen.getByLabelText(/document id/i) as HTMLInputElement;
+    expect(titleInput.value).toBe('resume 2026');
+
+    fireEvent.change(idInput, { target: { value: 'resume-2026' } });
+    expect(idInput.value).toBe('resume-2026');
+
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['%PDF'], 'certificate_2027.pdf', { type: 'application/pdf' })] },
+    });
+    await waitFor(() => expect(rasterizeFn).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(titleInput.value).toBe('certificate 2027');
+      expect(idInput.value).toBe('');
+    });
+  });
+
+  it('shows an error instead of "Copied" when navigator.clipboard is unavailable', async () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    });
+
+    try {
+      renderWorkVaultHarness();
+      fireEvent.click(screen.getByRole('button', { name: /copy id for engineering resume 2026/i }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/clipboard/i);
+      expect(screen.queryByText(/^copied$/i)).not.toBeInTheDocument();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(navigator, 'clipboard', originalDescriptor);
+      } else {
+        delete (navigator as { clipboard?: unknown }).clipboard;
+      }
+    }
+  });
 });
