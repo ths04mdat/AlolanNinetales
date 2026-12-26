@@ -1,33 +1,51 @@
 # HowDidWeGetHere v3 (`ths04.id.vn`)
 
-Personal Bio-Link Hub for Minh Đạt (`@mdat.ths04`) — built with **Nocturne Chalk × Minecraft** (8/10 Overworld `/`, ~3/10 Crafting Bench `/work`), powered by **Cloudflare Full-Edge** (Workers, Hono, D1, R2, KV, Cron Triggers, and Cloudflare Access).
+Personal Bio-Link Hub for Minh Đạt (`@mdat.ths04`) — crafted in **Nocturne Chalk × Minecraft** (*Torchlight Voxel*: 8/10 immersion on Overworld `/`, ~3/10 restrained craft on Crafting Bench `/work`) and deployed on **Cloudflare Full-Edge** (Workers, Hono, D1, R2, KV, Cron Triggers, and Cloudflare Access).
 
-## Stack Overview
+## Architecture Overview
 
-- **Frontend:** React 19, TypeScript (`strict`), Vite 7, Tailwind CSS v4, `@phosphor-icons/react`, `@dnd-kit`
-- **Edge Backend:** Cloudflare Workers (`@cloudflare/vite-plugin`, Wrangler), Hono, Zod
-- **Storage:** Cloudflare D1 (config, 20-revision rollback, shortlinks, analytics, avatar sync state, vault metadata), R2 (avatars, media uploads, Studio-baked OG PNGs, flattened redacted Vault WebP pages), KV (Spotify/GitHub live widget cache)
-- **Testing:** Vitest 4 (`unit` jsdom + `worker` Miniflare pool), Testing Library
+- **Public Surfaces (`/` & `/work`):** React 19 + TypeScript (`strict`) + Vite 7 + Tailwind CSS v4 + `@phosphor-icons/react`. Edge-injected `__EDGE_BOOTSTRAP__` payload + dynamic meta tags (`<!--__EDGE_META__-->`), initial JS strictly budgeted (`<= 95 KiB` gzip-9, `<= 80 KiB` Brotli).
+- **Private Creator Studio (`/studio`):** Lazy-loaded via `React.lazy` (`0 kB` in public initial chunks), protected by **Cloudflare Access JWT** (`CF_ACCESS_TEAM_DOMAIN` + `CF_ACCESS_AUD`, fail-closed in production). Includes drag-and-drop (`@dnd-kit`), 20-revision Publish/Rollback, Shortlinks + 90-day Analytics, Avatar Sync & Live Widgets, Browser-side Canvas OG Baker (`/og.png`, `/og/work.png`), and Browser-side PDF Redaction Vault Baker (`pdfjs-dist` → flattened redacted/watermarked WebP pages in R2).
+- **Edge API & Storage (`worker/`):** Hono on Cloudflare Workers (`@cloudflare/vite-plugin` + Wrangler):
+  - **D1 (`DB`):** Published/draft site config, 20-revision history, shortlinks (`/go/:slug`), first-party privacy-safe analytics, avatar sync state, and Vault document metadata (`migrations/0001_init.sql`).
+  - **R2 (`MEDIA`):** Uploaded media, synced platform avatars, Studio-baked OG PNGs, and redacted Vault WebP pages (served via HMAC-signed short-lived `/api/vault/:id/page/:n` URLs).
+  - **KV (`CACHE`):** Cached Spotify Now Playing / Top Track & GitHub snapshot widgets.
+  - **Cron (`0 */6 * * *`):** Periodic avatar sync & widget refresh (`scheduled()` in `worker/index.ts`).
+- **Aesthetic & Compliance Posture:** 100% opaque matte slate chalkboard surfaces, zero glassmorphism/backdrop-blur, zero hardcoded hex/rgba in `src/components/`, WCAG AA+ contrast, semantic `<a href target="_blank" rel="noopener noreferrer me">` links, `>= 44×44px` touch targets, and 100% original pastel chalk artwork (zero Mojang/Microsoft assets).
+
+---
 
 ## Local Development
 
-Requires Node.js `>= 22`.
+Requires **Node.js `>= 22`**.
 
 ```bash
-# Install dependencies
-npm install
+# 1. Install dependencies
+npm ci
 
-# Apply D1 schema migration locally
+# 2. Apply D1 schema migration locally (Miniflare)
 npm run db:migrate:local
 
-# Rebuild design tokens (when editing src/styles/design-tokens.json)
+# 3. Rebuild design tokens (whenever editing src/styles/design-tokens.json)
 npm run tokens:build
 
-# Start local dev server
+# 4. Start local Vite + Cloudflare Workers dev server
 npm run dev
 ```
 
-## Scripts
+### Verification Commands
+
+Run in this exact order before pushing or releasing (`npm run build` must run before `architectureGuards.test.ts` so `.cloudflare/output/v1/workers/default/assets/` exists):
+
+```bash
+npm run typecheck
+npm run build
+npm run test:run
+npx vitest run tests/architectureGuards.test.ts
+npm audit --audit-level=high
+```
+
+### Scripts Reference
 
 | Command | Description |
 | :--- | :--- |
@@ -35,19 +53,103 @@ npm run dev
 | `npm run build` | Build production client & worker bundles |
 | `npm run preview` | Preview built output locally |
 | `npm run typecheck` | Run strict TypeScript checking across `src`, `shared`, `worker`, `tests` |
-| `npm run test:run` | Run Vitest unit & worker suites once |
+| `npm run test:run` | Run Vitest `unit` (jsdom) & `worker` (Miniflare) test suites |
+| `npx vitest run tests/architectureGuards.test.ts` | Run the 5 static & built-bundle compliance guards |
 | `npm run db:migrate:local` | Apply `migrations/` to local Miniflare D1 |
-| `npm run tokens:build` | Compile `src/styles/design-tokens.json` to `design-tokens.css` |
-| `npm run deploy` | Deploy Worker and assets via Wrangler |
+| `npm run tokens:build` | Compile `src/styles/design-tokens.json` to `src/styles/design-tokens.css` |
+| `npm run deploy` | Deploy Worker and static assets via Wrangler |
+
+---
+
+## Cloudflare Provisioning Runbook
+
+### 1. Create D1, R2, and KV Resources
+
+```bash
+npx wrangler login
+npx wrangler d1 create howdidwegethere-db
+npx wrangler r2 bucket create howdidwegethere-media
+npx wrangler kv namespace create CACHE
+```
+
+Copy the real `database_id` (from `d1 create`) and `id` (from `kv namespace create`) into both:
+- `wrangler.jsonc` (`d1_databases[0].database_id`, `kv_namespaces[0].id`)
+- `cloudflare.config.ts` (`env.DB`, `env.CACHE`)
+
+Then apply the D1 schema migration to the remote database:
+
+```bash
+npx wrangler d1 migrations apply howdidwegethere-db --remote
+```
+
+### 2. Configure Worker Secrets
+
+Set required and optional integration secrets via Wrangler:
+
+```bash
+# Required: HMAC signing secret for Vault WebP page URLs (use a 32+ byte random string)
+npx wrangler secret put VAULT_HMAC_SECRET
+
+# Optional: Live Widgets & Avatar Sync integrations
+npx wrangler secret put GITHUB_TOKEN
+npx wrangler secret put YOUTUBE_API_KEY
+npx wrangler secret put META_GRAPH_TOKEN
+npx wrangler secret put SPOTIFY_CLIENT_ID
+npx wrangler secret put SPOTIFY_CLIENT_SECRET
+npx wrangler secret put SPOTIFY_REFRESH_TOKEN
+```
+
+### 3. Configure Cloudflare Access (Zero Trust) for `/studio`
+
+In **Cloudflare One → Zero Trust → Access → Applications**:
+
+1. Create a **Self-hosted** application protecting:
+   - `ths04.id.vn/studio`
+   - `ths04.id.vn/studio/*`
+   - `ths04.id.vn/api/studio/*`
+2. Attach an **Allow** policy restricted to your owner email / identity provider (e.g., GitHub / Google / One-time PIN).
+3. Copy your team domain (e.g., `<your-team>.cloudflareaccess.com`) and the application's **Application Audience (AUD) Tag**.
+4. Set production variables in `wrangler.jsonc` (or Cloudflare Dashboard Worker Variables):
+   - `ENVIRONMENT = "production"`
+   - `SITE_URL = "https://ths04.id.vn"`
+   - `CF_ACCESS_TEAM_DOMAIN = "<your-team>.cloudflareaccess.com"`
+   - `CF_ACCESS_AUD = "<application-aud-tag>"`
+
+> **Fail-closed guarantee:** When `ENVIRONMENT === "production"`, `worker/middleware/cfAccessAuth.ts` verifies the `Cf-Access-Jwt-Assertion` RS256 signature against Cloudflare Access JWKS (`iss`, `aud`, `exp`, `nbf`) and rejects unauthenticated requests with `401`/`403`/`503`.
+
+### 4. GitHub Actions CI/CD Secrets
+
+Add these repository secrets in **GitHub → Settings → Secrets and variables → Actions** for `.github/workflows/deploy-cloudflare.yml`:
+
+- `CLOUDFLARE_API_TOKEN` (Workers Scripts Edit, D1 Edit, R2 Edit, KV Edit)
+- `CLOUDFLARE_ACCOUNT_ID`
+
+---
 
 ## Domain & DNS Coexistence (`ths04.id.vn`)
 
+`ths04.id.vn` hosts multiple independent services on Cloudflare DNS. **Do not overwrite or proxy records owned by sibling projects.**
+
 | Hostname / Route | DNS Record / Mechanism | Proxy Mode | Owner / Target |
 | :--- | :--- | :---: | :--- |
-| `ths04.id.vn` (`@`) | Cloudflare Workers Custom Domain | Proxied | **HowDidWeGetHere v3** |
-| `www.ths04.id.vn` | Redirect Rule (`301` → `https://ths04.id.vn`) | Proxied | Canonical apex redirect |
-| `chronicles.ths04.id.vn` | `CNAME` → `cname.vercel-dns.com` | DNS Only | **CatalystChronicles** (Vercel) |
-| `contact@ths04.id.vn` | `MX`, `TXT (SPF/DKIM/DMARC)` | DNS Only | Separate dedicated email project |
+| `ths04.id.vn` (`@`) | Cloudflare Workers Custom Domain (`ths04.id.vn`) | Proxied (Orange) | **HowDidWeGetHere v3** |
+| `www.ths04.id.vn` | Redirect Rule (`301` → `https://ths04.id.vn`) | Proxied (Orange) | Canonical apex redirect |
+| `chronicles.ths04.id.vn` | `CNAME` → `cname.vercel-dns.com` | **DNS Only (Grey)** | **CatalystChronicles** (Vercel) |
+| `*.ths04.id.vn` (future) | Subdomain `CNAME` / Worker route as needed | Per-app | Reserved for future sub-projects |
+| `contact@ths04.id.vn` | `MX`, `TXT` (`SPF`, `DKIM`, `DMARC`) | **DNS Only (Grey)** | Standalone dedicated email project |
+
+---
+
+## `2027-01-01` `.id.vn` Launch Checklist
+
+1. **Domain & DNS:** Register/point `ths04.id.vn` nameservers to Cloudflare; verify `chronicles.ths04.id.vn` (`DNS Only`) and `MX`/`SPF`/`DKIM`/`DMARC` records remain intact.
+2. **Cloudflare Bindings:** Confirm real `DB`, `MEDIA`, and `CACHE` IDs are committed in `wrangler.jsonc` & `cloudflare.config.ts` and `0001_init.sql` is applied remotely.
+3. **Secrets & Access:** Verify `VAULT_HMAC_SECRET`, optional widget tokens, `ENVIRONMENT=production`, `CF_ACCESS_TEAM_DOMAIN`, and `CF_ACCESS_AUD` are configured; test unauthenticated `GET /api/studio/health` returns `401`, and authenticated `/studio` succeeds via Access OTP/SSO.
+4. **CI Verification & Deploy:** Merge/push to `main` and confirm `.github/workflows/deploy-cloudflare.yml` passes `typecheck`, `build`, `test:run`, `architectureGuards.test.ts`, `npm audit --audit-level=high`, and `wrangler deploy`.
+5. **Studio First Publish:** Open `https://ths04.id.vn/studio`, review/customize Overworld & `/work` cards, bake & upload redacted Vault WebP pages (no raw PDF stored on cloud), and click **Publish** (which bakes `/og.png` & `/og/work.png` to R2 and records revision #1).
+6. **Live Smoke Test:** Verify `https://ths04.id.vn/`, `https://ths04.id.vn/work`, `https://ths04.id.vn/og.png`, `https://ths04.id.vn/og/work.png`, `www.ths04.id.vn` 301 redirect, shortlink `/go/*`, and `https://chronicles.ths04.id.vn` coexistence.
+
+---
 
 ## Disclaimer
 
