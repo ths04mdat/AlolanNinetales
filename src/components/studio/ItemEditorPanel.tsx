@@ -74,14 +74,20 @@ export function ItemEditorPanel({
   const [embedFeedback, setEmbedFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [isUploadingThumb, setIsUploadingThumb] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const activeItemIdRef = useRef<string | null>(item?.id ?? null);
-  activeItemIdRef.current = item?.id ?? null;
+  const activeItemIdRef = useRef<string | null>(isOpen && item ? item.id : null);
+  const uploadSeqRef = useRef(0);
+  activeItemIdRef.current = isOpen && item ? item.id : null;
 
   useEffect(() => {
+    uploadSeqRef.current += 1;
     setEmbedFeedback(null);
     setUploadError(null);
     setIsUploadingThumb(false);
-  }, [item?.id]);
+    return () => {
+      uploadSeqRef.current += 1;
+      activeItemIdRef.current = null;
+    };
+  }, [isOpen, item?.id]);
 
   if (!item) return null;
 
@@ -104,22 +110,23 @@ export function ItemEditorPanel({
 
   const handleThumbUpload = async (file: File | undefined) => {
     if (!file) return;
+    const seq = ++uploadSeqRef.current;
     const startedItemId = item.id;
     setUploadError(null);
     setIsUploadingThumb(true);
     try {
       const result = await uploadStudioMedia('thumbnail', file);
-      if (activeItemIdRef.current !== startedItemId) return;
+      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
       onChange((prev) => ({
         ...prev,
         thumbnailUrl: result.url,
         visualMode: prev.visualMode === 'auto' || prev.visualMode === 'motif' ? 'image' : prev.visualMode,
       }));
     } catch (error: unknown) {
-      if (activeItemIdRef.current !== startedItemId) return;
+      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
       setUploadError(error instanceof Error ? error.message : 'Thumbnail upload failed');
     } finally {
-      if (activeItemIdRef.current === startedItemId) setIsUploadingThumb(false);
+      if (uploadSeqRef.current === seq && activeItemIdRef.current === startedItemId) setIsUploadingThumb(false);
     }
   };
 

@@ -65,12 +65,18 @@ const defaultConnectedAccount = (prev: LinkItem): ConnectedAccount => ({
 export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProps) {
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const activeItemIdRef = useRef<string>(item.id);
+  const activeItemIdRef = useRef<string | null>(item.id);
+  const uploadSeqRef = useRef(0);
   activeItemIdRef.current = item.id;
 
   useEffect(() => {
+    uploadSeqRef.current += 1;
     setUploadStatus(null);
     setUploadError(null);
+    return () => {
+      uploadSeqRef.current += 1;
+      activeItemIdRef.current = null;
+    };
   }, [item.id]);
 
   const fileMeta: FileMeta = item.fileMeta ?? { mode: 'download', fileName: '' };
@@ -159,12 +165,13 @@ export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProp
 
   const handleFileUpload = async (file: File | undefined) => {
     if (!file) return;
+    const seq = ++uploadSeqRef.current;
     const startedItemId = item.id;
     setUploadError(null);
     setUploadStatus('Uploading file…');
     try {
       const result = await uploadStudioMedia('file', file);
-      if (activeItemIdRef.current !== startedItemId) return;
+      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
       onChange((prev) => {
         const base = prev.fileMeta ?? defaultFileMeta(prev);
         const keepExistingName =
@@ -182,7 +189,7 @@ export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProp
       });
       setUploadStatus(`Uploaded ${file.name}`);
     } catch (error: unknown) {
-      if (activeItemIdRef.current !== startedItemId) return;
+      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
       setUploadStatus(null);
       setUploadError(error instanceof Error ? error.message : 'File upload failed');
     }
@@ -190,19 +197,20 @@ export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProp
 
   const handleMediaItemUpload = async (mediaId: string, file: File | undefined) => {
     if (!file) return;
+    const seq = ++uploadSeqRef.current;
     const startedItemId = item.id;
     setUploadError(null);
     setUploadStatus('Uploading gallery image…');
     try {
       const result = await uploadStudioMedia('thumbnail', file);
-      if (activeItemIdRef.current !== startedItemId) return;
+      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
       onChange((prev) => ({
         ...prev,
         mediaItems: (prev.mediaItems ?? []).map((entry) => (entry.id === mediaId ? { ...entry, imageUrl: result.url } : entry)),
       }));
       setUploadStatus(`Uploaded ${file.name}`);
     } catch (error: unknown) {
-      if (activeItemIdRef.current !== startedItemId) return;
+      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
       setUploadStatus(null);
       setUploadError(error instanceof Error ? error.message : 'Gallery image upload failed');
     }

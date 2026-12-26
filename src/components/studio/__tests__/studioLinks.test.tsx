@@ -448,4 +448,61 @@ describe('Studio LinksTab, ItemEditorPanel & AddContentCatalog', () => {
     expect(getConfig().sections[0].items[0].thumbnailUrl).toBeUndefined();
     expect(getConfig().sections[0].items[1].thumbnailUrl).toBeUndefined();
   });
+
+  it('invalidates in-flight uploads on editor close/reopen of the same item and on ItemMetaFields unmount', async () => {
+    const resolvers: Array<(res: Response) => void> = [];
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getConfig } = renderLinksHarness();
+
+    // 1. Thumbnail upload -> close -> immediately reopen SAME item before resolve
+    fireEvent.click(screen.getByRole('button', { name: /edit alpha first link/i }));
+    const dialog1 = screen.getByRole('dialog', { name: /edit/i });
+    fireEvent.change(within(dialog1).getByLabelText(/upload thumbnail/i), {
+      target: { files: [new File(['old'], 'old.webp', { type: 'image/webp' })] },
+    });
+    fireEvent.click(within(dialog1).getByRole('button', { name: /close/i }));
+    fireEvent.click(screen.getByRole('button', { name: /edit alpha first link/i }));
+
+    resolvers[0](
+      jsonResponse({
+        ok: true,
+        key: 'uploads/reopen-stale.webp',
+        url: '/media/uploads/reopen-stale.webp',
+        contentType: 'image/webp',
+        size: 1024,
+      }),
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(getConfig().sections[0].items[0].thumbnailUrl).toBeUndefined();
+
+    // 2. ItemMetaFields R2 file upload -> close (unmount) before resolve
+    const dialog2 = screen.getByRole('dialog', { name: /edit/i });
+    fireEvent.change(within(dialog2).getByLabelText(/upload file to r2/i), {
+      target: { files: [new File(['pdf'], 'doc.pdf', { type: 'application/pdf' })] },
+    });
+    fireEvent.click(within(dialog2).getByRole('button', { name: /close/i }));
+
+    resolvers[1](
+      jsonResponse({
+        ok: true,
+        key: 'uploads/unmount-stale.pdf',
+        url: '/media/uploads/unmount-stale.pdf',
+        contentType: 'application/pdf',
+        size: 2048,
+      }),
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(getConfig().sections[0].items[0].fileMeta).toBeUndefined();
+  });
 });
