@@ -235,7 +235,12 @@ async function studioFetchJson<T>(url: string, init: RequestInit = {}): Promise<
     ...init,
     headers,
     credentials: 'same-origin',
+    redirect: init.redirect ?? 'manual',
   });
+
+  if (response.type === 'opaqueredirect') {
+    throw new StudioAuthError(401, 'Cloudflare Access session expired. Please sign in again.');
+  }
 
   if (response.status === 401 || response.status === 403) {
     const { message } = await parseErrorResponse(response);
@@ -245,6 +250,15 @@ async function studioFetchJson<T>(url: string, init: RequestInit = {}): Promise<
   if (!response.ok) {
     const { message, issues } = await parseErrorResponse(response);
     throw new StudioApiError(response.status, message, issues);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const contentType = response.headers.get('Content-Type') ?? '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    throw new StudioAuthError(401, 'Cloudflare Access session expired. Please sign in again.');
   }
 
   return (await response.json()) as T;

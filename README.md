@@ -4,13 +4,13 @@ Personal Bio-Link Hub for Minh Đạt (`@mdat.ths04`) — crafted in **Nocturne 
 
 ## Architecture Overview
 
-- **Public Surfaces (`/` & `/work`):** React 19 + TypeScript (`strict`) + Vite 7 + Tailwind CSS v4 + `@phosphor-icons/react`. Edge-injected `<script id="hwgh-bootstrap" type="application/json">` payload + dynamic meta tags (`<!--__EDGE_META__-->`), initial JS strictly budgeted (`<= 95 KiB` gzip-9, `<= 80 KiB` Brotli).
+- **Public Surfaces (`/` & `/work`):** React 19 + TypeScript (`strict`) + Vite 7 + Tailwind CSS v4 + inline SVG icons (`src/components/common/ChalkUiIcons.tsx`; `@phosphor-icons/react` is strictly Studio-only). Edge-injected `<script id="hwgh-bootstrap" type="application/json">` payload + dynamic meta tags (`<!--__EDGE_META__-->`), initial JS strictly budgeted (`<= 95 KiB` gzip-9, `<= 80 KiB` Brotli).
 - **Private Creator Studio (`/studio`):** Lazy-loaded via `React.lazy` (`0 kB` in public initial chunks), protected by **Cloudflare Access JWT** (`CF_ACCESS_TEAM_DOMAIN` + `CF_ACCESS_AUD`, fail-closed in production across `/api/studio` and `/api/studio/*`). Includes drag-and-drop (`@dnd-kit`), 20-revision Publish/Rollback, root-level `/:slug` Shortlinks + 90-day Analytics, Avatar Sync & Live Widgets, Browser-side Canvas OG Baker (`/og.png`, `/og/work.png`), and Browser-side PDF Redaction Vault Baker (`pdfjs-dist` → flattened redacted/watermarked WebP pages in R2).
 - **Edge API & Storage (`worker/`):** Hono on Cloudflare Workers (`@cloudflare/vite-plugin` + `cf` CLI Build Output v1):
   - **D1 (`DB`):** Published/draft site config, 20-revision history, root-level shortlinks (`/:slug`, e.g. `/gh`, `/ig`), first-party privacy-safe analytics, avatar sync state, and Vault document metadata (`migrations/0001_init.sql`).
   - **R2 (`MEDIA`):** Uploaded media, synced platform avatars, Studio-baked OG PNGs, and redacted Vault WebP pages (served via HMAC-signed short-lived `/api/vault/:id/page/:n` URLs).
   - **KV (`CACHE`):** Cached Spotify Now Playing / Top Track & GitHub snapshot widgets.
-  - **Cron (`0 */6 * * *`):** Periodic avatar sync & widget refresh (`scheduled()` in `worker/index.ts`).
+  - **Cron (`0 */6 * * *`):** Periodic avatar sync (`scheduled()` in `worker/index.ts`); Spotify/GitHub widgets refresh lazily on read with KV TTL.
 - **Aesthetic & Compliance Posture:** 100% opaque matte slate chalkboard surfaces, zero glassmorphism/backdrop-blur, zero hardcoded hex/rgba in `src/components/`, WCAG AA+ contrast, semantic `<a href target="_blank" rel="noopener noreferrer me">` links, `>= 44×44px` touch targets, and 100% original pastel chalk artwork (zero Mojang/Microsoft assets).
 
 ---

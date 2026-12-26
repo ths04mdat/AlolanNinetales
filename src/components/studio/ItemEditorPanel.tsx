@@ -312,7 +312,7 @@ export function ItemEditorPanel({
             <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--chalk-dust)]">Status Effects (max 6)</h3>
             <div role="group" aria-label="Status effects" className="flex flex-wrap gap-1.5">
               {statusEffects.map((effect) => (
-                <button key={effect.id} type="button" aria-pressed={item.statusEffectIds.includes(effect.id)} onClick={() => toggleStatusEffect(effect.id)} className={`min-h-11 px-3 rounded-[var(--radius-voxel)] border-[1.5px] text-xs font-semibold cursor-pointer ${item.statusEffectIds.includes(effect.id) ? 'bg-[var(--chalk-tile-active)] text-[var(--chalk-white)] border-[var(--mc-emerald)]' : 'bg-[var(--chalk-tile)] text-[var(--chalk-dust)] border-[var(--chalk-line)]'}`}>
+                <button key={effect.id} type="button" aria-pressed={item.statusEffectIds.includes(effect.id)} onClick={() => toggleStatusEffect(effect.id)} className={`min-h-11 min-w-11 px-3 rounded-[var(--radius-voxel)] border-[1.5px] text-xs font-semibold cursor-pointer ${item.statusEffectIds.includes(effect.id) ? 'bg-[var(--chalk-tile-active)] text-[var(--chalk-white)] border-[var(--mc-emerald)]' : 'bg-[var(--chalk-tile)] text-[var(--chalk-dust)] border-[var(--chalk-line)]'}`}>
                   {effect.label}
                 </button>
               ))}

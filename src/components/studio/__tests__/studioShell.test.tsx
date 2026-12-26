@@ -252,6 +252,29 @@ describe('StudioApp live split-screen shell', () => {
     }
   });
 
+  it('renders Cloudflare Access sign-in prompt when a 200 text/html login page is returned', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response('<!doctype html><html><body>Cloudflare Access Sign In</body></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<StudioApp />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: /cloudflare access|sign in/i })).toBeInTheDocument();
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/studio/state',
+      expect.objectContaining({ credentials: 'same-origin', redirect: 'manual' }),
+    );
+    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /back to overworld/i })).toHaveAttribute('href', '/');
+  });
+
   it('renders an error panel with Retry on non-auth fetch errors and recovers on retry', async () => {
     const fetchMock = vi
       .fn()

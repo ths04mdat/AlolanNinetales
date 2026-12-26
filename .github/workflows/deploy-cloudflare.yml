@@ -65,6 +65,38 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Verify production Cloudflare config
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const path = ".cloudflare/output/v1/workers/default/worker.config.json";
+          const config = JSON.parse(fs.readFileSync(path, "utf8"));
+          const env = config.env ?? {};
+          const zeroUuid = /^0+(-0+)*$/;
+          const errors = [];
+          if (env.ENVIRONMENT?.value !== "production") {
+            errors.push(`env.ENVIRONMENT.value must be "production" (got ${JSON.stringify(env.ENVIRONMENT?.value)})`);
+          }
+          if (!env.DB?.id || zeroUuid.test(env.DB.id)) {
+            errors.push(`env.DB.id is missing or a zero-UUID placeholder (got ${JSON.stringify(env.DB?.id)})`);
+          }
+          if (!env.CACHE?.id || zeroUuid.test(env.CACHE.id)) {
+            errors.push(`env.CACHE.id is missing or a zero-UUID placeholder (got ${JSON.stringify(env.CACHE?.id)})`);
+          }
+          if (!env.CF_ACCESS_TEAM_DOMAIN?.value?.trim()) {
+            errors.push("env.CF_ACCESS_TEAM_DOMAIN.value is missing or empty");
+          }
+          if (!env.CF_ACCESS_AUD?.value?.trim()) {
+            errors.push("env.CF_ACCESS_AUD.value is missing or empty");
+          }
+          if (errors.length > 0) {
+            console.error("Production Cloudflare config verification failed:");
+            for (const err of errors) console.error(`  - ${err}`);
+            process.exit(1);
+          }
+          console.log("Production Cloudflare config verified.");
+          '
+
       - name: Deploy Worker & assets to Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

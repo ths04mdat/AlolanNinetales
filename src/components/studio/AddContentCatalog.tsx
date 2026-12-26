@@ -19,7 +19,7 @@ export interface AddContentCatalogProps {
 }
 
 const CAT_BTN_BASE =
-  'min-h-11 px-3 rounded-[var(--radius-voxel)] border-[1.5px] text-xs font-semibold cursor-pointer transition-colors';
+  'min-h-11 min-w-11 px-3 rounded-[var(--radius-voxel)] border-[1.5px] text-xs font-semibold cursor-pointer transition-colors';
 
 export function AddContentCatalog({
   isOpen,

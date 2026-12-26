@@ -179,7 +179,10 @@ export function PublishHistoryTab({
     setActionStatus('Exported howdidwegethere-config.json.');
   };
 
+  const isBusy = isPublishing || isDiscarding || rollingBackId !== null;
+
   const importJsonText = (raw: string) => {
+    if (isBusy) return;
     let parsedJson: unknown;
     try {
       parsedJson = JSON.parse(raw);
@@ -206,7 +209,7 @@ export function PublishHistoryTab({
   };
 
   const handleImportFile = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || isBusy) return;
     try {
       const text = await file.text();
       if (!mountedRef.current) return;
@@ -302,13 +305,18 @@ export function PublishHistoryTab({
             <DownloadSimple className="w-4 h-4 shrink-0" aria-hidden={true} />
             <span>Export JSON</span>
           </button>
-          <label htmlFor="import-json-file" className={FILE_LABEL}>
+          <label
+            htmlFor="import-json-file"
+            aria-disabled={isBusy}
+            className={`${FILE_LABEL} ${isBusy ? 'opacity-60 pointer-events-none' : ''}`}
+          >
             <UploadSimple className="w-4 h-4 shrink-0" aria-hidden={true} />
             <span>Import JSON File</span>
             <input
               id="import-json-file"
               type="file"
               accept="application/json,.json"
+              disabled={isBusy}
               className="sr-only"
               onChange={(e) => {
                 void handleImportFile(e.target.files?.[0]);
@@ -321,7 +329,7 @@ export function PublishHistoryTab({
         <div className="flex flex-col gap-1.5">
           <label htmlFor="paste-backup-json" className={LABEL}>Paste Backup JSON</label>
           <textarea id="paste-backup-json" rows={4} value={jsonPaste} onChange={(e) => setJsonPaste(e.target.value)} className={`${FIELD} mc-mono text-xs`} />
-          <button type="button" onClick={() => importJsonText(jsonPaste)} className={`${BTN} self-start`}>
+          <button type="button" disabled={isBusy} onClick={() => importJsonText(jsonPaste)} className={`${BTN} self-start`}>
             Validate & Import JSON
           </button>
         </div>
