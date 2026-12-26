@@ -272,6 +272,46 @@ describe('Card Display Modes & Semantic Link Invariants', () => {
     expect(openSpy).not.toHaveBeenCalled();
   });
 
+  it('triggers vCard and ICS blob downloads from CardPrimaryTrigger as well as notification callbacks', async () => {
+    const user = userEvent.setup();
+    const blobStub = stubBlobDownload();
+    const handlers = makeHandlers();
+
+    try {
+      const vcardLinkItem = makeExternalItem({
+        id: 'vc-card',
+        title: 'Quick vCard',
+        contentType: 'link',
+        actionType: 'vcard',
+        contactMeta: { fullName: 'Minh Đạt', email: 'contact@ths04.id.vn' },
+      });
+
+      const { rerender } = render(
+        <ContentItemRenderer item={vcardLinkItem} handlers={handlers} />,
+      );
+      await user.click(screen.getByRole('button', { name: /^(?!share\b).*quick vcard/i }));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(handlers.onDownloadVCard).toHaveBeenCalledWith(vcardLinkItem);
+      expect(blobStub.clickedDownloads[0]).toMatch(/\.vcf$/i);
+
+      const eventLinkItem = makeExternalItem({
+        id: 'ev-card',
+        title: 'Quick Event',
+        contentType: 'link',
+        actionType: 'event',
+        eventMeta: { startsAt: '2026-10-01T10:00:00Z', venue: 'Online' },
+      });
+
+      rerender(<ContentItemRenderer item={eventLinkItem} handlers={handlers} />);
+      await user.click(screen.getByRole('button', { name: /^(?!share\b).*quick event/i }));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(handlers.onDownloadIcs).toHaveBeenCalledWith(eventLinkItem);
+      expect(blobStub.clickedDownloads[1]).toMatch(/\.ics$/i);
+    } finally {
+      blobStub.restore();
+    }
+  });
+
   it('advances CarouselCard slides with >= 44px Prev/Next and dot controls without nesting', async () => {
     const user = userEvent.setup();
     const handlers = makeHandlers();
@@ -447,6 +487,67 @@ describe('CollectionSection — 4 Layouts & Scheduling Defense-in-Depth', () => 
     );
     expect(container.firstChild).toBeNull();
   });
+
+  it('filters personal-only sections and items out of surface="work" (defense-in-depth)', () => {
+    const handlers = makeHandlers();
+    const personalSection: Section = {
+      id: 'sec-personal',
+      biome: 'jukebox',
+      title: 'Personal Only Shelf',
+      layout: 'list',
+      audience: 'personal',
+      enabled: true,
+      items: [makeExternalItem({ id: 'p-sec-item', title: 'Private Playlist', audience: 'personal' })],
+    };
+
+    const { container, rerender } = render(
+      <CollectionSection
+        section={personalSection}
+        surface="work"
+        now={fixedNow}
+        handlers={handlers}
+      />,
+    );
+    expect(container.firstChild).toBeNull();
+
+    const mixedSection: Section = {
+      id: 'sec-mixed',
+      biome: 'crafting-bench',
+      title: 'Mixed Projects',
+      layout: 'list',
+      audience: 'both',
+      enabled: true,
+      items: [
+        makeExternalItem({ id: 'i-personal', title: 'Meme Thread', audience: 'personal' }),
+        makeExternalItem({ id: 'i-work', title: 'Resume Link', audience: 'work' }),
+        makeExternalItem({ id: 'i-both', title: 'GitHub Repo', audience: 'both' }),
+      ],
+    };
+
+    rerender(
+      <CollectionSection
+        section={mixedSection}
+        surface="work"
+        now={fixedNow}
+        handlers={handlers}
+      />,
+    );
+    expect(screen.queryByText('Meme Thread')).not.toBeInTheDocument();
+    expect(screen.getByText('Resume Link')).toBeInTheDocument();
+    expect(screen.getByText('GitHub Repo')).toBeInTheDocument();
+
+    rerender(
+      <CollectionSection
+        section={mixedSection}
+        surface="overworld"
+        now={fixedNow}
+        handlers={handlers}
+      />,
+    );
+    expect(screen.getByText('Meme Thread')).toBeInTheDocument();
+    expect(screen.queryByText('Resume Link')).not.toBeInTheDocument();
+    expect(screen.getByText('GitHub Repo')).toBeInTheDocument();
+  });
 });
 
 describe('ProfileHeader, TopBar & ProfileFooter', () => {
@@ -474,7 +575,7 @@ describe('ProfileHeader, TopBar & ProfileFooter', () => {
     },
   );
 
-  it.each(HEADER_SHAPES)('applies chalk-voxel shape class "mc-shape-%s"', (headerShape) => {
+  it.each(HEADER_SHAPES)('applies chalk-voxel shape class "mc-shape-%s" inside unclipped drop-shadow wrapper', (headerShape) => {
     const { container } = render(
       <ProfileHeader
         profile={{ ...BASE_PROFILE, headerStyle: 'shape', headerShape }}
@@ -482,7 +583,11 @@ describe('ProfileHeader, TopBar & ProfileFooter', () => {
         surface="overworld"
       />,
     );
-    expect(container.querySelector(`.mc-shape-${headerShape}`)).not.toBeNull();
+    const shaped = container.querySelector(`.mc-shape-${headerShape}`);
+    expect(shaped).not.toBeNull();
+    const shadowWrapper = shaped?.parentElement;
+    expect(shadowWrapper?.className).toContain('drop-shadow(4px_4px_0_var(--chalk-shadow-hard))');
+    expect(shadowWrapper?.className).not.toContain(`mc-shape-${headerShape}`);
   });
 
   it('applies workOverrides cleanly on surface="work" with semantic CTA link', () => {
@@ -587,7 +692,7 @@ describe('EventFooterMeta live countdown & UniversalBlockCard (6 Pro Blocks)', (
     vi.useRealTimers();
   });
 
-  it('ticks countdown live every 1000ms and cleans up interval on unmount', () => {
+  it('ticks countdown live every 1000ms and clears interval once past', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-06-15T12:00:00Z'));
     const clearSpy = vi.spyOn(globalThis, 'clearInterval');
@@ -611,9 +716,56 @@ describe('EventFooterMeta live countdown & UniversalBlockCard (6 Pro Blocks)', (
     act(() => {
       vi.advanceTimersByTime(65000);
     });
-    expect(screen.getByText(/started/i)).toBeInTheDocument();
+    expect(screen.getByText('Live now')).toBeInTheDocument();
+    expect(clearSpy).toHaveBeenCalled();
 
     unmount();
+  });
+
+  it('handles invalid, past, and ended event dates cleanly without running useless intervals', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T12:00:00Z'));
+    const setSpy = vi.spyOn(globalThis, 'setInterval');
+    const clearSpy = vi.spyOn(globalThis, 'clearInterval');
+
+    const { rerender } = render(
+      <EventFooterMeta eventMeta={{ startsAt: 'not-a-date' }} />,
+    );
+    expect(screen.getByText('Date unavailable')).toBeInTheDocument();
+    expect(screen.queryByText(/starts in/i)).toBeNull();
+    expect(screen.queryByText(/invalid date/i)).toBeNull();
+    expect(setSpy).not.toHaveBeenCalled();
+
+    rerender(<EventFooterMeta eventMeta={{ startsAt: '2026-06-15T11:00:00Z' }} />);
+    expect(screen.getByText('Live now')).toBeInTheDocument();
+    expect(setSpy).not.toHaveBeenCalled();
+
+    rerender(
+      <EventFooterMeta
+        eventMeta={{
+          startsAt: '2026-06-15T10:00:00Z',
+          endsAt: '2026-06-15T11:00:00Z',
+        }}
+      />,
+    );
+    expect(screen.getByText('Ended')).toBeInTheDocument();
+    expect(setSpy).not.toHaveBeenCalled();
+
+    rerender(
+      <EventFooterMeta
+        eventMeta={{
+          startsAt: '2026-06-15T11:59:00Z',
+          endsAt: '2026-06-15T12:00:02Z',
+        }}
+      />,
+    );
+    expect(screen.getByText('Live now')).toBeInTheDocument();
+    expect(setSpy).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(screen.getByText('Ended')).toBeInTheDocument();
     expect(clearSpy).toHaveBeenCalled();
   });
 

@@ -107,15 +107,19 @@ export function ProfileHeader({
 
   const renderAvatarFrame = (sizeClass: string) => (
     <div
-      className={`relative shrink-0 p-1 bg-[var(--chalk-card-elev)] border-[1.5px] border-[var(--chalk-border)] shadow-[4px_4px_0_var(--chalk-shadow-hard)] ${shapeClass} ${sizeClass}`.trim()}
+      className={`relative shrink-0 [filter:drop-shadow(4px_4px_0_var(--chalk-shadow-hard))] ${sizeClass}`.trim()}
     >
-      <SafeImage
-        src={profile.avatarUrl}
-        alt={displayName}
-        fallbackLabel={displayName}
-        loading="eager"
-        className={`w-full h-full object-cover ${shapeClass}`}
-      />
+      <div className={`w-full h-full p-[2px] bg-[var(--chalk-border)] ${shapeClass}`}>
+        <div className={`w-full h-full p-0.5 bg-[var(--chalk-card-elev)] ${shapeClass}`}>
+          <SafeImage
+            src={profile.avatarUrl}
+            alt={displayName}
+            fallbackLabel={displayName}
+            loading="eager"
+            className={`w-full h-full object-cover ${shapeClass}`}
+          />
+        </div>
+      </div>
     </div>
   );
 

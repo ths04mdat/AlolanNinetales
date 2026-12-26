@@ -11,7 +11,7 @@ import {
   MapPin,
   Tag,
 } from '@phosphor-icons/react';
-import { generateIcsCalendar, generateVCard, inspectFileUrl } from '../../../shared/contentUtils';
+import { inspectFileUrl } from '../../../shared/contentUtils';
 import { resolveLocalizedText } from '../../../shared/i18n';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
 import en from '../../i18n/en.json';
@@ -21,8 +21,9 @@ import {
   CardVisualThumb,
   EventFooterMeta,
   ShareDotsButton,
+  downloadItemIcs,
+  downloadItemVCard,
   resolveHighlightClass,
-  triggerBlobDownload,
   type BaseCardProps,
 } from './cardShared';
 
@@ -60,11 +61,6 @@ function renderSafeInlineMarkdown(text: string): ReactNode[] {
 
   if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
   return nodes;
-}
-
-function toFileSlug(value: string): string {
-  const slug = value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
-  return slug || 'item';
 }
 
 export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: BaseCardProps) {
@@ -172,8 +168,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
     const handleDownloadVCard = () => {
       if (!contact) return;
       track();
-      handlers.onDownloadVCard?.(item);
-      triggerBlobDownload(generateVCard(contact, title), `${toFileSlug(contact.fullName)}.vcf`, 'text/vcard;charset=utf-8');
+      downloadItemVCard(item, title, handlers);
     };
 
     return (
@@ -223,12 +218,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
     const handleDownloadIcs = () => {
       if (!eventMeta) return;
       track();
-      handlers.onDownloadIcs?.(item);
-      try {
-        triggerBlobDownload(generateIcsCalendar(eventMeta, title), `${toFileSlug(title)}.ics`, 'text/calendar;charset=utf-8');
-      } catch {
-        // Ignore invalid event dates gracefully.
-      }
+      downloadItemIcs(item, title, handlers);
     };
 
     return (

@@ -266,8 +266,8 @@ body {
 .redstone-dot::after {
   content: "";
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 10px;
+  left: 10px;
   width: 8px;
   height: 8px;
   border-radius: 9999px;
@@ -275,6 +275,7 @@ body {
   border: 1.5px solid var(--chalk-board);
   animation: mc-redstone-blink 2.2s ease-in-out infinite;
   pointer-events: none;
+  z-index: 2;
 }
 
 /* === TYPOGRAPHY & MOTION UTILITIES === */

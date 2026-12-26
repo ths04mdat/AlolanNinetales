@@ -3,10 +3,17 @@ import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { resolveLocalizedText, type Locale } from '../../../shared/i18n';
 import { BIOME_META } from '../../../shared/motifs';
 import { isItemScheduledVisible } from '../../../shared/schedule';
-import type { Section } from '../../../shared/schema';
+import type { AudienceScope, Section } from '../../../shared/schema';
 import en from '../../i18n/en.json';
 import { ContentItemRenderer } from '../cards/ContentItemRenderer';
 import { resolveSafeTokenVar, type CardActionHandlers } from '../cards/cardShared';
+
+function matchesSurface(audience: AudienceScope, surface: 'overworld' | 'work'): boolean {
+  if (audience === 'both') {
+    return true;
+  }
+  return surface === 'overworld' ? audience === 'personal' : audience === 'work';
+}
 
 export interface CollectionSectionProps {
   section: Section;
@@ -20,6 +27,7 @@ export interface CollectionSectionProps {
 
 export function CollectionSection({
   section,
+  surface,
   locale = 'en',
   activeEffectId = null,
   now,
@@ -30,8 +38,14 @@ export function CollectionSection({
   const trackRef = useRef<HTMLDivElement | null>(null);
 
   const visibleItems = useMemo(() => {
+    if (!matchesSurface(section.audience, surface)) {
+      return [];
+    }
     const referenceNow = now ?? new Date();
     return section.items.filter((item) => {
+      if (!matchesSurface(item.audience, surface)) {
+        return false;
+      }
       if (!isItemScheduledVisible(item, referenceNow)) {
         return false;
       }
@@ -43,9 +57,9 @@ export function CollectionSection({
       }
       return true;
     });
-  }, [activeEffectId, now, section.items]);
+  }, [activeEffectId, now, section.audience, section.items, surface]);
 
-  if (!section.enabled || visibleItems.length === 0) {
+  if (!section.enabled || !matchesSurface(section.audience, surface) || visibleItems.length === 0) {
     return null;
   }
 

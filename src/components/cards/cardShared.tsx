@@ -10,7 +10,12 @@ import {
   MapPin,
   Play,
 } from '@phosphor-icons/react';
-import { formatCountdown, inspectFileUrl } from '../../../shared/contentUtils';
+import {
+  formatCountdown,
+  generateIcsCalendar,
+  generateVCard,
+  inspectFileUrl,
+} from '../../../shared/contentUtils';
 import type { Locale } from '../../../shared/i18n';
 import { resolveItemVisual, type BiomeId } from '../../../shared/motifs';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
@@ -26,7 +31,9 @@ export interface CardActionHandlers {
   onOpenEmbed?: (item: LinkItem) => void;
   onOpenVault?: (item: LinkItem) => void;
   onDownloadFile?: (item: LinkItem) => void;
+  /** Notification/analytics callback fired after the card triggers the `.vcf` blob download. */
   onDownloadVCard?: (item: LinkItem) => void;
+  /** Notification/analytics callback fired after the card triggers the `.ics` blob download. */
   onDownloadIcs?: (item: LinkItem) => void;
   onCopyText?: (text: string, item?: LinkItem) => void;
   soundEnabled?: boolean;
@@ -84,6 +91,11 @@ export function resolveHighlightClass(highlight: HighlightStyle): string {
   return HIGHLIGHT_CLASSES[highlight] ?? '';
 }
 
+export function toDownloadSlug(value: string): string {
+  const slug = value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+  return slug || 'item';
+}
+
 export function triggerBlobDownload(content: string, fileName: string, mimeType: string): void {
   if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return;
   const objectUrl = URL.createObjectURL(new Blob([content], { type: mimeType }));
@@ -95,6 +107,26 @@ export function triggerBlobDownload(content: string, fileName: string, mimeType:
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+export function downloadItemVCard(item: LinkItem, title: string, handlers: CardActionHandlers): boolean {
+  if (!item.contactMeta) return false;
+  const vcf = generateVCard(item.contactMeta, title);
+  triggerBlobDownload(vcf, `${toDownloadSlug(item.contactMeta.fullName)}.vcf`, 'text/vcard;charset=utf-8');
+  handlers.onDownloadVCard?.(item);
+  return true;
+}
+
+export function downloadItemIcs(item: LinkItem, title: string, handlers: CardActionHandlers): boolean {
+  if (!item.eventMeta) return false;
+  try {
+    const ics = generateIcsCalendar(item.eventMeta, title);
+    triggerBlobDownload(ics, `${toDownloadSlug(title)}.ics`, 'text/calendar;charset=utf-8');
+    handlers.onDownloadIcs?.(item);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export interface CardVisualThumbProps {
@@ -211,8 +243,8 @@ export function CardPrimaryTrigger({
     track();
     if (effectiveAction.kind === 'embed') handlers.onOpenEmbed?.(item);
     else if (effectiveAction.kind === 'vault') handlers.onOpenVault?.(item);
-    else if (effectiveAction.kind === 'vcard') handlers.onDownloadVCard?.(item);
-    else if (effectiveAction.kind === 'event') handlers.onDownloadIcs?.(item);
+    else if (effectiveAction.kind === 'vcard') downloadItemVCard(item, item.title, handlers);
+    else if (effectiveAction.kind === 'event') downloadItemIcs(item, item.title, handlers);
   };
 
   return (
@@ -268,21 +300,48 @@ export interface EventFooterMetaProps {
 }
 
 export function EventFooterMeta({ eventMeta, className = '' }: EventFooterMetaProps) {
+  const startMs = Date.parse(eventMeta.startsAt);
+  const parsedEndMs = eventMeta.endsAt ? Date.parse(eventMeta.endsAt) : NaN;
+  const endMs = !Number.isNaN(startMs) && !Number.isNaN(parsedEndMs) && parsedEndMs > startMs
+    ? parsedEndMs
+    : null;
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    const id = globalThis.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => globalThis.clearInterval(id);
-  }, [eventMeta.startsAt]);
+    if (Number.isNaN(startMs)) return;
+    const stopAtMs = endMs ?? startMs;
+    if (Date.now() >= stopAtMs) return;
 
-  const countdown = formatCountdown(eventMeta.startsAt, new Date(nowMs));
+    const id = globalThis.setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= stopAtMs) {
+        globalThis.clearInterval(id);
+      }
+    }, 1000);
+    return () => globalThis.clearInterval(id);
+  }, [startMs, endMs]);
+
+  const isInvalid = Number.isNaN(startMs);
+  const isEnded = !isInvalid && endMs !== null && nowMs >= endMs;
+  const isLive = !isInvalid && !isEnded && nowMs >= startMs;
+  const countdown = !isInvalid && !isLive && !isEnded
+    ? formatCountdown(eventMeta.startsAt, new Date(nowMs))
+    : null;
 
   return (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--chalk-dust)] ${className}`.trim()}>
       <span className="inline-flex items-center gap-1.5 text-[var(--mc-redstone)]">
         <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        {!countdown.isPast && <span>{en.cards.liveCountdown}</span>}
-        <span className="mc-mono mc-tabular font-semibold">{countdown.label}</span>
+        {isInvalid && <span className="mc-mono">Date unavailable</span>}
+        {isEnded && <span className="mc-mono font-semibold">{en.cards.eventEnded}</span>}
+        {isLive && <span className="mc-mono font-semibold">{en.cards.eventStarted}</span>}
+        {countdown && (
+          <>
+            <span>{en.cards.liveCountdown}</span>
+            <span className="mc-mono mc-tabular font-semibold">{countdown.label}</span>
+          </>
+        )}
       </span>
       {eventMeta.venue && (
         <span className="inline-flex items-center gap-1 text-[var(--chalk-dust)]">
