@@ -16,6 +16,7 @@ export interface AdvancementToastProps {
   surface: 'overworld' | 'work';
   onDismiss: () => void;
   dismissLabel?: string;
+  allowOnWorkTransition?: boolean;
 }
 
 function prefersReducedMotion(): boolean {
@@ -34,8 +35,9 @@ export function AdvancementToast({
   surface,
   onDismiss,
   dismissLabel,
+  allowOnWorkTransition = false,
 }: AdvancementToastProps) {
-  if (!advancement || surface === 'work' || prefersReducedMotion()) {
+  if (!advancement || (surface === 'work' && !allowOnWorkTransition) || prefersReducedMotion()) {
     return null;
   }
 
