@@ -24,16 +24,12 @@ import {
   type SyncedAvatarRow,
   type VaultDocumentMeta,
 } from '../../lib/studioApiClient';
+import { AppearanceTab } from './AppearanceTab';
 import { LinksTab } from './LinksTab';
 import { StudioPreviewPane } from './StudioPreviewPane';
+import { WorkAndVaultTab } from './WorkAndVaultTab';
 
-export type StudioTabId =
-  | 'links'
-  | 'appearance'
-  | 'work-vault'
-  | 'shortlinks-analytics'
-  | 'sync-widgets'
-  | 'publish';
+export type StudioTabId = 'links' | 'appearance' | 'work-vault' | 'shortlinks-analytics' | 'sync-widgets' | 'publish';
 
 export type StudioSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 type StudioLoadState = 'loading' | 'ready' | 'auth-error' | 'error';
@@ -60,8 +56,8 @@ interface TabDefinition {
 const DRAFT_SAVE_DEBOUNCE_MS = 600;
 const STUDIO_TABS: ReadonlyArray<TabDefinition> = [
   { id: 'links', label: 'Links', heading: 'Links & Profile', description: 'Edit profile identity, organize biome sections, reorder cards, schedule windows, and add content templates.', Icon: LinkSimple },
-  { id: 'appearance', label: 'Appearance', heading: 'Appearance & Themes', description: 'Chalk dust, header shapes, surface intensity, and localization toggles will live here.', Icon: Palette },
-  { id: 'work-vault', label: 'Work & Vault', heading: 'Work Surface & PDF Vault', description: 'Recruiter /work overrides and client-side redacted WebP vault baking will live here.', Icon: Briefcase },
+  { id: 'appearance', label: 'Appearance', heading: 'Appearance & Themes', description: 'Configure identity, header style, voxel avatar shape, chalk atmosphere, hotbar socials, status effects, and locales.', Icon: Palette },
+  { id: 'work-vault', label: 'Work & Vault', heading: 'Work Surface & PDF Vault', description: 'Customize recruiter /work overrides and bake client-side redacted WebP vault documents.', Icon: Briefcase },
   { id: 'shortlinks-analytics', label: 'Shortlinks & Analytics', heading: 'Shortlinks & Analytics', description: 'Edge /go/:slug shortlink CRUD and 7/30/90-day privacy-safe analytics charts will live here.', Icon: ChartBar },
   { id: 'sync-widgets', label: 'Sync & Widgets', heading: 'Avatar Sync & Live Widgets', description: 'Manual account avatar syncing and Spotify/GitHub widget configuration will live here.', Icon: ArrowsClockwise },
   { id: 'publish', label: 'Publish', heading: 'Publish & Revisions', description: 'Publish draft to production, bake 1200x630 OG PNG cards, discard changes, or roll back.', Icon: CloudArrowUp },
@@ -105,13 +101,8 @@ export default function StudioApp() {
         setDraftConfig(state.draft);
         setPublishedConfig(state.published);
         setMeta({
-          draftEtag: state.draftEtag,
-          publishedEtag: state.publishedEtag,
-          hasUnpublishedChanges: state.hasUnpublishedChanges,
-          revisions: state.revisions,
-          shortlinks: state.shortlinks,
-          syncedAvatars: state.syncedAvatars,
-          vaultDocs: state.vaultDocs,
+          draftEtag: state.draftEtag, publishedEtag: state.publishedEtag, hasUnpublishedChanges: state.hasUnpublishedChanges,
+          revisions: state.revisions, shortlinks: state.shortlinks, syncedAvatars: state.syncedAvatars, vaultDocs: state.vaultDocs,
         });
         setSaveStatus('idle');
         setSaveError(null);
@@ -159,13 +150,7 @@ export default function StudioApp() {
           .then((saved) => {
             if (seq !== saveSeqRef.current || controller.signal.aborted) return;
             setMeta((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    draftEtag: saved.etag,
-                    hasUnpublishedChanges: saved.etag !== publishedEtagRef.current,
-                  }
-                : prev,
+              prev ? { ...prev, draftEtag: saved.etag, hasUnpublishedChanges: saved.etag !== publishedEtagRef.current } : prev,
             );
             setSaveStatus('saved');
             setSaveError(null);
@@ -181,6 +166,15 @@ export default function StudioApp() {
             setSaveError(error instanceof Error ? error.message : 'Failed to save draft');
           });
       }, DRAFT_SAVE_DEBOUNCE_MS);
+    },
+    [],
+  );
+
+  const handleVaultDocsChange = useCallback(
+    (updater: VaultDocumentMeta[] | ((prev: VaultDocumentMeta[]) => VaultDocumentMeta[])) => {
+      setMeta((prev) =>
+        prev ? { ...prev, vaultDocs: typeof updater === 'function' ? updater(prev.vaultDocs) : updater } : prev,
+      );
     },
     [],
   );
@@ -328,10 +322,17 @@ export default function StudioApp() {
             <p className="m-0 text-sm leading-relaxed text-[var(--chalk-dust)]">{activeTabDef.description}</p>
 
             {activeTabDef.id === 'links' && (
-              <LinksTab
+              <LinksTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} />
+            )}
+            {activeTabDef.id === 'appearance' && (
+              <AppearanceTab config={draftConfig} onChangeConfig={handleDraftChange} />
+            )}
+            {activeTabDef.id === 'work-vault' && (
+              <WorkAndVaultTab
                 config={draftConfig}
                 vaultDocs={meta.vaultDocs}
                 onChangeConfig={handleDraftChange}
+                onVaultDocsChange={handleVaultDocsChange}
               />
             )}
           </section>
