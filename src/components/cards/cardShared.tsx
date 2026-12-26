@@ -9,7 +9,7 @@ import {
   Lock,
   MapPin,
   Play,
-} from '@phosphor-icons/react';
+} from '../common/ChalkUiIcons';
 import {
   formatCountdown,
   generateIcsCalendar,

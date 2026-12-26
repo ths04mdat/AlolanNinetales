@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight } from '../common/ChalkUiIcons';
 import { resolveLocalizedText } from '../../../shared/i18n';
 import en from '../../i18n/en.json';
 import { SafeImage } from '../common/SafeImage';

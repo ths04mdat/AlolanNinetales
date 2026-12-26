@@ -6,6 +6,7 @@ rcm/
 
 # Cloudflare local state & secrets
 .wrangler/
+.cloudflare/
 .dev.vars
 
 # Dependencies & builds

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CaretLeft, CaretRight, ShieldCheck, WarningCircle } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight } from '../common/ChalkUiIcons';
+import { ShieldCheck, WarningCircle } from './modalIcons';
 import en from '../../i18n/en.json';
 import { fetchVaultMeta, type VaultMetaResponse } from '../../lib/apiClient';
+import { validateVaultPageUrl } from '../../lib/publicAppHelpers';
 import { ChalkLockIcon } from '../common/ChalkIcons';
 import { ModalShell } from '../common/ModalShell';
 
@@ -15,6 +17,7 @@ export interface VaultViewerModalLabels {
   error: string;
   unavailable: string;
   protectionNote: string;
+  retry: string;
   close: string;
 }
 
@@ -37,46 +40,13 @@ const DEFAULT_LABELS: VaultViewerModalLabels = {
   error: en.vault.error,
   unavailable: en.vault.unavailable,
   protectionNote: en.vault.protectionNote,
+  retry: en.errors.retry,
   close: en.modals.close,
 };
 
-const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
-
-function validateVaultPageUrl(raw: string): string | null {
-  if (typeof raw !== 'string') {
-    return null;
-  }
-  const trimmed = raw.trim();
-  if (!trimmed || CONTROL_CHAR_RE.test(trimmed)) {
-    return null;
-  }
-  if (trimmed.startsWith('//') || trimmed.startsWith('/\\') || trimmed.includes('\\')) {
-    return null;
-  }
-  if (trimmed.startsWith('/api/vault/')) {
-    const cleanPath = trimmed.split('?')[0]?.split('#')[0] ?? trimmed;
-    return cleanPath.split('/').some((seg) => seg === '..') ? null : trimmed;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    const sameOrigin =
-      typeof window !== 'undefined' ? parsed.origin === window.location.origin : false;
-    if (
-      sameOrigin &&
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      parsed.pathname.startsWith('/api/vault/')
-    ) {
-      return trimmed;
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 /**
  * View-only document vault modal painting signed flattened WebP pages onto an HTML5 canvas
- * with context-menu suppression and zero download or print controls.
+ * with context-menu suppression, retry/navigation resilience, and zero download or print controls.
  */
 export function VaultViewerModal({
   isOpen,
@@ -91,7 +61,10 @@ export function VaultViewerModal({
   const [pageIndex, setPageIndex] = useState(0);
   const [metaLoading, setMetaLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [metaError, setMetaError] = useState<string | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [metaRetryNonce, setMetaRetryNonce] = useState(0);
+  const [pageRetryNonce, setPageRetryNonce] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -100,57 +73,52 @@ export function VaultViewerModal({
       setPageIndex(0);
       setMetaLoading(false);
       setPageLoading(false);
-      setErrorMessage(null);
+      setMetaError(null);
+      setPageError(null);
       return;
     }
 
     const controller = new AbortController();
     let cancelled = false;
-
     setMeta(null);
     setPageIndex(0);
     setMetaLoading(true);
     setPageLoading(false);
-    setErrorMessage(null);
+    setMetaError(null);
+    setPageError(null);
 
     void fetchVaultMeta(docId, surface, controller.signal)
       .then((result) => {
-        if (cancelled) {
-          return;
-        }
+        if (cancelled) return;
         if (!result.pages || result.pages.length === 0) {
-          setErrorMessage(copy.unavailable);
+          setMetaError(copy.unavailable);
         } else {
           setMeta(result);
         }
       })
       .catch(() => {
         if (!cancelled && !controller.signal.aborted) {
-          setErrorMessage(copy.error);
+          setMetaError(copy.error);
         }
       })
       .finally(() => {
-        if (!cancelled) {
-          setMetaLoading(false);
-        }
+        if (!cancelled) setMetaLoading(false);
       });
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [isOpen, docId, surface, copy.error, copy.unavailable]);
+  }, [isOpen, docId, surface, metaRetryNonce, copy.error, copy.unavailable]);
 
   const activePage = meta?.pages[pageIndex] ?? null;
 
   useEffect(() => {
-    if (!isOpen || !activePage) {
-      return;
-    }
+    if (!isOpen || !activePage) return;
 
     const safePageUrl = validateVaultPageUrl(activePage.url);
     if (!safePageUrl) {
-      setErrorMessage(copy.error);
+      setPageError(copy.error);
       setPageLoading(false);
       return;
     }
@@ -168,20 +136,15 @@ export function VaultViewerModal({
     };
 
     setPageLoading(true);
-    setErrorMessage(null);
+    setPageError(null);
 
     void fetch(safePageUrl, { signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`Vault page fetch failed (${response.status})`);
-        }
+        if (!response.ok) throw new Error(`Vault page fetch failed (${response.status})`);
         const blob = await response.blob();
-        if (cancelled) {
-          return;
-        }
-        if (typeof URL.createObjectURL !== 'function') {
-          throw new Error('Object URL unavailable');
-        }
+        if (cancelled) return;
+        if (typeof URL.createObjectURL !== 'function') throw new Error('Object URL unavailable');
+
         objectUrl = URL.createObjectURL(blob);
         const img = new Image();
         decoderImg = img;
@@ -210,7 +173,7 @@ export function VaultViewerModal({
         img.onerror = () => {
           releaseObjectUrl();
           if (!cancelled) {
-            setErrorMessage(copy.error);
+            setPageError(copy.error);
             setPageLoading(false);
           }
         };
@@ -220,7 +183,7 @@ export function VaultViewerModal({
       .catch(() => {
         releaseObjectUrl();
         if (!cancelled && !controller.signal.aborted) {
-          setErrorMessage(copy.error);
+          setPageError(copy.error);
           setPageLoading(false);
         }
       });
@@ -234,7 +197,7 @@ export function VaultViewerModal({
       }
       releaseObjectUrl();
     };
-  }, [isOpen, activePage, copy.error]);
+  }, [isOpen, activePage, pageRetryNonce, copy.error]);
 
   const totalPages = meta?.pages.length ?? 0;
   const displayTitle = meta?.title ?? title;
@@ -246,13 +209,7 @@ export function VaultViewerModal({
       : '';
 
   return (
-    <ModalShell
-      isOpen={isOpen}
-      onClose={onClose}
-      title={displayTitle}
-      closeLabel={copy.close}
-      maxWidthClass="max-w-3xl"
-    >
+    <ModalShell isOpen={isOpen} onClose={onClose} title={displayTitle} closeLabel={copy.close} maxWidthClass="max-w-3xl">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="mc-mono inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--mc-emerald)] text-[var(--mc-emerald)]">
@@ -260,18 +217,22 @@ export function VaultViewerModal({
             <span>{copy.viewOnlyBadge}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 text-[var(--chalk-dust)]">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--mc-emerald)]" aria-hidden="true" />
+            <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--mc-emerald)]" aria-hidden={true} />
             <span>{meta?.watermarkText ?? copy.watermarkNote}</span>
           </span>
         </div>
 
-        {errorMessage ? (
-          <div
-            role="alert"
-            className="flex flex-col items-center gap-2 p-6 text-center rounded-[var(--radius-voxel)] border border-[var(--mc-redstone)] bg-[var(--chalk-tile)]"
-          >
-            <WarningCircle className="w-7 h-7 text-[var(--mc-redstone)]" aria-hidden="true" />
-            <p className="m-0 text-sm text-[var(--chalk-white)]">{errorMessage}</p>
+        {metaError ? (
+          <div role="alert" className="flex flex-col items-center gap-3 p-6 text-center rounded-[var(--radius-voxel)] border border-[var(--mc-redstone)] bg-[var(--chalk-tile)]">
+            <WarningCircle className="w-7 h-7 text-[var(--mc-redstone)]" aria-hidden={true} />
+            <p className="m-0 text-sm text-[var(--chalk-white)]">{metaError}</p>
+            <button
+              type="button"
+              onClick={() => setMetaRetryNonce((n) => n + 1)}
+              className="min-w-11 min-h-11 px-4 rounded-[var(--radius-voxel)] bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border border-[var(--mc-torch)] text-xs sm:text-sm font-semibold cursor-pointer"
+            >
+              {copy.retry}
+            </button>
           </div>
         ) : (
           <div
@@ -283,19 +244,28 @@ export function VaultViewerModal({
               draggable={false}
               onContextMenu={(event) => event.preventDefault()}
               role="img"
-              aria-label={
-                totalPages > 0 ? `${displayTitle} — ${pageStatus}` : displayTitle
-              }
+              aria-label={totalPages > 0 ? `${displayTitle} — ${pageStatus}` : displayTitle}
               className={`block w-full h-auto max-h-[65vh] object-contain select-none rounded-[var(--radius-voxel)] ${
-                metaLoading || pageLoading ? 'opacity-40' : 'opacity-100'
+                pageError ? 'hidden' : metaLoading || pageLoading ? 'opacity-40' : 'opacity-100'
               }`}
             />
 
-            {(metaLoading || pageLoading) && (
-              <div
-                aria-live="polite"
-                className="absolute inset-0 flex items-center justify-center pointer-events-none"
-              >
+            {pageError && (
+              <div role="alert" className="flex flex-col items-center gap-3 p-6 text-center">
+                <WarningCircle className="w-7 h-7 text-[var(--mc-redstone)]" aria-hidden={true} />
+                <p className="m-0 text-sm text-[var(--chalk-white)]">{pageError}</p>
+                <button
+                  type="button"
+                  onClick={() => setPageRetryNonce((n) => n + 1)}
+                  className="min-w-11 min-h-11 px-4 rounded-[var(--radius-voxel)] bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border border-[var(--mc-torch)] text-xs sm:text-sm font-semibold cursor-pointer"
+                >
+                  {copy.retry}
+                </button>
+              </div>
+            )}
+
+            {!pageError && (metaLoading || pageLoading) && (
+              <div aria-live="polite" className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <span className="px-3 py-1.5 rounded-[var(--radius-voxel)] bg-[var(--chalk-card-elev)] border border-[var(--chalk-border)] text-xs text-[var(--chalk-white)]">
                   {copy.loading}
                 </span>
@@ -304,7 +274,7 @@ export function VaultViewerModal({
           </div>
         )}
 
-        {!errorMessage && totalPages > 1 && (
+        {!metaError && totalPages > 1 && (
           <div className="flex items-center justify-between gap-2 pt-1">
             <button
               type="button"
@@ -312,7 +282,7 @@ export function VaultViewerModal({
               onClick={() => setPageIndex((prev) => Math.max(0, prev - 1))}
               className="min-w-11 min-h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-voxel)] border-[1.5px] border-[var(--chalk-line)] bg-[var(--chalk-tile)] text-xs sm:text-sm font-medium text-[var(--chalk-white)] hover:border-[var(--mc-torch)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
-              <CaretLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <CaretLeft className="w-4 h-4 shrink-0" aria-hidden={true} />
               <span>{copy.prevPage}</span>
             </button>
 
@@ -327,7 +297,7 @@ export function VaultViewerModal({
               className="min-w-11 min-h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-voxel)] border-[1.5px] border-[var(--chalk-line)] bg-[var(--chalk-tile)] text-xs sm:text-sm font-medium text-[var(--chalk-white)] hover:border-[var(--mc-torch)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               <span>{copy.nextPage}</span>
-              <CaretRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <CaretRight className="w-4 h-4 shrink-0" aria-hidden={true} />
             </button>
           </div>
         )}

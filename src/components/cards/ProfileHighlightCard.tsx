@@ -1,4 +1,4 @@
-import { SealCheck } from '@phosphor-icons/react';
+import { SealCheck } from '../common/ChalkUiIcons';
 import { resolveLocalizedText } from '../../../shared/i18n';
 import en from '../../i18n/en.json';
 import { ChalkPlatformIcon } from '../common/ChalkIcons';

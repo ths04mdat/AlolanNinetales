@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { LinkedinLogo, WhatsappLogo } from '@phosphor-icons/react';
-import { buildShareTargets, type SharePlatform } from '../../../shared/contentUtils';
+import { LinkedinLogo, WhatsappLogo } from './modalIcons';
+import { buildShareTargets, type SharePlatform } from '../../../shared/embedAndShare';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
 import en from '../../i18n/en.json';
 import { copyToClipboard } from '../../lib/clipboard';
@@ -57,12 +57,29 @@ const DEFAULT_LABELS: ShareModalLabels = {
 
 function renderShareIcon(id: SharePlatform) {
   if (id === 'whatsapp') {
-    return <WhatsappLogo className="w-5 h-5 shrink-0 text-[var(--mc-emerald)]" aria-hidden="true" />;
+    return <WhatsappLogo className="w-5 h-5 shrink-0 text-[var(--mc-emerald)]" aria-hidden={true} />;
   }
   if (id === 'linkedin') {
-    return <LinkedinLogo className="w-5 h-5 shrink-0 text-[var(--mc-diamond)]" aria-hidden="true" />;
+    return <LinkedinLogo className="w-5 h-5 shrink-0 text-[var(--mc-diamond)]" aria-hidden={true} />;
   }
   return <ChalkPlatformIcon name={id} className="w-5 h-5 shrink-0 text-[var(--chalk-white)]" />;
+}
+
+function getMessengerTarget(safeUrl: string): { href: string; isMobile: boolean } | null {
+  try {
+    const parsed = new URL(safeUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  const isMobile =
+    typeof navigator !== 'undefined' &&
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  return isMobile
+    ? { href: `fb-messenger://share/?link=${encodeURIComponent(safeUrl)}`, isMobile: true }
+    : { href: 'https://www.messenger.com/', isMobile: false };
 }
 
 /**
@@ -97,6 +114,10 @@ export function ShareModal({
   const shareTargets = useMemo(
     () => (safeUrl ? buildShareTargets(safeUrl, title) : []),
     [safeUrl, title],
+  );
+  const messengerTarget = useMemo(
+    () => (safeUrl ? getMessengerTarget(safeUrl) : null),
+    [safeUrl],
   );
 
   const clearCopyTimer = () => {
@@ -273,6 +294,32 @@ export function ShareModal({
                     <span className="truncate">{target.label}</span>
                   </a>
                 ))}
+                {messengerTarget && safeUrl && (
+                  <a
+                    href={messengerTarget.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      if (!messengerTarget.isMobile) {
+                        void copyToClipboard(safeUrl);
+                      }
+                    }}
+                    aria-label={
+                      messengerTarget.isMobile
+                        ? 'Messenger'
+                        : 'Messenger (copies link for desktop chat)'
+                    }
+                    className="col-span-2 min-h-11 min-w-11 px-3 py-2 inline-flex items-center justify-center gap-2.5 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--chalk-line)] text-sm font-medium text-[var(--chalk-white)] hover:border-[var(--mc-diamond)] hover:bg-[var(--chalk-tile-active)] transition-colors"
+                  >
+                    <ChalkPlatformIcon
+                      name="facebook"
+                      className="w-5 h-5 shrink-0 text-[var(--mc-diamond)]"
+                    />
+                    <span className="truncate">
+                      {messengerTarget.isMobile ? 'Messenger' : 'Messenger (Copy & Open)'}
+                    </span>
+                  </a>
+                )}
               </div>
             ) : (
               <div

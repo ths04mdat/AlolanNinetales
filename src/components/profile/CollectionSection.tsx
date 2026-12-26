@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight } from '../common/ChalkUiIcons';
 import { resolveLocalizedText, type Locale } from '../../../shared/i18n';
 import { BIOME_META } from '../../../shared/motifs';
 import { isItemScheduledVisible } from '../../../shared/schedule';

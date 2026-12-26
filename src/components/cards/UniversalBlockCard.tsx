@@ -10,7 +10,7 @@ import {
   Lock,
   MapPin,
   Tag,
-} from '@phosphor-icons/react';
+} from '../common/ChalkUiIcons';
 import { inspectFileUrl } from '../../../shared/contentUtils';
 import { resolveLocalizedText } from '../../../shared/i18n';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';

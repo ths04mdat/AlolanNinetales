@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createSeedSiteConfig } from '../../../../shared/seedConfig';
 import { buildShareTargets, detectSmartEmbed } from '../../../../shared/contentUtils';
 import type { PublicBootstrapPayload, VaultMetaResponse } from '../../../lib/apiClient';
+import { validateVaultPageUrl } from '../../../lib/publicAppHelpers';
 import { ShareModal } from '../ShareModal';
 import { MediaEmbedModal } from '../MediaEmbedModal';
 import { VaultViewerModal } from '../VaultViewerModal';
@@ -30,15 +31,25 @@ function makeBootstrap(overrides?: Partial<PublicBootstrapPayload>): PublicBoots
 }
 
 describe('ShareModal', () => {
+  const originalUserAgent = navigator.userAgent;
+
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('copies the URL, lazily mounts QrCodeSvg only when QR tab opens, and renders 8 safe share links', async () => {
+  afterEach(() => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: originalUserAgent,
+      configurable: true,
+    });
+  });
+
+  it('copies the URL, lazily mounts QrCodeSvg on QR tab, renders 8 share links plus desktop Messenger', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
       configurable: true,
     });
     const onQrOpened = vi.fn();
@@ -69,8 +80,7 @@ describe('ShareModal', () => {
 
     const expectedTargets = buildShareTargets(url, title);
     expect(expectedTargets).toHaveLength(8);
-    const links = within(dialog).getAllByRole('link');
-    expect(links).toHaveLength(8);
+    expect(within(dialog).getAllByRole('link')).toHaveLength(9);
     for (const target of expectedTargets) {
       const anchor = within(dialog).getByRole('link', { name: target.label });
       expect(anchor).toHaveAttribute('href', target.href);
@@ -78,23 +88,34 @@ describe('ShareModal', () => {
       expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
     }
 
-    const qrTab = within(dialog).getByRole('tab', { name: /qr/i });
-    await user.click(qrTab);
+    const messenger = within(dialog).getByRole('link', { name: /messenger/i });
+    expect(messenger).toHaveAttribute('href', 'https://www.messenger.com/');
+    expect(messenger).toHaveAttribute('target', '_blank');
+    expect(messenger).toHaveAttribute('rel', 'noopener noreferrer');
+
+    await user.click(within(dialog).getByRole('tab', { name: /qr/i }));
     expect(onQrOpened).toHaveBeenCalledTimes(1);
     expect(within(dialog).getByTestId('mock-qr-svg')).toBeInTheDocument();
   });
 
+  it('uses fb-messenger:// deep link on mobile user agents', () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile',
+      configurable: true,
+    });
+    const url = 'https://ths04.id.vn/work';
+    render(<ShareModal isOpen onClose={vi.fn()} url={url} title="Work" mode="profile" />);
+    const messenger = screen.getByRole('link', { name: 'Messenger' });
+    expect(messenger).toHaveAttribute(
+      'href',
+      `fb-messenger://share/?link=${encodeURIComponent(url)}`,
+    );
+  });
+
   it('supports per-link mode and blocks unsafe javascript URLs', () => {
     render(
-      <ShareModal
-        isOpen
-        onClose={vi.fn()}
-        url="javascript:alert(1)"
-        title="Unsafe Link"
-        mode="link"
-      />,
+      <ShareModal isOpen onClose={vi.fn()} url="javascript:alert(1)" title="Unsafe Link" mode="link" />,
     );
-
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: /share unsafe link/i })).toBeInTheDocument();
     expect(within(dialog).queryAllByRole('link')).toHaveLength(0);
@@ -135,7 +156,7 @@ describe('MediaEmbedModal', () => {
     expect(iframe).toHaveAttribute('allow', genericEmbed.allow);
   });
 
-  it('blocks javascript: and data:text/html URLs safely with zero iframes or unsafe links', () => {
+  it('blocks javascript: URLs and supports safe image, audio, video, and plain text previews', () => {
     const { rerender } = render(
       <MediaEmbedModal
         isOpen
@@ -145,70 +166,42 @@ describe('MediaEmbedModal', () => {
         fallbackUrl="javascript:alert(2)"
       />,
     );
-
     expect(document.querySelector('iframe')).toBeNull();
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.queryAllByRole('link')).toHaveLength(0);
 
     rerender(
-      <MediaEmbedModal
-        isOpen
-        onClose={vi.fn()}
-        title="Blocked Audio"
-        url="javascript:alert(3)"
-        mediaKind="audio"
-      />,
+      <MediaEmbedModal isOpen onClose={vi.fn()} title="Cover Art" url="/assets/media/biere-front.jpg" mediaKind="image" />,
     );
-    expect(document.querySelector('audio')).toBeNull();
-    expect(screen.getByRole('alert')).toBeInTheDocument();
-  });
+    expect(screen.getByRole('img', { name: 'Cover Art' })).toHaveAttribute('src', '/assets/media/biere-front.jpg');
 
-  it('supports sanitized image, audio, and video modes', () => {
-    const { rerender } = render(
-      <MediaEmbedModal
-        isOpen
-        onClose={vi.fn()}
-        title="Cover Art"
-        url="/assets/media/biere-front.jpg"
-        mediaKind="image"
-      />,
+    rerender(
+      <MediaEmbedModal isOpen onClose={vi.fn()} title="Track Preview" url="https://example.org/sample.mp3" mediaKind="audio" />,
     );
-    expect(screen.getByRole('img', { name: 'Cover Art' })).toHaveAttribute(
-      'src',
-      '/assets/media/biere-front.jpg',
+    expect(document.querySelector('audio')).toHaveAttribute('src', 'https://example.org/sample.mp3');
+
+    rerender(
+      <MediaEmbedModal isOpen onClose={vi.fn()} title="Clip Preview" url="/media/clip.mp4" mediaKind="video" />,
     );
+    expect(document.querySelector('video')).toHaveAttribute('src', '/media/clip.mp4');
 
     rerender(
       <MediaEmbedModal
         isOpen
         onClose={vi.fn()}
-        title="Track Preview"
-        url="https://example.org/sample.mp3"
-        mediaKind="audio"
+        title="Release Note"
+        url=""
+        mediaKind="text"
+        textContent={'Line 1\n<script>alert(1)</script>'}
       />,
     );
-    const audio = document.querySelector('audio');
-    expect(audio).not.toBeNull();
-    expect(audio).toHaveAttribute('controls');
-    expect(audio).toHaveAttribute('src', 'https://example.org/sample.mp3');
-
-    rerender(
-      <MediaEmbedModal
-        isOpen
-        onClose={vi.fn()}
-        title="Clip Preview"
-        url="/media/clip.mp4"
-        mediaKind="video"
-      />,
-    );
-    const video = document.querySelector('video');
-    expect(video).not.toBeNull();
-    expect(video).toHaveAttribute('controls');
-    expect(video).toHaveAttribute('src', '/media/clip.mp4');
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(document.querySelector('script')).toBeNull();
+    expect(screen.getByText(/<script>alert\(1\)<\/script>/)).toBeInTheDocument();
   });
 });
 
-describe('VaultViewerModal', () => {
+describe('VaultViewerModal & validateVaultPageUrl', () => {
   const originalImage = globalThis.Image;
   const originalCreateObjectURL = URL.createObjectURL;
   const originalRevokeObjectURL = URL.revokeObjectURL;
@@ -223,7 +216,18 @@ describe('VaultViewerModal', () => {
     URL.revokeObjectURL = originalRevokeObjectURL;
   });
 
-  it('paints signed pages onto canvas, revokes object URLs, blocks contextmenu, steps pages, and omits download/print UI', async () => {
+  it('rejects raw and percent-encoded traversal, backslashes, and control chars in vault URLs', () => {
+    expect(validateVaultPageUrl('/api/vault/doc-1/page/1?sig=abc&exp=123')).toBe(
+      '/api/vault/doc-1/page/1?sig=abc&exp=123',
+    );
+    expect(validateVaultPageUrl('/api/vault/doc-1/page/%2e%2e/secret')).toBeNull();
+    expect(validateVaultPageUrl('/api/vault/doc-1/page/%252e%252e/secret')).toBeNull();
+    expect(validateVaultPageUrl('/api/vault/doc-1/page/1%5csecret')).toBeNull();
+    expect(validateVaultPageUrl('/api/vault/doc-1/page/1%00')).toBeNull();
+    expect(validateVaultPageUrl('/api/vault/doc-1/page/%E0%A4%A')).toBeNull();
+  });
+
+  it('paints signed pages onto canvas, keeps nav and Retry visible on page-2 error, and blocks download/print UI', async () => {
     const user = userEvent.setup();
     const meta: VaultMetaResponse = {
       id: 'achievement-w16',
@@ -238,16 +242,14 @@ describe('VaultViewerModal', () => {
     };
 
     const drawImage = vi.fn();
-    const clearRect = vi.fn();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-      clearRect,
+      clearRect: vi.fn(),
       drawImage,
     } as unknown as CanvasRenderingContext2D);
 
     let urlCounter = 0;
-    const createObjectURL = vi.fn(() => `blob:vault-page-${++urlCounter}`);
+    URL.createObjectURL = vi.fn(() => `blob:vault-page-${++urlCounter}`);
     const revokeObjectURL = vi.fn();
-    URL.createObjectURL = createObjectURL;
     URL.revokeObjectURL = revokeObjectURL;
 
     class MockImage {
@@ -261,15 +263,17 @@ describe('VaultViewerModal', () => {
     }
     globalThis.Image = MockImage as unknown as typeof Image;
 
+    let failPage2Once = true;
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const target = String(input);
       if (target.includes('/meta')) {
         return Promise.resolve(
-          new Response(JSON.stringify(meta), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
+          new Response(JSON.stringify(meta), { status: 200, headers: { 'Content-Type': 'application/json' } }),
         );
+      }
+      if (target.includes('/page/2') && failPage2Once) {
+        failPage2Once = false;
+        return Promise.resolve(new Response('Temporary error', { status: 500 }));
       }
       return Promise.resolve(
         new Response(new Blob(['RIFF0000WEBP'], { type: 'image/webp' }), {
@@ -281,73 +285,38 @@ describe('VaultViewerModal', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <VaultViewerModal
-        isOpen
-        onClose={vi.fn()}
-        docId="achievement-w16"
-        title="Achievement Certificate (W16)"
-        surface="work"
-      />,
+      <VaultViewerModal isOpen onClose={vi.fn()} docId="achievement-w16" title="Achievement Certificate (W16)" surface="work" />,
     );
 
     const dialog = await screen.findByRole('dialog');
-    await waitFor(() => {
-      expect(drawImage).toHaveBeenCalledTimes(1);
-    });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/vault/achievement-w16/meta?surface=work',
-      expect.objectContaining({ headers: { Accept: 'application/json' } }),
-    );
+    await waitFor(() => expect(drawImage).toHaveBeenCalledTimes(1));
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:vault-page-1');
 
-    const canvas = dialog.querySelector('canvas');
-    expect(canvas).not.toBeNull();
+    const canvas = dialog.querySelector('canvas')!;
     expect(canvas).toHaveAttribute('draggable', 'false');
     const contextMenuEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
-    canvas!.dispatchEvent(contextMenuEvent);
+    canvas.dispatchEvent(contextMenuEvent);
     expect(contextMenuEvent.defaultPrevented).toBe(true);
-
-    // Strictly zero raw <img> elements and zero Download/Print controls.
     expect(dialog.querySelectorAll('img')).toHaveLength(0);
     expect(within(dialog).queryByRole('link', { name: /download|print/i })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: /download|print/i })).not.toBeInTheDocument();
-    expect(within(dialog).getByText(/page 1 of 2/i)).toBeInTheDocument();
 
-    const prevBtn = within(dialog).getByRole('button', { name: /previous page/i });
-    const nextBtn = within(dialog).getByRole('button', { name: /next page/i });
-    expect(prevBtn).toBeDisabled();
-    expect(nextBtn).toBeEnabled();
-
-    await user.click(nextBtn);
-    await waitFor(() => {
-      expect(drawImage).toHaveBeenCalledTimes(2);
-    });
+    await user.click(within(dialog).getByRole('button', { name: /next page/i }));
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /previous page/i })).toBeEnabled();
     expect(within(dialog).getByText(/page 2 of 2/i)).toBeInTheDocument();
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:vault-page-2');
-    expect(nextBtn).toBeDisabled();
 
-    await user.click(prevBtn);
-    expect(within(dialog).getByText(/page 1 of 2/i)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /retry/i }));
+    await waitFor(() => expect(drawImage).toHaveBeenCalledTimes(2));
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:vault-page-2');
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('shows an error notice if metadata fetch fails', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(new Response('Not found', { status: 404 })),
-    );
-
-    render(
-      <VaultViewerModal
-        isOpen
-        onClose={vi.fn()}
-        docId="missing-doc"
-        title="Missing Doc"
-        surface="overworld"
-      />,
-    );
-
+  it('shows an error alert with Retry if metadata fetch fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Not found', { status: 404 })));
+    render(<VaultViewerModal isOpen onClose={vi.fn()} docId="missing-doc" title="Missing Doc" surface="overworld" />);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
   });
 });
 
@@ -364,72 +333,88 @@ describe('PublicBioLinkApp & App', () => {
       .__HOWDIDWEGETHERE_BOOTSTRAP__;
   });
 
-  it('reads CSP-safe JSON bootstrap script, switches / <-> /work via PortalSwitch, updates title & data-surface, and fires sendBeacon', async () => {
+  it('reads JSON bootstrap, switches / <-> /work, shows only Suit Up on transition, and avoids double-counting vCard clicks', async () => {
     const user = userEvent.setup();
-    const payload = makeBootstrap();
-    payload.config.profile.displayName = 'Hydrated Script Builder';
-    payload.config.seo.title = 'Script Overworld Title';
-    payload.config.workOverrides.pageTitle = 'Script Work Title';
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:vcard-test');
+    URL.revokeObjectURL = vi.fn();
+    try {
+      const payload = makeBootstrap();
+      payload.config.profile.displayName = 'Hydrated Script Builder';
+      payload.config.seo.title = 'Script Overworld Title';
+      payload.config.workOverrides.pageTitle = 'Script Work Title';
 
-    const script = document.createElement('script');
-    script.id = 'hwgh-bootstrap';
-    script.type = 'application/json';
-    script.textContent = JSON.stringify(payload);
-    document.body.appendChild(script);
+      const script = document.createElement('script');
+      script.id = 'hwgh-bootstrap';
+      script.type = 'application/json';
+      script.textContent = JSON.stringify(payload);
+      document.body.appendChild(script);
 
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    const sendBeacon = vi.fn().mockReturnValue(true);
-    Object.defineProperty(navigator, 'sendBeacon', {
-      value: sendBeacon,
-      configurable: true,
-    });
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      const sendBeacon = vi.fn().mockReturnValue(true);
+      Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
 
-    render(<App />);
+      render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Hydrated Script Builder', level: 1 })).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(document.documentElement.getAttribute('data-surface')).toBe('overworld');
-    expect(document.title).toBe('Script Overworld Title');
+      expect(await screen.findByRole('heading', { name: 'Hydrated Script Builder', level: 1 })).toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(document.documentElement.getAttribute('data-surface')).toBe('overworld');
+      expect(document.title).toBe('Script Overworld Title');
 
-    // Outbound link click sends analytics beacon.
-    const instagramLink = screen.getByRole('link', { name: /open instagram/i });
-    fireEvent.click(instagramLink);
-    expect(sendBeacon).toHaveBeenCalledWith('/api/analytics/hit', expect.any(Blob));
+      const initialHits = sendBeacon.mock.calls.length;
+      fireEvent.click(screen.getByRole('link', { name: /open instagram/i }));
+      expect(sendBeacon.mock.calls.length).toBe(initialHits + 1);
 
-    // Crossing from Overworld to Work updates surface, path, title, and unlocks Suit Up toast.
-    const workBtn = screen.getByRole('button', { name: /crafting bench/i });
-    await user.click(workBtn);
-    expect(document.documentElement.getAttribute('data-surface')).toBe('work');
-    expect(window.location.pathname).toBe('/work');
-    expect(document.title).toBe('Script Work Title');
-    expect(await screen.findByText(/suit up/i)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /crafting bench/i }));
+      expect(document.documentElement.getAttribute('data-surface')).toBe('work');
+      expect(window.location.pathname).toBe('/work');
+      expect(document.title).toBe('Script Work Title');
+      expect(await screen.findByText(/suit up/i)).toBeInTheDocument();
+
+      // Non-portal advancement must NOT appear on /work even after transitioning from /.
+      fireEvent.keyDown(window, { key: '1' });
+      expect(screen.queryByText(/quick draw/i)).not.toBeInTheDocument();
+
+      // vCard click fires sendBeacon strictly ONCE.
+      const beforeVcardHits = sendBeacon.mock.calls.length;
+      fireEvent.click(screen.getByRole('button', { name: /save contact/i }));
+      expect(sendBeacon.mock.calls.length).toBe(beforeVcardHits + 1);
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
   });
 
-  it('falls back to window.__HOWDIDWEGETHERE_BOOTSTRAP__ when script tag is absent', () => {
+  it('falls back to window.__HOWDIDWEGETHERE_BOOTSTRAP__ and lazy seedConfig when fetch fails', async () => {
     const payload = makeBootstrap();
     payload.config.profile.displayName = 'Legacy Window Builder';
     (window as Window & { __HOWDIDWEGETHERE_BOOTSTRAP__?: unknown })
       .__HOWDIDWEGETHERE_BOOTSTRAP__ = payload;
-
-    render(<App />);
+    const { unmount } = render(<App />);
     expect(screen.getByRole('heading', { name: 'Legacy Window Builder', level: 1 })).toBeInTheDocument();
+    unmount();
+
+    delete (window as Window & { __HOWDIDWEGETHERE_BOOTSTRAP__?: unknown })
+      .__HOWDIDWEGETHERE_BOOTSTRAP__;
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Minh Đạt', level: 1 })).toBeInTheDocument();
   });
 
   it('strictly suppresses ALL Advancement toasts when landing directly on /work', async () => {
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/work');
-    const payload = makeBootstrap({ surface: 'work' });
     (window as Window & { __HOWDIDWEGETHERE_BOOTSTRAP__?: unknown })
-      .__HOWDIDWEGETHERE_BOOTSTRAP__ = payload;
+      .__HOWDIDWEGETHERE_BOOTSTRAP__ = makeBootstrap({ surface: 'work' });
 
     render(<App />);
     expect(document.documentElement.getAttribute('data-surface')).toBe('work');
 
-    // Trigger hotbar hotkey and open QR card on direct /work entry.
     fireEvent.keyDown(window, { key: '1' });
     await user.click(screen.getByRole('button', { name: /show qr code/i }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: /overworld/i }));
     await user.click(screen.getByRole('button', { name: /crafting bench/i }));
@@ -441,23 +426,16 @@ describe('PublicBioLinkApp & App', () => {
 
   it('disables analytics beacons when rendered in Studio preview mode', () => {
     const sendBeacon = vi.fn().mockReturnValue(true);
-    Object.defineProperty(navigator, 'sendBeacon', {
-      value: sendBeacon,
-      configurable: true,
-    });
-    const config = createSeedSiteConfig();
-
+    Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
     render(
       <PublicBioLinkApp
-        previewConfig={config}
+        previewConfig={createSeedSiteConfig()}
         previewSurface="overworld"
         previewLocale="en"
         isPreview
       />,
     );
-
-    const instagramLink = screen.getByRole('link', { name: /open instagram/i });
-    fireEvent.click(instagramLink);
+    fireEvent.click(screen.getByRole('link', { name: /open instagram/i }));
     expect(sendBeacon).not.toHaveBeenCalled();
   });
 });

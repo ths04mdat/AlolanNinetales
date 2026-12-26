@@ -12,7 +12,7 @@ import {
   SpeakerHigh,
   SpeakerSlash,
   X,
-} from '@phosphor-icons/react';
+} from './ChalkUiIcons';
 
 export interface ChalkPlatformIconProps {
   name: string;

@@ -1,4 +1,4 @@
-import { Trophy } from '@phosphor-icons/react';
+import { Trophy } from '../common/ChalkUiIcons';
 import { getChalkMotifSpec, type ChalkMotifId } from '../../../shared/motifs';
 import en from '../../i18n/en.json';
 import { ChalkCloseIcon } from '../common/ChalkIcons';

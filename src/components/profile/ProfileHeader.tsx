@@ -1,4 +1,4 @@
-import { ArrowUpRight, MapPin } from '@phosphor-icons/react';
+import { ArrowUpRight, MapPin } from '../common/ChalkUiIcons';
 import { resolveLocalizedText, type Locale } from '../../../shared/i18n';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
 import type {

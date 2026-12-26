@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { WarningCircle } from '@phosphor-icons/react';
-import { detectSmartEmbed } from '../../../shared/contentUtils';
+import { WarningCircle } from './modalIcons';
+import { detectSmartEmbed } from '../../../shared/embedAndShare';
 import { sanitizeExternalUrl, sanitizeImageUrl } from '../../../shared/sanitize';
 import en from '../../i18n/en.json';
 import { ChalkExternalIcon } from '../common/ChalkIcons';
@@ -20,7 +20,8 @@ export interface MediaEmbedModalProps {
   title: string;
   url: string;
   fallbackUrl?: string;
-  mediaKind?: 'embed' | 'image' | 'audio' | 'video';
+  mediaKind?: 'embed' | 'image' | 'audio' | 'video' | 'text';
+  textContent?: string;
   labels?: Partial<MediaEmbedModalLabels>;
 }
 
@@ -32,6 +33,7 @@ const DEFAULT_LABELS: MediaEmbedModalLabels = {
 };
 
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
+const TEXT_CONTROL_CHAR_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const SAFE_RELATIVE_MEDIA_RE = /^(?:\/assets\/|\.\/assets\/|\/media\/)/;
 
 function sanitizeMediaUrl(raw: string): string | null {
@@ -71,7 +73,15 @@ function sanitizeMediaUrl(raw: string): string | null {
   }
 }
 
-function getEmbedFrameClass(provider: string, aspectRatio: '16/9' | '4/3' | 'compact', embedUrl: string): string {
+function sanitizePlainText(raw: string): string {
+  return raw.replace(TEXT_CONTROL_CHAR_RE, '').trim();
+}
+
+function getEmbedFrameClass(
+  provider: string,
+  aspectRatio: '16/9' | '4/3' | 'compact',
+  embedUrl: string,
+): string {
   if (aspectRatio === '4/3') {
     return 'w-full aspect-[4/3]';
   }
@@ -86,7 +96,7 @@ function getEmbedFrameClass(provider: string, aspectRatio: '16/9' | '4/3' | 'com
 
 /**
  * Sandboxed media lightbox supporting smart iframe embeds, safe images,
- * and sanitized native audio/video playback.
+ * sanitized native audio/video playback, and plain text previews.
  */
 export function MediaEmbedModal({
   isOpen,
@@ -95,6 +105,7 @@ export function MediaEmbedModal({
   url,
   fallbackUrl,
   mediaKind = 'embed',
+  textContent,
   labels,
 }: MediaEmbedModalProps) {
   const copy = useMemo(() => ({ ...DEFAULT_LABELS, ...labels }), [labels]);
@@ -114,6 +125,10 @@ export function MediaEmbedModal({
     () => (mediaKind === 'audio' || mediaKind === 'video' ? sanitizeMediaUrl(url) : null),
     [mediaKind, url],
   );
+  const safeText = useMemo(
+    () => (mediaKind === 'text' ? sanitizePlainText(textContent ?? url) : ''),
+    [mediaKind, textContent, url],
+  );
 
   const safeOpenUrl = useMemo(() => {
     if (safeFallbackUrl) {
@@ -121,10 +136,7 @@ export function MediaEmbedModal({
     }
     if (mediaKind === 'embed') {
       const candidate = sanitizeExternalUrl(url);
-      if (candidate && /^https?:/i.test(candidate)) {
-        return candidate;
-      }
-      return null;
+      return candidate && /^https?:/i.test(candidate) ? candidate : null;
     }
     return safeDirectMediaUrl && /^https?:/i.test(safeDirectMediaUrl)
       ? safeDirectMediaUrl
@@ -136,7 +148,7 @@ export function MediaEmbedModal({
       role="alert"
       className="flex flex-col items-center gap-3 p-5 text-center rounded-[var(--radius-voxel)] border border-[var(--mc-redstone)] bg-[var(--chalk-tile)]"
     >
-      <WarningCircle className="w-7 h-7 text-[var(--mc-redstone)]" aria-hidden="true" />
+      <WarningCircle className="w-7 h-7 text-[var(--mc-redstone)]" aria-hidden={true} />
       <p className="m-0 text-sm text-[var(--chalk-white)]">{copy.blockedMessage}</p>
       {safeFallbackUrl && (
         <a
@@ -225,6 +237,17 @@ export function MediaEmbedModal({
                 src={safeDirectMediaUrl}
                 className="block w-full max-h-[65vh] rounded-[var(--radius-voxel)] border border-[var(--chalk-line)] bg-[var(--chalk-board)]"
               />
+            ) : (
+              renderBlockedState()
+            ))}
+
+          {mediaKind === 'text' &&
+            (safeText ? (
+              <div className="p-4 rounded-[var(--radius-voxel)] border border-[var(--chalk-line)] bg-[var(--chalk-tile)] max-h-[65vh] overflow-y-auto">
+                <pre className="m-0 font-sans text-sm leading-relaxed text-[var(--chalk-white)] whitespace-pre-wrap break-words">
+                  {safeText}
+                </pre>
+              </div>
             ) : (
               renderBlockedState()
             ))}

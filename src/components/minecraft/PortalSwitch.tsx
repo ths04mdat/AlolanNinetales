@@ -1,4 +1,4 @@
-import { Compass, Wrench } from '@phosphor-icons/react';
+import { Compass, Wrench } from '../common/ChalkUiIcons';
 import en from '../../i18n/en.json';
 import { playChalkTap } from '../../lib/chalkAudio';
 
