@@ -6,8 +6,18 @@ import type { AppBindings } from '../middleware/cfAccessAuth';
 import { recordEvent } from '../services/analyticsRepo';
 import { getConfig } from '../services/configRepo';
 import { resolveShortlink } from '../services/shortlinkRepo';
+import {
+  PRIVATE_VAULT_HEADERS,
+  getVaultDocumentMeta,
+  isValidVaultDocId,
+  signVaultPageToken,
+  streamVaultPage,
+  type SignedVaultPage,
+} from '../services/vaultService';
 
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
+const VAULT_PAGE_NUM_RE = /^[1-9][0-9]*$/;
+const VAULT_URL_TTL_SECONDS = 300;
 
 const FALLBACK_HTML = `<!doctype html>
 <html lang="en">
@@ -275,6 +285,86 @@ publicRoutes.post('/api/analytics/hit', async (c) => {
   });
 
   return c.json({ ok: true }, 202);
+});
+
+publicRoutes.get('/api/vault/:docId/meta', async (c) => {
+  const docId = c.req.param('docId');
+  if (!isValidVaultDocId(docId)) {
+    return c.json({ error: 'Invalid document id' }, 400, PRIVATE_VAULT_HEADERS);
+  }
+
+  if (!c.env.VAULT_HMAC_SECRET || c.env.VAULT_HMAC_SECRET.trim().length === 0) {
+    return c.json({ error: 'Vault unavailable' }, 503, PRIVATE_VAULT_HEADERS);
+  }
+
+  const meta = await getVaultDocumentMeta(c.env.DB, docId);
+  if (!meta) {
+    return c.json({ error: 'Document not found' }, 404, PRIVATE_VAULT_HEADERS);
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const pages: SignedVaultPage[] = await Promise.all(
+    Array.from({ length: meta.pageCount }, async (_, idx) => {
+      const page = idx + 1;
+      const { sig, exp } = await signVaultPageToken(
+        c.env.VAULT_HMAC_SECRET,
+        meta.id,
+        page,
+        VAULT_URL_TTL_SECONDS,
+        nowSec,
+      );
+      return {
+        page,
+        url: `/api/vault/${encodeURIComponent(meta.id)}/page/${page}?sig=${sig}&exp=${exp}`,
+        exp,
+      };
+    }),
+  );
+
+  const surface = c.req.query('surface') === 'work' ? 'work' : 'overworld';
+  const logPromise = recordEvent(c.env.DB, {
+    eventType: 'vault_view',
+    surface,
+    targetId: meta.id,
+    referrerHost: extractReferrerHost(c.req.header('Referer')),
+    country: extractCountry(c.req.raw),
+    deviceType: inferDeviceType(c.req.header('User-Agent')),
+  }).catch(() => {});
+
+  await scheduleBackground(c, logPromise);
+
+  return c.json(
+    {
+      id: meta.id,
+      title: meta.title,
+      pageCount: meta.pageCount,
+      watermarkText: meta.watermarkText,
+      createdAt: meta.createdAt,
+      pages,
+    },
+    200,
+    PRIVATE_VAULT_HEADERS,
+  );
+});
+
+publicRoutes.get('/api/vault/:docId/page/:pageNum', async (c) => {
+  const docId = c.req.param('docId');
+  const rawPageNum = c.req.param('pageNum');
+
+  if (!isValidVaultDocId(docId) || !VAULT_PAGE_NUM_RE.test(rawPageNum)) {
+    return c.text('Bad Request', 400, PRIVATE_VAULT_HEADERS);
+  }
+
+  const pageNum = Number(rawPageNum);
+  if (!Number.isSafeInteger(pageNum) || pageNum < 1) {
+    return c.text('Bad Request', 400, PRIVATE_VAULT_HEADERS);
+  }
+
+  const sig = c.req.query('sig') ?? '';
+  const rawExp = c.req.query('exp') ?? '';
+  const exp = VAULT_PAGE_NUM_RE.test(rawExp) ? Number(rawExp) : Number.NaN;
+
+  return streamVaultPage(c.env, docId, pageNum, sig, exp);
 });
 
 function isUnsafeMediaKey(rawKey: string, decodedKey: string): boolean {
