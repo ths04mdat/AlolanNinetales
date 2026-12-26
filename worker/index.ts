@@ -6,6 +6,7 @@ import {
 } from './middleware/cfAccessAuth';
 import { securityHeadersMiddleware } from './middleware/securityHeaders';
 import { createPublicRoutes } from './routes/publicRoutes';
+import { createStudioRoutes } from './routes/studioRoutes';
 import { runAvatarSyncJob } from './services/avatarSyncService';
 import type { Env } from './types';
 
@@ -29,6 +30,7 @@ export function createApp(options: AppOptions = {}) {
     });
   });
 
+  app.route('/api/studio', createStudioRoutes({ externalFetcher: options.externalFetcher }));
   app.route('/', createPublicRoutes({ externalFetcher: options.externalFetcher }));
 
   return app;
