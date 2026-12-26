@@ -20,6 +20,7 @@ const STUDIO_ONLY_SYMBOLS = [
   'SyncAndWidgetsTab',
   'pdfjs-dist',
   'PDFWorker',
+  'qrcode',
   'vaultPdfBaker',
   'ogCanvasRenderer',
   '@dnd-kit',
@@ -90,7 +91,7 @@ function extractInitialJsAssets(indexHtml: string): {
   const recordStaticCandidate = (rawRef: string) => {
     const clean = rawRef.split('?')[0].split('#')[0].replace(/^\.?\//, '');
     const base = path.posix.basename(clean);
-    if (/^(StudioApp|pdf)-.*\.m?js$/i.test(base)) {
+    if (/^(StudioApp-|pdf[.-]).*\.m?js$/i.test(base)) {
       forbiddenStaticRefs.push(clean);
     }
     return clean;
@@ -109,7 +110,7 @@ function extractInitialJsAssets(indexHtml: string): {
   for (const match of indexHtml.matchAll(/<link\b([^>]*)>/gi)) {
     const attrs = match[1];
     if (!/\brel\s*=\s*["'][^"']*\bmodulepreload\b[^"']*["']/i.test(attrs)) continue;
-    const hrefMatch = /\bhref\s*=\s*["']([^"']+\.m?js(?:\?[^"']*)?)["']/i.exec(attrs);
+    const hrefMatch = /\bhref\s*=\s*["']([^"']+\.m?js(?:\?[^"'#]*)?(?:#[^"']*)?)["']/i.exec(attrs);
     if (!hrefMatch) continue;
     const clean = recordStaticCandidate(hrefMatch[1]);
     refs.push(clean);

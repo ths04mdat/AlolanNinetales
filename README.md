@@ -4,10 +4,10 @@ Personal Bio-Link Hub for Minh Đạt (`@mdat.ths04`) — crafted in **Nocturne 
 
 ## Architecture Overview
 
-- **Public Surfaces (`/` & `/work`):** React 19 + TypeScript (`strict`) + Vite 7 + Tailwind CSS v4 + `@phosphor-icons/react`. Edge-injected `__EDGE_BOOTSTRAP__` payload + dynamic meta tags (`<!--__EDGE_META__-->`), initial JS strictly budgeted (`<= 95 KiB` gzip-9, `<= 80 KiB` Brotli).
-- **Private Creator Studio (`/studio`):** Lazy-loaded via `React.lazy` (`0 kB` in public initial chunks), protected by **Cloudflare Access JWT** (`CF_ACCESS_TEAM_DOMAIN` + `CF_ACCESS_AUD`, fail-closed in production). Includes drag-and-drop (`@dnd-kit`), 20-revision Publish/Rollback, Shortlinks + 90-day Analytics, Avatar Sync & Live Widgets, Browser-side Canvas OG Baker (`/og.png`, `/og/work.png`), and Browser-side PDF Redaction Vault Baker (`pdfjs-dist` → flattened redacted/watermarked WebP pages in R2).
-- **Edge API & Storage (`worker/`):** Hono on Cloudflare Workers (`@cloudflare/vite-plugin` + Wrangler):
-  - **D1 (`DB`):** Published/draft site config, 20-revision history, shortlinks (`/go/:slug`), first-party privacy-safe analytics, avatar sync state, and Vault document metadata (`migrations/0001_init.sql`).
+- **Public Surfaces (`/` & `/work`):** React 19 + TypeScript (`strict`) + Vite 7 + Tailwind CSS v4 + `@phosphor-icons/react`. Edge-injected `<script id="hwgh-bootstrap" type="application/json">` payload + dynamic meta tags (`<!--__EDGE_META__-->`), initial JS strictly budgeted (`<= 95 KiB` gzip-9, `<= 80 KiB` Brotli).
+- **Private Creator Studio (`/studio`):** Lazy-loaded via `React.lazy` (`0 kB` in public initial chunks), protected by **Cloudflare Access JWT** (`CF_ACCESS_TEAM_DOMAIN` + `CF_ACCESS_AUD`, fail-closed in production across `/api/studio` and `/api/studio/*`). Includes drag-and-drop (`@dnd-kit`), 20-revision Publish/Rollback, root-level `/:slug` Shortlinks + 90-day Analytics, Avatar Sync & Live Widgets, Browser-side Canvas OG Baker (`/og.png`, `/og/work.png`), and Browser-side PDF Redaction Vault Baker (`pdfjs-dist` → flattened redacted/watermarked WebP pages in R2).
+- **Edge API & Storage (`worker/`):** Hono on Cloudflare Workers (`@cloudflare/vite-plugin` + `cf` CLI Build Output v1):
+  - **D1 (`DB`):** Published/draft site config, 20-revision history, root-level shortlinks (`/:slug`, e.g. `/gh`, `/ig`), first-party privacy-safe analytics, avatar sync state, and Vault document metadata (`migrations/0001_init.sql`).
   - **R2 (`MEDIA`):** Uploaded media, synced platform avatars, Studio-baked OG PNGs, and redacted Vault WebP pages (served via HMAC-signed short-lived `/api/vault/:id/page/:n` URLs).
   - **KV (`CACHE`):** Cached Spotify Now Playing / Top Track & GitHub snapshot widgets.
   - **Cron (`0 */6 * * *`):** Periodic avatar sync & widget refresh (`scheduled()` in `worker/index.ts`).
@@ -57,7 +57,7 @@ npm audit --audit-level=high
 | `npx vitest run tests/architectureGuards.test.ts` | Run the 5 static & built-bundle compliance guards |
 | `npm run db:migrate:local` | Apply `migrations/` to local Miniflare D1 |
 | `npm run tokens:build` | Compile `src/styles/design-tokens.json` to `src/styles/design-tokens.css` |
-| `npm run deploy` | Deploy Worker and static assets via Wrangler |
+| `npm run deploy` | Deploy `.cloudflare/output/v1` Worker & assets via `cf deploy` |
 
 ---
 
@@ -73,8 +73,8 @@ npx wrangler kv namespace create CACHE
 ```
 
 Copy the real `database_id` (from `d1 create`) and `id` (from `kv namespace create`) into both:
-- `wrangler.jsonc` (`d1_databases[0].database_id`, `kv_namespaces[0].id`)
-- `cloudflare.config.ts` (`env.DB`, `env.CACHE`)
+- `cloudflare.config.ts` (`worker.env.DB`, `worker.env.CACHE`) — authoritative deploy configuration used by `cf deploy`
+- `wrangler.jsonc` (`d1_databases[0].database_id`, `kv_namespaces[0].id`) — kept in sync for local `wrangler` migrations and Vitest Miniflare parity
 
 Then apply the D1 schema migration to the remote database:
 
@@ -106,16 +106,20 @@ In **Cloudflare One → Zero Trust → Access → Applications**:
 1. Create a **Self-hosted** application protecting:
    - `ths04.id.vn/studio`
    - `ths04.id.vn/studio/*`
+   - `ths04.id.vn/api/studio`
    - `ths04.id.vn/api/studio/*`
 2. Attach an **Allow** policy restricted to your owner email / identity provider (e.g., GitHub / Google / One-time PIN).
 3. Copy your team domain (e.g., `<your-team>.cloudflareaccess.com`) and the application's **Application Audience (AUD) Tag**.
-4. Set production variables in `wrangler.jsonc` (or Cloudflare Dashboard Worker Variables):
-   - `ENVIRONMENT = "production"`
-   - `SITE_URL = "https://ths04.id.vn"`
-   - `CF_ACCESS_TEAM_DOMAIN = "<your-team>.cloudflareaccess.com"`
-   - `CF_ACCESS_AUD = "<application-aud-tag>"`
+4. Configure production bindings in **`cloudflare.config.ts`** (the authoritative deploy config consumed by `cf deploy` / `.cloudflare/output/v1`), and keep **`wrangler.jsonc`** aligned for local/test parity:
+   - `ENVIRONMENT: bindings.text('production')`
+   - `SITE_URL: bindings.text('https://ths04.id.vn')`
+   - `CF_ACCESS_TEAM_DOMAIN: bindings.text('<your-team>.cloudflareaccess.com')`
+   - `CF_ACCESS_AUD: bindings.text('<application-aud-tag>')`
 
-> **Fail-closed guarantee:** When `ENVIRONMENT === "production"`, `worker/middleware/cfAccessAuth.ts` verifies the `Cf-Access-Jwt-Assertion` RS256 signature against Cloudflare Access JWKS (`iss`, `aud`, `exp`, `nbf`) and rejects unauthenticated requests with `401`/`403`/`503`.
+> **CRITICAL — Do not leave `ENVIRONMENT` set to `'development'` in `cloudflare.config.ts`:**
+> - Leaving `ENVIRONMENT = 'development'` activates the local dev auth bypass (`dev@localhost`) in `worker/middleware/cfAccessAuth.ts`.
+> - `cloudflare.config.ts` `bindings.text(...)` values are baked into the Build Output v1 manifest and **overwrite** manual edits made in the Cloudflare Dashboard on every `cf deploy`. Always commit production `ENVIRONMENT`, `CF_ACCESS_TEAM_DOMAIN`, and `CF_ACCESS_AUD` in `cloudflare.config.ts` before deploying.
+> - **Fail-closed guarantee:** When `ENVIRONMENT === 'production'`, `worker/middleware/cfAccessAuth.ts` verifies the `Cf-Access-Jwt-Assertion` RS256 signature against Cloudflare Access JWKS (`iss`, `aud`, `exp`, `nbf`) on both `/api/studio` and `/api/studio/*`, rejecting unauthenticated or unauthorized requests with `401` / `403`.
 
 ### 4. GitHub Actions CI/CD Secrets
 
@@ -143,11 +147,11 @@ Add these repository secrets in **GitHub → Settings → Secrets and variables 
 ## `2027-01-01` `.id.vn` Launch Checklist
 
 1. **Domain & DNS:** Register/point `ths04.id.vn` nameservers to Cloudflare; verify `chronicles.ths04.id.vn` (`DNS Only`) and `MX`/`SPF`/`DKIM`/`DMARC` records remain intact.
-2. **Cloudflare Bindings:** Confirm real `DB`, `MEDIA`, and `CACHE` IDs are committed in `wrangler.jsonc` & `cloudflare.config.ts` and `0001_init.sql` is applied remotely.
-3. **Secrets & Access:** Verify `VAULT_HMAC_SECRET`, optional widget tokens, `ENVIRONMENT=production`, `CF_ACCESS_TEAM_DOMAIN`, and `CF_ACCESS_AUD` are configured; test unauthenticated `GET /api/studio/health` returns `401`, and authenticated `/studio` succeeds via Access OTP/SSO.
-4. **CI Verification & Deploy:** Merge/push to `main` and confirm `.github/workflows/deploy-cloudflare.yml` passes `typecheck`, `build`, `test:run`, `architectureGuards.test.ts`, `npm audit --audit-level=high`, and `wrangler deploy`.
+2. **Cloudflare Bindings:** Confirm real `DB`, `MEDIA`, and `CACHE` IDs are committed in `cloudflare.config.ts` (`worker.env.DB`, `worker.env.CACHE`) & `wrangler.jsonc`, and `0001_init.sql` is applied remotely.
+3. **Secrets & Access:** Verify `VAULT_HMAC_SECRET`, optional widget tokens, and `cloudflare.config.ts` production bindings (`ENVIRONMENT='production'`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`) are configured; test unauthenticated `GET /api/studio/health` returns `401`, and authenticated `/studio` succeeds via Access OTP/SSO.
+4. **CI Verification & Deploy:** Merge/push to `main` and confirm `.github/workflows/deploy-cloudflare.yml` passes `typecheck`, `build`, `test:run`, `architectureGuards.test.ts`, `npm audit --audit-level=high`, and `npx cf deploy`.
 5. **Studio First Publish:** Open `https://ths04.id.vn/studio`, review/customize Overworld & `/work` cards, bake & upload redacted Vault WebP pages (no raw PDF stored on cloud), and click **Publish** (which bakes `/og.png` & `/og/work.png` to R2 and records revision #1).
-6. **Live Smoke Test:** Verify `https://ths04.id.vn/`, `https://ths04.id.vn/work`, `https://ths04.id.vn/og.png`, `https://ths04.id.vn/og/work.png`, `www.ths04.id.vn` 301 redirect, shortlink `/go/*`, and `https://chronicles.ths04.id.vn` coexistence.
+6. **Live Smoke Test:** Verify `https://ths04.id.vn/`, `https://ths04.id.vn/work`, `https://ths04.id.vn/og.png`, `https://ths04.id.vn/og/work.png`, `www.ths04.id.vn` 301 redirect, root-level shortlinks (`/:slug`, e.g. `/gh`, `/ig`), and `https://chronicles.ths04.id.vn` coexistence.
 
 ---
 
