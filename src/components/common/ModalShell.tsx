@@ -4,12 +4,17 @@ import { ChalkCloseIcon } from './ChalkIcons';
 interface ModalStackEntry {
   id: string;
   panelEl: HTMLElement | null;
+  returnFocusEl: HTMLElement | null;
 }
 
 const openModalStack: ModalStackEntry[] = [];
 let savedBodyOverflow: string | null = null;
 
-function pushModalToStack(id: string, panelEl: HTMLElement | null): void {
+function pushModalToStack(
+  id: string,
+  panelEl: HTMLElement | null,
+  activeBefore: HTMLElement | null,
+): void {
   if (openModalStack.some((entry) => entry.id === id)) {
     return;
   }
@@ -18,29 +23,36 @@ function pushModalToStack(id: string, panelEl: HTMLElement | null): void {
     document.body.style.overflow = 'hidden';
   }
   // If a child modal mounted in the same React commit, its useEffect ran before its ancestor's.
-  // Insert the ancestor before any already-registered descendant so the deepest/newest modal stays on top.
+  // Insert the ancestor before any already-registered descendant so the deepest/newest modal stays on top,
+  // and inherit the descendant's pre-modal returnFocusEl when activeBefore is already inside that descendant.
   if (panelEl) {
     const descendantIdx = openModalStack.findIndex(
       (entry) => entry.panelEl !== null && panelEl.contains(entry.panelEl),
     );
     if (descendantIdx !== -1) {
-      openModalStack.splice(descendantIdx, 0, { id, panelEl });
+      const descendant = openModalStack[descendantIdx];
+      const returnFocusEl =
+        activeBefore && descendant.panelEl?.contains(activeBefore)
+          ? descendant.returnFocusEl
+          : activeBefore;
+      openModalStack.splice(descendantIdx, 0, { id, panelEl, returnFocusEl });
       return;
     }
   }
-  openModalStack.push({ id, panelEl });
+  openModalStack.push({ id, panelEl, returnFocusEl: activeBefore });
 }
 
-function removeModalFromStack(id: string): void {
+function removeModalFromStack(id: string): ModalStackEntry | null {
   const idx = openModalStack.findIndex((entry) => entry.id === id);
   if (idx === -1) {
-    return;
+    return null;
   }
-  openModalStack.splice(idx, 1);
+  const [removed] = openModalStack.splice(idx, 1);
   if (openModalStack.length === 0 && typeof document !== 'undefined') {
     document.body.style.overflow = savedBodyOverflow ?? '';
     savedBodyOverflow = null;
   }
+  return removed;
 }
 
 function isTopmostModal(id: string): boolean {
@@ -90,7 +102,6 @@ export function ModalShell({
   const modalId = useId();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -99,19 +110,21 @@ export function ModalShell({
       return;
     }
 
-    previousFocusRef.current =
+    const activeBefore =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    pushModalToStack(modalId, panelRef.current);
+    pushModalToStack(modalId, panelRef.current, activeBefore);
 
-    const focusTarget = initialFocusRef?.current;
-    if (focusTarget && typeof focusTarget.focus === 'function') {
-      focusTarget.focus();
-    } else if (panelRef.current) {
-      const focusables = getFocusableElements(panelRef.current);
-      if (focusables[0]) {
-        focusables[0].focus();
-      } else {
-        panelRef.current.focus();
+    if (isTopmostModal(modalId)) {
+      const focusTarget = initialFocusRef?.current;
+      if (focusTarget && typeof focusTarget.focus === 'function') {
+        focusTarget.focus();
+      } else if (panelRef.current) {
+        const focusables = getFocusableElements(panelRef.current);
+        if (focusables[0]) {
+          focusables[0].focus();
+        } else {
+          panelRef.current.focus();
+        }
       }
     }
 
@@ -155,10 +168,20 @@ export function ModalShell({
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
-      removeModalFromStack(modalId);
+      const removed = removeModalFromStack(modalId);
+      const prev = removed?.returnFocusEl ?? null;
+      const newTopPanel = openModalStack[openModalStack.length - 1]?.panelEl ?? null;
 
-      const prev = previousFocusRef.current;
-      previousFocusRef.current = null;
+      if (newTopPanel) {
+        if (prev && prev.isConnected && newTopPanel.contains(prev)) {
+          prev.focus();
+        } else {
+          const fallbackTarget = getFocusableElements(newTopPanel)[0] ?? newTopPanel;
+          fallbackTarget.focus();
+        }
+        return;
+      }
+
       if (prev && prev.isConnected && typeof prev.focus === 'function') {
         prev.focus();
       }

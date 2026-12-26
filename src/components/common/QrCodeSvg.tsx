@@ -12,6 +12,8 @@ interface QrPathState {
   pathData: string;
 }
 
+const QUIET_MODULES = 4;
+
 function buildQrPath(moduleCount: number, isDark: (row: number, col: number) => boolean): string {
   const parts: string[] = [];
   for (let row = 0; row < moduleCount; row += 1) {
@@ -93,7 +95,7 @@ export function QrCodeSvg({
         <svg
           width={size}
           height={size}
-          viewBox={`0 0 ${qrState.moduleCount} ${qrState.moduleCount}`}
+          viewBox={`-${QUIET_MODULES} -${QUIET_MODULES} ${qrState.moduleCount + QUIET_MODULES * 2} ${qrState.moduleCount + QUIET_MODULES * 2}`}
           shapeRendering="crispEdges"
           role="img"
           aria-label={label}

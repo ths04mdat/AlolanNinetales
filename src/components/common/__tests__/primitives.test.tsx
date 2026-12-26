@@ -74,21 +74,38 @@ describe('ModalShell', () => {
     const user = userEvent.setup();
 
     function NestedHarness() {
-      const [outerOpen, setOuterOpen] = useState(true);
-      const [innerOpen, setInnerOpen] = useState(true);
+      const [outerOpen, setOuterOpen] = useState(false);
+      const [innerOpen, setInnerOpen] = useState(false);
       return (
-        <ModalShell isOpen={outerOpen} onClose={() => setOuterOpen(false)} title="Outer Modal">
-          <p>Outer content</p>
-          <ModalShell isOpen={innerOpen} onClose={() => setInnerOpen(false)} title="Inner Modal">
-            <button type="button">Inner action</button>
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              setOuterOpen(true);
+              setInnerOpen(true);
+            }}
+          >
+            Open nested
+          </button>
+          <ModalShell isOpen={outerOpen} onClose={() => setOuterOpen(false)} title="Outer Modal">
+            <p>Outer content</p>
+            <ModalShell isOpen={innerOpen} onClose={() => setInnerOpen(false)} title="Inner Modal">
+              <button type="button">Inner action</button>
+            </ModalShell>
           </ModalShell>
-        </ModalShell>
+        </div>
       );
     }
 
     render(<NestedHarness />);
-    expect(screen.getAllByRole('dialog')).toHaveLength(2);
+    const trigger = screen.getByRole('button', { name: 'Open nested' });
+    trigger.focus();
+    await user.click(trigger);
+
+    const dialogs = screen.getAllByRole('dialog');
+    expect(dialogs).toHaveLength(2);
     expect(document.body.style.overflow).toBe('hidden');
+    expect(dialogs[1].contains(document.activeElement)).toBe(true);
 
     await user.keyboard('{Escape}');
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
@@ -98,11 +115,12 @@ describe('ModalShell', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(trigger);
   });
 });
 
 describe('QrCodeSvg', () => {
-  it('lazy-loads qrcode and renders a pure React SVG path without dangerouslySetInnerHTML', async () => {
+  it('lazy-loads qrcode and renders a pure React SVG path with a 4-module quiet zone', async () => {
     const { container } = render(
       <QrCodeSvg value="https://ths04.id.vn" size={180} ariaLabel="Board QR" />,
     );
@@ -117,6 +135,13 @@ describe('QrCodeSvg', () => {
     expect(path).not.toBeNull();
     expect(path?.getAttribute('d')).toBeTruthy();
     expect(path?.getAttribute('fill')).toBe('currentColor');
+
+    const viewBoxParts = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    expect(viewBoxParts).toHaveLength(4);
+    expect(viewBoxParts[0]).toBe(-4);
+    expect(viewBoxParts[1]).toBe(-4);
+    expect(viewBoxParts[2]).toBeGreaterThanOrEqual(29);
+    expect(viewBoxParts[3]).toBe(viewBoxParts[2]);
     expect(screen.getByRole('img', { name: 'Board QR' })).toBeInTheDocument();
   });
 });
