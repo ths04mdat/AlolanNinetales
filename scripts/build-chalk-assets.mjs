@@ -434,8 +434,10 @@ function buildDioramaSvg() {
       <!-- Floating tiny asteroid pebble chunks -->
       ${chalkPoly([[34, 152], [50, 144], [66, 152], [50, 162]], PALETTE.stoneTop, PALETTE.dust, 2.5)}
       ${chalkPoly([[34, 152], [50, 162], [50, 176], [34, 166]], PALETTE.stoneLeft, PALETTE.dust, 2.5)}
+      ${chalkPoly([[50, 162], [66, 152], [66, 166], [50, 176]], PALETTE.stoneRight, PALETTE.dust, 2.5)}
       ${chalkPoly([[694, 148], [710, 140], [726, 148], [710, 158]], PALETTE.stoneTop, PALETTE.dust, 2.5)}
-      ${chalkPoly([[694, 148], [710, 158], [710, 172], [694, 162]], PALETTE.stoneRight, PALETTE.dust, 2.5)}
+      ${chalkPoly([[694, 148], [710, 158], [710, 172], [694, 162]], PALETTE.stoneLeft, PALETTE.dust, 2.5)}
+      ${chalkPoly([[710, 158], [726, 148], [726, 162], [710, 172]], PALETTE.stoneRight, PALETTE.dust, 2.5)}
 
       <!-- Left floating moss island shelf -->
       ${chalkPoly([[92, 186], [190, 152], [292, 184], [194, 218]], PALETTE.grass, PALETTE.white, 3.4)}
