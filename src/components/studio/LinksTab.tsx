@@ -53,7 +53,11 @@ export function LinksTab({ config, vaultDocs, onChangeConfig }: LinksTabProps) {
 
   const selectedItem = useMemo(() => {
     if (!selectedRef) return null;
-    return config.sections.find((s) => s.id === selectedRef.sectionId)?.items.find((i) => i.id === selectedRef.itemId) ?? null;
+    for (const sec of config.sections) {
+      const found = sec.items.find((i) => i.id === selectedRef.itemId);
+      if (found) return found;
+    }
+    return null;
   }, [config.sections, selectedRef]);
 
   const catalogSection = useMemo(
@@ -150,9 +154,14 @@ export function LinksTab({ config, vaultDocs, onChangeConfig }: LinksTabProps) {
 
   const handleSelectedChange = (updater: (prev: LinkItem) => LinkItem) => {
     if (!selectedRef) return;
-    updateSection(selectedRef.sectionId, (sec) => ({
-      ...sec,
-      items: sec.items.map((item) => (item.id === selectedRef.itemId ? updater(item) : item)),
+    const targetItemId = selectedRef.itemId;
+    onChangeConfig((prev) => ({
+      ...prev,
+      sections: prev.sections.map((sec) =>
+        sec.items.some((i) => i.id === targetItemId)
+          ? { ...sec, items: sec.items.map((item) => (item.id === targetItemId ? updater(item) : item)) }
+          : sec,
+      ),
     }));
   };
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle, Image, Sparkle, UploadSimple, WarningCircle, X } from '@phosphor-icons/react';
 import { detectSmartEmbed } from '../../../shared/contentUtils';
 import { CHALK_MOTIFS } from '../../../shared/motifs';
@@ -74,6 +74,8 @@ export function ItemEditorPanel({
   const [embedFeedback, setEmbedFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [isUploadingThumb, setIsUploadingThumb] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const activeItemIdRef = useRef<string | null>(item?.id ?? null);
+  activeItemIdRef.current = item?.id ?? null;
 
   useEffect(() => {
     setEmbedFeedback(null);
@@ -102,19 +104,22 @@ export function ItemEditorPanel({
 
   const handleThumbUpload = async (file: File | undefined) => {
     if (!file) return;
+    const startedItemId = item.id;
     setUploadError(null);
     setIsUploadingThumb(true);
     try {
       const result = await uploadStudioMedia('thumbnail', file);
+      if (activeItemIdRef.current !== startedItemId) return;
       onChange((prev) => ({
         ...prev,
         thumbnailUrl: result.url,
         visualMode: prev.visualMode === 'auto' || prev.visualMode === 'motif' ? 'image' : prev.visualMode,
       }));
     } catch (error: unknown) {
+      if (activeItemIdRef.current !== startedItemId) return;
       setUploadError(error instanceof Error ? error.message : 'Thumbnail upload failed');
     } finally {
-      setIsUploadingThumb(false);
+      if (activeItemIdRef.current === startedItemId) setIsUploadingThumb(false);
     }
   };
 
@@ -207,7 +212,7 @@ export function ItemEditorPanel({
         </div>
 
         <section className="flex flex-col gap-2">
-          <h4 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--chalk-dust)]">Display Mode</h4>
+          <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--chalk-dust)]">Display Mode</h3>
           <div role="group" aria-label="Display mode" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {DISPLAY_MODES.map(({ id, label }) => (
               <button key={id} type="button" aria-pressed={item.displayMode === id} onClick={() => onChange((prev) => ({ ...prev, displayMode: id }))} className={`min-h-11 px-3 rounded-[var(--radius-voxel)] border-[1.5px] text-xs font-semibold cursor-pointer ${item.displayMode === id ? 'bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border-[var(--mc-torch)] shadow-[2px_2px_0_var(--chalk-shadow-hard)]' : 'bg-[var(--chalk-tile)] text-[var(--chalk-dust)] border-[var(--chalk-line)] hover:border-[var(--chalk-border)]'}`}>
@@ -219,7 +224,7 @@ export function ItemEditorPanel({
 
         <section className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--chalk-dust)]">Chalk-Voxel Motif &amp; Visual</h4>
+            <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--chalk-dust)]">Chalk-Voxel Motif &amp; Visual</h3>
             <div role="group" aria-label="Visual mode" className="flex flex-wrap gap-1.5">
               {VISUAL_MODES.map(({ id, label }) => (
                 <button key={id} type="button" aria-pressed={item.visualMode === id} onClick={() => onChange((prev) => ({ ...prev, visualMode: id }))} className={`min-h-11 min-w-11 px-2.5 rounded-[var(--radius-voxel)] border-[1.5px] text-xs font-semibold cursor-pointer ${item.visualMode === id ? 'bg-[var(--mc-portal)] text-[var(--chalk-on-accent)] border-[var(--mc-portal)]' : 'bg-[var(--chalk-tile)] text-[var(--chalk-dust)] border-[var(--chalk-line)]'}`}>
@@ -262,7 +267,7 @@ export function ItemEditorPanel({
 
         <section className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--chalk-dust)]">Link Scheduling</h4>
+            <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--chalk-dust)]">Link Scheduling</h3>
             {scheduleState === 'scheduled' && <span className="mc-mono text-xs px-2 py-0.5 rounded-[var(--radius-voxel)] border border-[var(--mc-diamond)] text-[var(--mc-diamond)]">Scheduled</span>}
             {scheduleState === 'expired' && <span className="mc-mono text-xs px-2 py-0.5 rounded-[var(--radius-voxel)] border border-[var(--mc-torch)] text-[var(--mc-torch)]">Expired</span>}
             {scheduleState === 'hidden' && <span className="mc-mono text-xs px-2 py-0.5 rounded-[var(--radius-voxel)] border border-[var(--chalk-border)] text-[var(--chalk-dust)]">Hidden</span>}
@@ -297,7 +302,7 @@ export function ItemEditorPanel({
 
         {statusEffects.length > 0 && (
           <section className="flex flex-col gap-2">
-            <h4 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--chalk-dust)]">Status Effects (max 6)</h4>
+            <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--chalk-dust)]">Status Effects (max 6)</h3>
             <div role="group" aria-label="Status effects" className="flex flex-wrap gap-1.5">
               {statusEffects.map((effect) => (
                 <button key={effect.id} type="button" aria-pressed={item.statusEffectIds.includes(effect.id)} onClick={() => toggleStatusEffect(effect.id)} className={`min-h-11 px-3 rounded-[var(--radius-voxel)] border-[1.5px] text-xs font-semibold cursor-pointer ${item.statusEffectIds.includes(effect.id) ? 'bg-[var(--chalk-tile-active)] text-[var(--chalk-white)] border-[var(--mc-emerald)]' : 'bg-[var(--chalk-tile)] text-[var(--chalk-dust)] border-[var(--chalk-line)]'}`}>

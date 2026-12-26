@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSeedSiteConfig } from '../../../../shared/seedConfig';
-import type { SiteConfig } from '../../../../shared/schema';
+import { SiteConfigSchema, type SiteConfig } from '../../../../shared/schema';
 import type { VaultDocumentMeta } from '../../../lib/studioApiClient';
 import { LinksTab } from '../LinksTab';
 
@@ -387,5 +387,65 @@ describe('Studio LinksTab, ItemEditorPanel & AddContentCatalog', () => {
 
     expect(getConfig().sections[1].items[0].fileMeta?.mode).toBe('vault');
     expect(getConfig().sections[1].items[0].fileMeta?.vaultDocId).toBe('resume-2026');
+    expect(getConfig().sections[1].items[0].fileMeta?.fileName).toBe('Engineering Resume 2026');
+    expect(getConfig().sections[1].items[0].fileMeta?.watermarkText).toBe('Confidential');
+
+    // Verify all 5 nested metadata groups seed schema-valid defaults and stay valid on empty clears
+    fireEvent.change(within(dialog).getByLabelText(/commerce badge/i), { target: { value: 'Sale' } });
+    fireEvent.change(within(dialog).getByLabelText(/^price$/i), { target: { value: '' } });
+    fireEvent.change(within(dialog).getByLabelText(/^organization$/i), { target: { value: 'Studio Lab' } });
+    fireEvent.change(within(dialog).getByLabelText(/^venue$/i), { target: { value: 'Main Hall' } });
+    fireEvent.change(within(dialog).getByLabelText(/verified label/i), { target: { value: 'Verified' } });
+
+    const parsed = SiteConfigSchema.safeParse(getConfig());
+    expect(parsed.success).toBe(true);
+  });
+
+  it('uses sequential h2 -> h3 heading hierarchy inside ItemEditorPanel and ignores stale uploads after switching items', async () => {
+    let resolveFirstUpload!: (res: Response) => void;
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFirstUpload = resolve;
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getConfig } = renderLinksHarness();
+
+    fireEvent.click(screen.getByRole('button', { name: /edit alpha first link/i }));
+    const dialog = screen.getByRole('dialog', { name: /edit/i });
+
+    expect(within(dialog).getByRole('heading', { level: 2 })).toBeInTheDocument();
+    expect(within(dialog).queryAllByRole('heading', { level: 4 })).toHaveLength(0);
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).length).toBeGreaterThanOrEqual(4);
+
+    // Start upload on item-one, then close and open item-two before upload resolves
+    const fileInput = within(dialog).getByLabelText(/upload thumbnail/i);
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['old'], 'old.webp', { type: 'image/webp' })] },
+    });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /close/i }));
+    fireEvent.click(screen.getByRole('button', { name: /edit alpha second link/i }));
+
+    resolveFirstUpload(
+      jsonResponse({
+        ok: true,
+        key: 'uploads/stale.webp',
+        url: '/media/uploads/stale.webp',
+        contentType: 'image/webp',
+        size: 1024,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(getConfig().sections[0].items[0].thumbnailUrl).toBeUndefined();
+    expect(getConfig().sections[0].items[1].thumbnailUrl).toBeUndefined();
   });
 });

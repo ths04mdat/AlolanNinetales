@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FileArrowUp, Plus, Trash, UploadSimple } from '@phosphor-icons/react';
 import type {
   CommerceMeta,
@@ -46,9 +46,32 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
+const defaultFileMeta = (prev: LinkItem): FileMeta => ({
+  mode: 'download',
+  fileName: prev.title.trim() || 'Untitled file',
+});
+const defaultCommerceMeta = (): CommerceMeta => ({ price: '0', currency: 'USD' });
+const defaultContactMeta = (prev: LinkItem): ContactMeta => ({
+  fullName: prev.title.trim() || 'Contact',
+});
+const defaultEventMeta = (): EventMeta => ({ startsAt: new Date().toISOString() });
+const defaultConnectedAccount = (prev: LinkItem): ConnectedAccount => ({
+  platform: prev.platformBadge?.trim() || 'github',
+  handle: 'handle',
+  confirmed: false,
+  autoSyncAvatar: false,
+});
+
 export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProps) {
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const activeItemIdRef = useRef<string>(item.id);
+  activeItemIdRef.current = item.id;
+
+  useEffect(() => {
+    setUploadStatus(null);
+    setUploadError(null);
+  }, [item.id]);
 
   const fileMeta: FileMeta = item.fileMeta ?? { mode: 'download', fileName: '' };
   const commerceMeta: CommerceMeta = item.commerceMeta ?? { price: '', currency: 'USD' };
@@ -63,36 +86,103 @@ export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProp
   const mediaItems: readonly MediaItem[] = item.mediaItems ?? [];
 
   const patchFile = (patch: Partial<FileMeta>) =>
-    onChange((prev) => ({ ...prev, fileMeta: { ...(prev.fileMeta ?? { mode: 'download', fileName: '' }), ...patch } }));
+    onChange((prev) => {
+      const next = { ...(prev.fileMeta ?? defaultFileMeta(prev)), ...patch };
+      return {
+        ...prev,
+        fileMeta: { ...next, fileName: next.fileName.trim() ? next.fileName : (prev.title.trim() || 'Untitled file') },
+      };
+    });
   const patchCommerce = (patch: Partial<CommerceMeta>) =>
-    onChange((prev) => ({ ...prev, commerceMeta: { ...(prev.commerceMeta ?? { price: '', currency: 'USD' }), ...patch } }));
+    onChange((prev) => {
+      const next = { ...(prev.commerceMeta ?? defaultCommerceMeta()), ...patch };
+      return {
+        ...prev,
+        commerceMeta: {
+          ...next,
+          price: next.price.trim() ? next.price : '0',
+          currency: next.currency.trim() ? next.currency : 'USD',
+        },
+      };
+    });
   const patchContact = (patch: Partial<ContactMeta>) =>
-    onChange((prev) => ({ ...prev, contactMeta: { ...(prev.contactMeta ?? { fullName: '' }), ...patch } }));
+    onChange((prev) => {
+      const next = { ...(prev.contactMeta ?? defaultContactMeta(prev)), ...patch };
+      return {
+        ...prev,
+        contactMeta: { ...next, fullName: next.fullName.trim() ? next.fullName : (prev.title.trim() || 'Contact') },
+      };
+    });
   const patchEvent = (patch: Partial<EventMeta>) =>
-    onChange((prev) => ({ ...prev, eventMeta: { ...(prev.eventMeta ?? { startsAt: '' }), ...patch } }));
+    onChange((prev) => {
+      const next = { ...(prev.eventMeta ?? defaultEventMeta()), ...patch };
+      return {
+        ...prev,
+        eventMeta: { ...next, startsAt: next.startsAt.trim() ? next.startsAt : new Date().toISOString() },
+      };
+    });
   const patchConnected = (patch: Partial<ConnectedAccount>) =>
-    onChange((prev) => ({
-      ...prev,
-      connectedAccount: {
-        ...(prev.connectedAccount ?? { platform: '', handle: '', confirmed: false, autoSyncAvatar: false }),
-        ...patch,
-      },
-    }));
+    onChange((prev) => {
+      const next = { ...(prev.connectedAccount ?? defaultConnectedAccount(prev)), ...patch };
+      return {
+        ...prev,
+        connectedAccount: {
+          ...next,
+          platform: next.platform.trim() ? next.platform : (prev.platformBadge?.trim() || 'github'),
+          handle: next.handle.trim() ? next.handle : 'handle',
+        },
+      };
+    });
+
+  const handleVaultDocChange = (rawDocId: string) => {
+    const vaultDocId = opt(rawDocId);
+    const doc = vaultDocs.find((d) => d.id === vaultDocId);
+    onChange((prev) => {
+      const base = prev.fileMeta ?? defaultFileMeta(prev);
+      const isDefaultName =
+        !prev.fileMeta?.fileName?.trim() ||
+        prev.fileMeta.fileName === 'Untitled file' ||
+        prev.fileMeta.fileName === prev.title.trim();
+      return {
+        ...prev,
+        fileMeta: {
+          ...base,
+          mode: 'vault',
+          vaultDocId,
+          fileName: doc && isDefaultName ? doc.title : base.fileName,
+          watermarkText: doc && !prev.fileMeta?.watermarkText?.trim() ? doc.watermarkText : base.watermarkText,
+          pageCount: doc ? doc.pageCount : base.pageCount,
+        },
+      };
+    });
+  };
 
   const handleFileUpload = async (file: File | undefined) => {
     if (!file) return;
+    const startedItemId = item.id;
     setUploadError(null);
     setUploadStatus('Uploading file…');
     try {
       const result = await uploadStudioMedia('file', file);
-      patchFile({
-        mode: 'download',
-        downloadUrl: result.url,
-        fileName: fileMeta.fileName || file.name,
-        sizeLabel: fileMeta.sizeLabel || formatBytes(result.size || file.size),
+      if (activeItemIdRef.current !== startedItemId) return;
+      onChange((prev) => {
+        const base = prev.fileMeta ?? defaultFileMeta(prev);
+        const keepExistingName =
+          Boolean(prev.fileMeta?.fileName?.trim()) && prev.fileMeta?.fileName !== 'Untitled file';
+        return {
+          ...prev,
+          fileMeta: {
+            ...base,
+            mode: 'download',
+            downloadUrl: result.url,
+            fileName: keepExistingName ? base.fileName : (file.name.trim() || base.fileName),
+            sizeLabel: base.sizeLabel?.trim() ? base.sizeLabel : formatBytes(result.size || file.size),
+          },
+        };
       });
       setUploadStatus(`Uploaded ${file.name}`);
     } catch (error: unknown) {
+      if (activeItemIdRef.current !== startedItemId) return;
       setUploadStatus(null);
       setUploadError(error instanceof Error ? error.message : 'File upload failed');
     }
@@ -100,16 +190,19 @@ export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProp
 
   const handleMediaItemUpload = async (mediaId: string, file: File | undefined) => {
     if (!file) return;
+    const startedItemId = item.id;
     setUploadError(null);
     setUploadStatus('Uploading gallery image…');
     try {
       const result = await uploadStudioMedia('thumbnail', file);
+      if (activeItemIdRef.current !== startedItemId) return;
       onChange((prev) => ({
         ...prev,
         mediaItems: (prev.mediaItems ?? []).map((entry) => (entry.id === mediaId ? { ...entry, imageUrl: result.url } : entry)),
       }));
       setUploadStatus(`Uploaded ${file.name}`);
     } catch (error: unknown) {
+      if (activeItemIdRef.current !== startedItemId) return;
       setUploadStatus(null);
       setUploadError(error instanceof Error ? error.message : 'Gallery image upload failed');
     }
@@ -140,7 +233,7 @@ export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProp
         </div>
         {fileMeta.mode === 'vault' ? (
           <Field id="meta-vault-doc" label="Vault Document">
-            <select id="meta-vault-doc" value={fileMeta.vaultDocId ?? ''} onChange={(e) => patchFile({ vaultDocId: opt(e.target.value) })} className={INPUT_CLASS}>
+            <select id="meta-vault-doc" value={fileMeta.vaultDocId ?? ''} onChange={(e) => handleVaultDocChange(e.target.value)} className={INPUT_CLASS}>
               <option value="">Select a vault document…</option>
               {vaultDocs.map((doc) => <option key={doc.id} value={doc.id}>{doc.title} ({doc.pageCount}p)</option>)}
             </select>
