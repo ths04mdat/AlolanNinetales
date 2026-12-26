@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSeedSiteConfig } from '../../../../shared/seedConfig';
 import type { SiteConfig } from '../../../../shared/schema';
@@ -165,7 +165,9 @@ function renderPublishHarness(options: {
   draftConfig?: SiteConfig;
   publishedConfig?: SiteConfig;
   hasUnpublishedChanges?: boolean;
+  hasPendingLocalSave?: boolean;
   revisions?: RevisionSummary[];
+  onFlushDraft?: () => Promise<boolean>;
   onRefreshStudioState?: () => Promise<void>;
   renderOgFn?: (config: SiteConfig, surface: 'overworld' | 'work') => Promise<string | undefined>;
 } = {}) {
@@ -181,6 +183,7 @@ function renderPublishHarness(options: {
         draftConfig={draft}
         publishedConfig={basePublished}
         hasUnpublishedChanges={options.hasUnpublishedChanges ?? true}
+        hasPendingLocalSave={options.hasPendingLocalSave}
         revisions={options.revisions ?? SAMPLE_REVISIONS}
         onChangeDraftConfig={(updater) => {
           setDraft((prev) => {
@@ -189,6 +192,7 @@ function renderPublishHarness(options: {
             return next;
           });
         }}
+        onFlushDraft={options.onFlushDraft}
         onRefreshStudioState={onRefreshStudioState}
         renderOgFn={options.renderOgFn}
       />
@@ -260,6 +264,52 @@ describe('renderOgCardPngBase64', () => {
     const nullCtxFactory = () =>
       ({ width: 0, height: 0, getContext: () => null } as unknown as HTMLCanvasElement);
     expect(await renderOgCardPngBase64(config, 'overworld', nullCtxFactory)).toBeUndefined();
+  });
+
+  it('truncates multi-word single-line display names with an ellipsis instead of dropping words', async () => {
+    const config = createSeedSiteConfig();
+    config.profile.displayName = 'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa';
+    config.workOverrides.displayName = 'Principal Distributed Systems Architect Extraordinaire Worldwide';
+    config.workOverrides.roleLine = 'Senior Staff Engineer Building Edge Platforms Everywhere';
+
+    const recordedTexts: string[][] = [];
+    const canvasFactory = () => {
+      const texts: string[] = [];
+      recordedTexts.push(texts);
+      return {
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          fillStyle: '',
+          strokeStyle: '',
+          lineWidth: 1,
+          globalAlpha: 1,
+          font: '',
+          textAlign: 'left',
+          textBaseline: 'alphabetic',
+          fillRect: vi.fn(),
+          strokeRect: vi.fn(),
+          beginPath: vi.fn(),
+          moveTo: vi.fn(),
+          lineTo: vi.fn(),
+          closePath: vi.fn(),
+          fill: vi.fn(),
+          stroke: vi.fn(),
+          save: vi.fn(),
+          restore: vi.fn(),
+          fillText: (text: string) => texts.push(text),
+          measureText: (text: string) => ({ width: text.length * 40 }),
+        }),
+        toDataURL: () => 'data:image/png;base64,iVBORw0KGgo=',
+      } as unknown as HTMLCanvasElement;
+    };
+
+    await renderOgCardPngBase64(config, 'overworld', canvasFactory);
+    await renderOgCardPngBase64(config, 'work', canvasFactory);
+
+    expect(recordedTexts[0].find((t) => t.startsWith('Alpha'))).toMatch(/…$/);
+    expect(recordedTexts[1].find((t) => t.startsWith('Principal'))).toMatch(/…$/);
+    expect(recordedTexts[1].find((t) => t.startsWith('Senior'))).toMatch(/…$/);
   });
 });
 
@@ -390,6 +440,59 @@ describe('ShortlinksAnalyticsTab', () => {
     expect(screen.getByText('github.com')).toBeInTheDocument();
     expect(screen.getByText('mobile')).toBeInTheDocument();
     expect(screen.getByText('VN')).toBeInTheDocument();
+  });
+
+  it('expands DailyTrafficChart viewBox width for 90 points with zero overlapping bars', async () => {
+    const daily90 = Array.from({ length: 90 }, (_, idx) => ({
+      date: new Date(Date.UTC(2026, 8, 28 + idx)).toISOString().slice(0, 10),
+      views: 10 + (idx % 5),
+      clicks: 4 + (idx % 3),
+      shortlinkHits: 2,
+      vaultViews: 1,
+    }));
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url === '/api/studio/analytics?days=90') {
+        return jsonResponse({ ...makeAnalytics(90), dailySeries: daily90 });
+      }
+      return jsonResponse(makeAnalytics(30));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderShortlinksHarness();
+    const rangeGroup = await screen.findByRole('group', { name: /analytics date range/i });
+    fireEvent.click(within(rangeGroup).getByRole('button', { name: '90d' }));
+    const chartSvg = await screen.findByRole('img', { name: /daily traffic chart/i });
+    const viewBoxParts = (chartSvg.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
+    expect(viewBoxParts[2]).toBeGreaterThanOrEqual(36 + 12 + 90 * 14);
+    expect(chartSvg.getAttribute('style')).toContain(`min-width: ${viewBoxParts[2]}px`);
+
+    const rects = Array.from(chartSvg.querySelectorAll('rect'));
+    expect(rects).toHaveLength(90 * 4);
+    for (let i = 1; i < rects.length; i += 1) {
+      const prevRight = Number(rects[i - 1].getAttribute('x')) + Number(rects[i - 1].getAttribute('width'));
+      const currLeft = Number(rects[i].getAttribute('x'));
+      expect(currLeft).toBeGreaterThan(prevRight);
+    }
+  });
+
+  it('does not render stale 30d analytics under 7d after a failed range switch', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url === '/api/studio/analytics?days=30') return jsonResponse(makeAnalytics(30));
+      if (url === '/api/studio/analytics?days=7') return jsonResponse({ error: 'Analytics temporarily offline' }, 500);
+      return jsonResponse({ error: `Unexpected ${url}` }, 500);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderShortlinksHarness();
+    const kpi30 = await screen.findByTestId('analytics-kpi-grid');
+    expect(within(kpi30).getByText('300')).toBeInTheDocument();
+
+    const rangeGroup = screen.getByRole('group', { name: /analytics date range/i });
+    fireEvent.click(within(rangeGroup).getByRole('button', { name: '7d' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/temporarily offline/i);
+    expect(screen.queryByTestId('analytics-kpi-grid')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /daily traffic chart/i })).not.toBeInTheDocument();
   });
 });
 
@@ -604,5 +707,118 @@ describe('PublishHistoryTab', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /publish/i }));
     expect(await screen.findByRole('button', { name: /publish live/i })).toBeInTheDocument();
+  });
+
+  it('awaits onFlushDraft before publishing and aborts without calling publish if flush fails', async () => {
+    const callOrder: string[] = [];
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url === '/api/studio/publish') {
+        callOrder.push('publish');
+        return jsonResponse({
+          ok: true,
+          revisionId: 'rev-4',
+          etag: 'etag-4',
+          publishedAt: '2026-12-26T15:20:00.000Z',
+        });
+      }
+      return jsonResponse({ error: `Unexpected ${url}` }, 500);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const renderOgFn = vi.fn(async () => {
+      callOrder.push('og');
+      return 'data:image/png;base64,iVBORw0KGgo=';
+    });
+    const onFlushOk = vi.fn(async () => {
+      callOrder.push('flush');
+      return true;
+    });
+
+    const first = renderPublishHarness({
+      hasUnpublishedChanges: false,
+      hasPendingLocalSave: true,
+      onFlushDraft: onFlushOk,
+      renderOgFn,
+    });
+    expect(screen.getByRole('button', { name: /discard draft/i })).not.toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /publish live/i }));
+
+    await waitFor(() => expect(callOrder).toEqual(['flush', 'og', 'og', 'publish']));
+    first.unmount();
+
+    fetchMock.mockClear();
+    renderOgFn.mockClear();
+    const onFlushFail = vi.fn(async () => false);
+    renderPublishHarness({
+      hasUnpublishedChanges: true,
+      onFlushDraft: onFlushFail,
+      renderOgFn,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /publish live/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/unable to save latest draft/i);
+    expect(onFlushFail).toHaveBeenCalledTimes(1);
+    expect(renderOgFn).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('flushes a pending debounced draft edit inside StudioApp before POST /api/studio/publish', async () => {
+    vi.useFakeTimers();
+    try {
+      const seed = createSeedSiteConfig();
+      const callOrder: string[] = [];
+      let savedDisplayName = seed.profile.displayName;
+
+      const fetchMock = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+        if (url === '/api/studio/state') {
+          return jsonResponse({
+            draft: { ...seed, profile: { ...seed.profile, displayName: savedDisplayName } },
+            published: seed,
+            draftEtag: savedDisplayName === seed.profile.displayName ? 'etag-1' : 'etag-2',
+            publishedEtag: 'etag-1',
+            draftUpdatedAt: '2026-12-26T12:00:00.000Z',
+            publishedUpdatedAt: '2026-12-26T12:00:00.000Z',
+            hasUnpublishedChanges: savedDisplayName !== seed.profile.displayName,
+            revisions: SAMPLE_REVISIONS,
+            shortlinks: SAMPLE_SHORTLINKS,
+            syncedAvatars: SAMPLE_SYNCED_AVATARS,
+            vaultDocs: [],
+          });
+        }
+        if (url === '/api/studio/draft' && init?.method === 'PUT') {
+          const body = JSON.parse(String(init.body)) as SiteConfig;
+          savedDisplayName = body.profile.displayName;
+          callOrder.push(`draft:${savedDisplayName}`);
+          return jsonResponse({ ok: true, etag: 'etag-2', updatedAt: '2026-12-26T12:05:00.000Z' });
+        }
+        if (url === '/api/studio/publish' && init?.method === 'POST') {
+          callOrder.push('publish');
+          return jsonResponse({ ok: true, revisionId: 'rev-5', etag: 'etag-2', publishedAt: '2026-12-26T12:05:01.000Z' });
+        }
+        return jsonResponse({ error: `Unexpected ${url}` }, 500);
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      render(<StudioApp />);
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      fireEvent.change(screen.getByLabelText(/display name/i), { target: { value: 'Flushed Name' } });
+      fireEvent.click(screen.getByRole('tab', { name: /publish/i }));
+      expect(screen.getByRole('button', { name: /discard draft/i })).not.toBeDisabled();
+
+      fireEvent.click(screen.getByRole('button', { name: /publish live/i }));
+      for (let i = 0; i < 10; i += 1) {
+        await act(async () => {
+          await Promise.resolve();
+        });
+      }
+      expect(callOrder).toEqual(['draft:Flushed Name', 'publish']);
+      expect(fetchMock.mock.calls.filter(([u]) => u === '/api/studio/draft')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

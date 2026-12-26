@@ -77,6 +77,7 @@ export function ShortlinksAnalyticsTab({
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
+    setAnalytics(null);
     setAnalyticsLoading(true);
     setAnalyticsError(null);
     void fetchStudioAnalytics(rangeDays, controller.signal)
@@ -86,6 +87,7 @@ export function ShortlinksAnalyticsTab({
       .catch((error: unknown) => {
         if (cancelled || controller.signal.aborted) return;
         if (error instanceof StudioAuthError) { onAuthError?.(error); return; }
+        setAnalytics(null);
         setAnalyticsError(error instanceof Error ? error.message : 'Unable to load analytics.');
         setAnalyticsLoading(false);
       });
@@ -311,7 +313,7 @@ export function ShortlinksAnalyticsTab({
           </div>
         )}
 
-        {analytics && !analyticsLoading && (
+        {analytics && !analyticsLoading && analytics.rangeDays === rangeDays && (
           <>
             <div data-testid="analytics-kpi-grid" className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               {[

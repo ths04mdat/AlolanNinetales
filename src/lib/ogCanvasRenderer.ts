@@ -71,15 +71,32 @@ function drawChamferedRect(
   ctx.closePath();
 }
 
+function truncateWithEllipsis(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let trimmed = text.trimEnd();
+  while (trimmed.length > 1 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
+    trimmed = trimmed.slice(0, -1).trimEnd();
+  }
+  return `${trimmed}…`;
+}
+
 function wrapTextLines(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
   maxLines: number,
 ): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
+  const clean = text.trim().replace(/\s+/g, ' ');
+  if (!clean) return [];
+  if (maxLines <= 1) {
+    return [truncateWithEllipsis(ctx, clean, maxWidth)];
+  }
 
+  const words = clean.split(' ');
   const lines: string[] = [];
   let current = words[0];
 
@@ -97,16 +114,7 @@ function wrapTextLines(
     }
   }
 
-  lines.push(current);
-  const lastIdx = lines.length - 1;
-  if (ctx.measureText(lines[lastIdx]).width > maxWidth) {
-    let trimmed = lines[lastIdx];
-    while (trimmed.length > 1 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
-      trimmed = trimmed.slice(0, -1).trimEnd();
-    }
-    lines[lastIdx] = `${trimmed}…`;
-  }
-
+  lines.push(truncateWithEllipsis(ctx, current, maxWidth));
   return lines.slice(0, maxLines);
 }
 

@@ -24,7 +24,7 @@ const PAD_LEFT = 36;
 const PAD_RIGHT = 12;
 const PAD_TOP = 14;
 const PAD_BOTTOM = 28;
-const PLOT_WIDTH = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
+const MIN_GROUP_WIDTH = 14;
 const PLOT_HEIGHT = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
 
 function formatShortDate(isoDate: string): string {
@@ -56,11 +56,14 @@ export function DailyTrafficChart({ points }: DailyTrafficChartProps) {
     ...points.flatMap((pt) => [pt.views, pt.clicks, pt.shortlinkHits, pt.vaultViews]),
   );
 
-  const groupWidth = PLOT_WIDTH / points.length;
-  const barGap = 2;
-  const barWidth = Math.max(2, Math.min(18, (groupWidth * 0.78 - barGap * 3) / 4));
+  const chartWidth = Math.max(CHART_WIDTH, PAD_LEFT + PAD_RIGHT + points.length * MIN_GROUP_WIDTH);
+  const plotWidth = chartWidth - PAD_LEFT - PAD_RIGHT;
+  const groupWidth = plotWidth / points.length;
+  const barGap = points.length > 45 ? 1 : 2;
+  const barWidth = Math.max(2, Math.min(18, (groupWidth * 0.8 - barGap * 3) / 4));
   const clusterWidth = barWidth * 4 + barGap * 3;
-  const labelStride = Math.max(1, Math.ceil(points.length / 8));
+  const maxDateLabels = Math.max(8, Math.floor(plotWidth / 56));
+  const labelStride = Math.max(1, Math.ceil(points.length / maxDateLabels));
 
   return (
     <div className="flex flex-col gap-3 p-3.5 rounded-[var(--radius-voxel)] bg-[var(--chalk-card)] border-[1.5px] border-[var(--chalk-line)]">
@@ -89,8 +92,9 @@ export function DailyTrafficChart({ points }: DailyTrafficChartProps) {
         <svg
           role="img"
           aria-label={`Daily traffic chart: ${totals.views} views, ${totals.clicks} clicks, ${totals.shortlinkHits} shortlink hits, and ${totals.vaultViews} vault views across ${points.length} days`}
-          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-          className="w-full h-auto min-w-[320px] block"
+          viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`}
+          style={{ minWidth: `${chartWidth}px` }}
+          className="w-full h-auto block"
         >
           <line
             x1={PAD_LEFT}
@@ -103,7 +107,7 @@ export function DailyTrafficChart({ points }: DailyTrafficChartProps) {
           <line
             x1={PAD_LEFT}
             y1={PAD_TOP + PLOT_HEIGHT}
-            x2={PAD_LEFT + PLOT_WIDTH}
+            x2={PAD_LEFT + plotWidth}
             y2={PAD_TOP + PLOT_HEIGHT}
             stroke="var(--chalk-line)"
             strokeWidth={1}

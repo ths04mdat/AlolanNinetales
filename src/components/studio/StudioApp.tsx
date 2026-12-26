@@ -89,11 +89,14 @@ export default function StudioApp() {
   const saveTimerRef = useRef<number | null>(null);
   const saveAbortRef = useRef<AbortController | null>(null);
   const saveSeqRef = useRef(0);
+  const persistedSeqRef = useRef(0);
+  const inFlightSaveRef = useRef<{ seq: number; promise: Promise<boolean> } | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const applyStudioState = useCallback((state: StudioStateResponse) => {
     draftRef.current = state.draft;
     publishedEtagRef.current = state.publishedEtag;
+    persistedSeqRef.current = saveSeqRef.current;
     setDraftConfig(state.draft);
     setPublishedConfig(state.published);
     setMeta({
@@ -133,6 +136,7 @@ export default function StudioApp() {
       saveTimerRef.current = null;
     }
     saveAbortRef.current?.abort();
+    inFlightSaveRef.current = null;
     saveSeqRef.current += 1;
     const state = await fetchStudioState();
     applyStudioState(state);
@@ -148,50 +152,66 @@ export default function StudioApp() {
     saveAbortRef.current?.abort();
   }, []);
 
+  const dispatchDraftSave = useCallback((config: SiteConfig, seq: number): Promise<boolean> => {
+    const controller = new AbortController();
+    saveAbortRef.current = controller;
+    const promise = saveStudioDraft(config, controller.signal)
+      .then((saved) => {
+        if (seq !== saveSeqRef.current || controller.signal.aborted) return false;
+        persistedSeqRef.current = seq;
+        setMeta((prev) => (prev ? { ...prev, draftEtag: saved.etag, hasUnpublishedChanges: saved.etag !== publishedEtagRef.current } : prev));
+        setSaveStatus('saved');
+        setSaveError(null);
+        return true;
+      })
+      .catch((error: unknown) => {
+        if (seq !== saveSeqRef.current || controller.signal.aborted) return false;
+        if (error instanceof StudioAuthError) { setLoadError(error.message); setLoadState('auth-error'); return false; }
+        setSaveStatus('error');
+        setSaveError(error instanceof Error ? error.message : 'Failed to save draft');
+        return false;
+      })
+      .finally(() => { if (inFlightSaveRef.current?.seq === seq) inFlightSaveRef.current = null; });
+    inFlightSaveRef.current = { seq, promise };
+    return promise;
+  }, []);
+
   const handleDraftChange = useCallback(
     (nextOrUpdater: SiteConfig | ((prev: SiteConfig) => SiteConfig)) => {
       const current = draftRef.current;
       if (!current) return;
-      const nextConfig =
-        typeof nextOrUpdater === 'function' ? nextOrUpdater(current) : nextOrUpdater;
+      const nextConfig = typeof nextOrUpdater === 'function' ? nextOrUpdater(current) : nextOrUpdater;
       draftRef.current = nextConfig;
       setDraftConfig(nextConfig);
-
       const seq = saveSeqRef.current + 1;
       saveSeqRef.current = seq;
       setSaveStatus('saving');
       setSaveError(null);
       if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
       saveAbortRef.current?.abort();
-
-      saveTimerRef.current = window.setTimeout(() => {
-        saveTimerRef.current = null;
-        const controller = new AbortController();
-        saveAbortRef.current = controller;
-
-        void saveStudioDraft(nextConfig, controller.signal)
-          .then((saved) => {
-            if (seq !== saveSeqRef.current || controller.signal.aborted) return;
-            setMeta((prev) =>
-              prev ? { ...prev, draftEtag: saved.etag, hasUnpublishedChanges: saved.etag !== publishedEtagRef.current } : prev,
-            );
-            setSaveStatus('saved');
-            setSaveError(null);
-          })
-          .catch((error: unknown) => {
-            if (seq !== saveSeqRef.current || controller.signal.aborted) return;
-            if (error instanceof StudioAuthError) {
-              setLoadError(error.message);
-              setLoadState('auth-error');
-              return;
-            }
-            setSaveStatus('error');
-            setSaveError(error instanceof Error ? error.message : 'Failed to save draft');
-          });
-      }, DRAFT_SAVE_DEBOUNCE_MS);
+      saveTimerRef.current = window.setTimeout(() => { saveTimerRef.current = null; void dispatchDraftSave(nextConfig, seq); }, DRAFT_SAVE_DEBOUNCE_MS);
     },
-    [],
+    [dispatchDraftSave],
   );
+
+  const flushPendingDraftSave = useCallback(async (): Promise<boolean> => {
+    const current = draftRef.current;
+    if (!current) return false;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      return dispatchDraftSave(current, saveSeqRef.current);
+    }
+    if (inFlightSaveRef.current && inFlightSaveRef.current.seq === saveSeqRef.current) return inFlightSaveRef.current.promise;
+    if (saveSeqRef.current > persistedSeqRef.current) {
+      const seq = saveSeqRef.current + 1;
+      saveSeqRef.current = seq;
+      setSaveStatus('saving');
+      setSaveError(null);
+      return dispatchDraftSave(current, seq);
+    }
+    return true;
+  }, [dispatchDraftSave]);
 
   const handleVaultDocsChange = useCallback(
     (updater: VaultDocumentMeta[] | ((prev: VaultDocumentMeta[]) => VaultDocumentMeta[])) =>
@@ -363,7 +383,7 @@ export default function StudioApp() {
               <SyncAndWidgetsTab config={draftConfig} syncedAvatars={meta.syncedAvatars} onChangeConfig={handleDraftChange} onSyncedAvatarsChange={handleSyncedAvatarsChange} onAuthError={handleAuthError} />
             )}
             {activeTabDef.id === 'publish' && (
-              <PublishHistoryTab draftConfig={draftConfig} publishedConfig={publishedConfig} hasUnpublishedChanges={meta.hasUnpublishedChanges} revisions={meta.revisions} onChangeDraftConfig={handleDraftChange} onRefreshStudioState={handleRefreshStudioState} onAuthError={handleAuthError} />
+              <PublishHistoryTab draftConfig={draftConfig} publishedConfig={publishedConfig} hasUnpublishedChanges={meta.hasUnpublishedChanges} hasPendingLocalSave={saveStatus === 'saving' || saveStatus === 'error'} revisions={meta.revisions} onChangeDraftConfig={handleDraftChange} onFlushDraft={flushPendingDraftSave} onRefreshStudioState={handleRefreshStudioState} onAuthError={handleAuthError} />
             )}
           </section>
         </section>

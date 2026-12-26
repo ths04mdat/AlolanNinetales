@@ -21,8 +21,10 @@ export interface PublishHistoryTabProps {
   draftConfig: SiteConfig;
   publishedConfig: SiteConfig;
   hasUnpublishedChanges: boolean;
+  hasPendingLocalSave?: boolean;
   revisions: readonly RevisionSummary[];
   onChangeDraftConfig: (nextOrUpdater: SiteConfig | ((prev: SiteConfig) => SiteConfig)) => void;
+  onFlushDraft?: () => Promise<boolean>;
   onRefreshStudioState: () => Promise<void>;
   onAuthError?: (error: StudioAuthError) => void;
   renderOgFn?: (config: SiteConfig, surface: 'overworld' | 'work') => Promise<string | undefined>;
@@ -58,12 +60,15 @@ export function PublishHistoryTab({
   draftConfig,
   publishedConfig,
   hasUnpublishedChanges,
+  hasPendingLocalSave = false,
   revisions,
   onChangeDraftConfig,
+  onFlushDraft,
   onRefreshStudioState,
   onAuthError,
   renderOgFn = renderOgCardPngBase64,
 }: PublishHistoryTabProps) {
+  const effectiveHasUnpublished = hasUnpublishedChanges || hasPendingLocalSave;
   const [summary, setSummary] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -102,8 +107,19 @@ export function PublishHistoryTab({
   ];
 
   const handlePublishLive = async () => {
-    setActionError(null); setActionStatus('Baking 1200×630 OG cards and publishing…'); setIsPublishing(true);
+    setActionError(null); setIsPublishing(true);
     try {
+      if (onFlushDraft) {
+        setActionStatus('Saving pending draft edits before publishing…');
+        const flushed = await onFlushDraft();
+        if (!mountedRef.current) return;
+        if (!flushed) {
+          setActionStatus(null);
+          setActionError('Unable to save latest draft edits before publishing. Fix the save error and retry.');
+          return;
+        }
+      }
+      setActionStatus('Baking 1200×630 OG cards and publishing…');
       const [ogOverworldPngBase64, ogWorkPngBase64] = await Promise.all([renderOgFn(draftConfig, 'overworld'), renderOgFn(draftConfig, 'work')]);
       const result = await publishStudioDraft({ summary: summary.trim() || undefined, ogOverworldPngBase64, ogWorkPngBase64 });
       await onRefreshStudioState();
@@ -207,8 +223,8 @@ export function PublishHistoryTab({
       <section className="flex flex-col gap-3 pb-5 border-b border-[var(--chalk-line)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className={H3}>Draft vs Published Diff</h3>
-          <span className={`mc-mono text-xs px-2.5 py-1 rounded-[var(--radius-voxel)] border ${hasUnpublishedChanges ? 'border-[var(--mc-torch)] text-[var(--mc-torch)]' : 'border-[var(--mc-emerald)] text-[var(--mc-emerald)]'}`}>
-            {hasUnpublishedChanges ? 'Unpublished changes' : 'Up to date'}
+          <span className={`mc-mono text-xs px-2.5 py-1 rounded-[var(--radius-voxel)] border ${effectiveHasUnpublished ? 'border-[var(--mc-torch)] text-[var(--mc-torch)]' : 'border-[var(--mc-emerald)] text-[var(--mc-emerald)]'}`}>
+            {effectiveHasUnpublished ? 'Unpublished changes' : 'Up to date'}
           </span>
         </div>
 
@@ -246,7 +262,7 @@ export function PublishHistoryTab({
           </button>
 
           {!confirmDiscard ? (
-            <button type="button" disabled={!hasUnpublishedChanges || isPublishing || isDiscarding} onClick={() => setConfirmDiscard(true)} className={BTN}>
+            <button type="button" disabled={!effectiveHasUnpublished || isPublishing || isDiscarding} onClick={() => setConfirmDiscard(true)} className={BTN}>
               <Trash className="w-4 h-4 shrink-0 text-[var(--mc-redstone)]" aria-hidden={true} />
               <span>Discard Draft</span>
             </button>
