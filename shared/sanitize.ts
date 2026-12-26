@@ -62,7 +62,11 @@ export function sanitizeExternalUrl(raw: string): string | null {
     return /^[+0-9().\s-]+$/.test(number) && number.length > 0 ? trimmed : null;
   }
   if (protocol === 'https:' || protocol === 'http:') {
-    if (!parsed.hostname || trimmed.slice(protocol.length + 2).includes('\\')) {
+    if (
+      !parsed.hostname ||
+      !trimmed.toLowerCase().startsWith(`${protocol}//`) ||
+      trimmed.includes('\\')
+    ) {
       return null;
     }
     return trimmed;

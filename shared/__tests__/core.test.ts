@@ -34,6 +34,9 @@ describe('shared/sanitize', () => {
     expect(sanitizeExternalUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
     expect(sanitizeExternalUrl('//evil.example/a')).toBeNull();
     expect(sanitizeExternalUrl('/\\evil.example/a')).toBeNull();
+    expect(sanitizeExternalUrl('https:\\\\evil.example')).toBeNull();
+    expect(sanitizeExternalUrl('http:\\evil.example')).toBeNull();
+    expect(sanitizeExternalUrl('http:/evil.example')).toBeNull();
     expect(sanitizeExternalUrl('https://evil.example/\nalert')).toBeNull();
     expect(sanitizeExternalUrl('')).toBeNull();
     expect(sanitizeExternalUrl('   ')).toBeNull();
