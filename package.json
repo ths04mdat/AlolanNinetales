@@ -13,7 +13,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:migrate:local": "wrangler d1 migrations apply howdidwegethere-db --local",
+    "db:migrate:local": "wrangler d1 migrations apply howdidwegethere-db --local --persist-to .cloudflare/state",
     "tokens:build": "node ../.agents/skills/design-system/scripts/generate-tokens.cjs --config src/styles/design-tokens.json -o src/styles/design-tokens.css",
     "deploy": "cf deploy"
   },

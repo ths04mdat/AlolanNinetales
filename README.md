@@ -23,7 +23,7 @@ Requires **Node.js `>= 22`**.
 # 1. Install dependencies
 npm ci
 
-# 2. Apply D1 schema migration locally (Miniflare)
+# 2. Apply D1 schema migration locally (persisted to .cloudflare/state for vite dev)
 npm run db:migrate:local
 
 # 3. Rebuild design tokens (whenever editing src/styles/design-tokens.json)
@@ -55,7 +55,7 @@ npm audit --audit-level=high
 | `npm run typecheck` | Run strict TypeScript checking across `src`, `shared`, `worker`, `tests` |
 | `npm run test:run` | Run Vitest `unit` (jsdom) & `worker` (Miniflare) test suites |
 | `npx vitest run tests/architectureGuards.test.ts` | Run the 5 static & built-bundle compliance guards |
-| `npm run db:migrate:local` | Apply `migrations/` to local Miniflare D1 |
+| `npm run db:migrate:local` | Apply `migrations/` to local D1 in `.cloudflare/state` (shared with `npm run dev`) |
 | `npm run tokens:build` | Compile `src/styles/design-tokens.json` to `src/styles/design-tokens.css` |
 | `npm run deploy` | Deploy `.cloudflare/output/v1` Worker & assets via `cf deploy` |
 
