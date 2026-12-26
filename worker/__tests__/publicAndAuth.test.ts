@@ -123,6 +123,27 @@ function makeTestEnv(overrides: Partial<Env> = {}): Env {
 
 let keyMaterial: TestKeyMaterial;
 let certsFetcher: typeof fetch;
+const stubExternalFetcher: typeof fetch = async (input) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  if (url === 'https://api.github.com/users/ths04mdat') {
+    return new Response(
+      JSON.stringify({
+        login: 'ths04mdat',
+        html_url: 'https://github.com/ths04mdat',
+        public_repos: 12,
+        followers: 30,
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  }
+  if (url.startsWith('https://api.github.com/users/ths04mdat/repos')) {
+    return new Response(JSON.stringify([]), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  return new Response('Not Found', { status: 404 });
+};
 
 beforeAll(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
@@ -150,7 +171,11 @@ beforeEach(async () => {
 
 describe('Cloudflare Access RS256 auth guard', () => {
   it('allows valid RS256 JWT in production and rejects invalid/missing/expired/wrong-aud/wrong-iss/tampered tokens', async () => {
-    const app = createApp({ certsFetcher, nowSec: () => FIXED_NOW_SEC });
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
     const prodEnv = makeTestEnv({ ENVIRONMENT: 'production' });
 
     const validJwt = await signJwt(keyMaterial.privateKey, {
@@ -266,7 +291,11 @@ describe('Cloudflare Access RS256 auth guard', () => {
   });
 
   it('bypasses auth only when ENVIRONMENT is development', async () => {
-    const app = createApp({ certsFetcher, nowSec: () => FIXED_NOW_SEC });
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
     const devEnv = makeTestEnv({
       ENVIRONMENT: 'development',
       CF_ACCESS_TEAM_DOMAIN: undefined,
@@ -283,7 +312,11 @@ describe('Cloudflare Access RS256 auth guard', () => {
 
 describe('Security headers', () => {
   it('sets strict CSP (no unsafe-inline in script-src) and hardened headers on HTML and API responses', async () => {
-    const app = createApp({ certsFetcher, nowSec: () => FIXED_NOW_SEC });
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
     const testEnv = makeTestEnv({ ENVIRONMENT: 'development' });
 
     const htmlRes = await app.fetch(new Request('https://ths04.id.vn/'), testEnv);
@@ -316,7 +349,11 @@ describe('Shortlinks, reserved routes, and analytics', () => {
       enabled: true,
     });
 
-    const app = createApp({ certsFetcher, nowSec: () => FIXED_NOW_SEC });
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
     const testEnv = makeTestEnv({ ENVIRONMENT: 'development' });
     const pending: Promise<unknown>[] = [];
     const ctx = {
@@ -383,7 +420,11 @@ describe('Shortlinks, reserved routes, and analytics', () => {
   });
 
   it('records cookie-free analytics hits via POST /api/analytics/hit', async () => {
-    const app = createApp({ certsFetcher, nowSec: () => FIXED_NOW_SEC });
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
     const testEnv = makeTestEnv();
 
     const badRes = await app.fetch(
@@ -436,7 +477,11 @@ describe('Media R2 proxy and OG routes', () => {
       httpMetadata: { contentType: 'image/webp' },
     });
 
-    const app = createApp({ certsFetcher, nowSec: () => FIXED_NOW_SEC });
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
     const testEnv = makeTestEnv();
 
     const vaultRes = await app.fetch(
@@ -473,7 +518,11 @@ describe('Media R2 proxy and OG routes', () => {
   });
 
   it('serves /og.png and /og/work.png from R2 with static asset fallback', async () => {
-    const app = createApp({ certsFetcher, nowSec: () => FIXED_NOW_SEC });
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
     const testEnv = makeTestEnv();
 
     const fallbackOverworld = await app.fetch(new Request('https://ths04.id.vn/og.png'), testEnv);
@@ -505,7 +554,11 @@ describe('Edge HTML injection and public bootstrap filtering', () => {
     await saveDraftConfig(env.DB, updated);
     await publishDraftConfig(env.DB, 'XSS test');
 
-    const app = createApp({ certsFetcher, nowSec: () => FIXED_NOW_SEC });
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
     const testEnv = makeTestEnv();
 
     const homeHtml = await (await app.fetch(new Request('https://ths04.id.vn/'), testEnv)).text();
@@ -612,7 +665,11 @@ describe('Edge HTML injection and public bootstrap filtering', () => {
     await saveDraftConfig(env.DB, updated);
     await publishDraftConfig(env.DB, 'Schedule filtering test');
 
-    const app = createApp({ certsFetcher, nowSec: () => FIXED_NOW_SEC });
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
     const res = await app.fetch(
       new Request('https://ths04.id.vn/api/public/bootstrap'),
       makeTestEnv(),

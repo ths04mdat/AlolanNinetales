@@ -4,7 +4,14 @@ import { isItemScheduledVisible, type PublicSurface } from '../../shared/schedul
 import { AnalyticsEventInputSchema, type SiteConfig } from '../../shared/schema';
 import type { AppBindings } from '../middleware/cfAccessAuth';
 import { recordEvent } from '../services/analyticsRepo';
+import { applySyncedAvatarsToConfig } from '../services/avatarSyncService';
 import { getConfig } from '../services/configRepo';
+import {
+  getGitHubSnapshot,
+  getSpotifyWidget,
+  type GitHubSnapshot,
+  type SpotifyLiveState,
+} from '../services/liveWidgetsService';
 import { resolveShortlink } from '../services/shortlinkRepo';
 import {
   PRIVATE_VAULT_HEADERS,
@@ -155,13 +162,51 @@ async function loadIndexHtml(c: Context<AppBindings>): Promise<string> {
   return FALLBACK_HTML;
 }
 
-async function renderPublicPage(c: Context<AppBindings>, surface: PublicSurface): Promise<Response> {
+export interface PublicRoutesOptions {
+  externalFetcher?: typeof fetch;
+}
+
+interface HydratedLiveWidgets {
+  spotify: SpotifyLiveState | null;
+  github: GitHubSnapshot | null;
+}
+
+async function hydratePublicBootstrap(
+  c: Context<AppBindings>,
+  config: SiteConfig,
+  externalFetcher?: typeof fetch,
+): Promise<{ filteredConfig: SiteConfig; liveWidgets: HydratedLiveWidgets }> {
+  const withAvatars = await applySyncedAvatarsToConfig(c.env.DB, config);
+  const filteredConfig = filterBootstrapConfig(withAvatars);
+  const [spotify, github] = await Promise.all([
+    filteredConfig.liveWidgets.spotifyEnabled
+      ? getSpotifyWidget(c.env, externalFetcher)
+      : Promise.resolve(null),
+    filteredConfig.liveWidgets.githubEnabled && filteredConfig.liveWidgets.githubUsername
+      ? getGitHubSnapshot(c.env, filteredConfig.liveWidgets.githubUsername, externalFetcher)
+      : Promise.resolve(null),
+  ]);
+  return {
+    filteredConfig,
+    liveWidgets: { spotify, github },
+  };
+}
+
+async function renderPublicPage(
+  c: Context<AppBindings>,
+  surface: PublicSurface,
+  externalFetcher?: typeof fetch,
+): Promise<Response> {
   const [template, record] = await Promise.all([
     loadIndexHtml(c),
     getConfig(c.env.DB, 'published'),
   ]);
 
-  const filteredConfig = filterBootstrapConfig(record.config);
+  const { filteredConfig, liveWidgets } = await hydratePublicBootstrap(
+    c,
+    record.config,
+    externalFetcher,
+  );
   const siteUrl = c.env.SITE_URL || new URL(c.req.url).origin;
   const metaHtml = buildEdgeMetaHtml(filteredConfig, siteUrl, surface);
   const bootstrapPayload = {
@@ -169,6 +214,7 @@ async function renderPublicPage(c: Context<AppBindings>, surface: PublicSurface)
     etag: record.etag,
     updatedAt: record.updatedAt,
     surface,
+    liveWidgets,
   };
   const bootstrapScript = `<script id="hwgh-bootstrap" type="application/json">${escapeJsonForScript(bootstrapPayload)}</script>`;
 
@@ -236,137 +282,6 @@ async function scheduleBackground(c: Context<AppBindings>, work: Promise<unknown
   }
 }
 
-export const publicRoutes = new Hono<AppBindings>();
-
-publicRoutes.get('/api/public/bootstrap', async (c) => {
-  const record = await getConfig(c.env.DB, 'published');
-  const filteredConfig = filterBootstrapConfig(record.config);
-
-  return c.json(
-    {
-      config: filteredConfig,
-      etag: record.etag,
-      updatedAt: record.updatedAt,
-    },
-    200,
-    {
-      'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
-      ETag: `"${record.etag}"`,
-    },
-  );
-});
-
-publicRoutes.post('/api/analytics/hit', async (c) => {
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch {
-    return c.json({ error: 'Invalid JSON body' }, 400);
-  }
-
-  const parsed = AnalyticsEventInputSchema.safeParse(body);
-  if (!parsed.success) {
-    return c.json({ error: 'Invalid analytics event payload' }, 400);
-  }
-
-  const referrerHost =
-    extractReferrerHost(c.req.header('Referer')) ??
-    extractReferrerHost(parsed.data.referrerHost);
-  const country = extractCountry(c.req.raw);
-  const deviceType = inferDeviceType(c.req.header('User-Agent'));
-
-  await recordEvent(c.env.DB, {
-    eventType: parsed.data.eventType,
-    surface: parsed.data.surface,
-    targetId: parsed.data.targetId ?? null,
-    referrerHost,
-    country,
-    deviceType,
-  });
-
-  return c.json({ ok: true }, 202);
-});
-
-publicRoutes.get('/api/vault/:docId/meta', async (c) => {
-  const docId = c.req.param('docId');
-  if (!isValidVaultDocId(docId)) {
-    return c.json({ error: 'Invalid document id' }, 400, PRIVATE_VAULT_HEADERS);
-  }
-
-  if (!c.env.VAULT_HMAC_SECRET || c.env.VAULT_HMAC_SECRET.trim().length === 0) {
-    return c.json({ error: 'Vault unavailable' }, 503, PRIVATE_VAULT_HEADERS);
-  }
-
-  const meta = await getVaultDocumentMeta(c.env.DB, docId);
-  if (!meta) {
-    return c.json({ error: 'Document not found' }, 404, PRIVATE_VAULT_HEADERS);
-  }
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const pages: SignedVaultPage[] = await Promise.all(
-    Array.from({ length: meta.pageCount }, async (_, idx) => {
-      const page = idx + 1;
-      const { sig, exp } = await signVaultPageToken(
-        c.env.VAULT_HMAC_SECRET,
-        meta.id,
-        page,
-        VAULT_URL_TTL_SECONDS,
-        nowSec,
-      );
-      return {
-        page,
-        url: `/api/vault/${encodeURIComponent(meta.id)}/page/${page}?sig=${sig}&exp=${exp}`,
-        exp,
-      };
-    }),
-  );
-
-  const surface = c.req.query('surface') === 'work' ? 'work' : 'overworld';
-  const logPromise = recordEvent(c.env.DB, {
-    eventType: 'vault_view',
-    surface,
-    targetId: meta.id,
-    referrerHost: extractReferrerHost(c.req.header('Referer')),
-    country: extractCountry(c.req.raw),
-    deviceType: inferDeviceType(c.req.header('User-Agent')),
-  }).catch(() => {});
-
-  await scheduleBackground(c, logPromise);
-
-  return c.json(
-    {
-      id: meta.id,
-      title: meta.title,
-      pageCount: meta.pageCount,
-      watermarkText: meta.watermarkText,
-      createdAt: meta.createdAt,
-      pages,
-    },
-    200,
-    PRIVATE_VAULT_HEADERS,
-  );
-});
-
-publicRoutes.get('/api/vault/:docId/page/:pageNum', async (c) => {
-  const docId = c.req.param('docId');
-  const rawPageNum = c.req.param('pageNum');
-
-  if (!isValidVaultDocId(docId) || !VAULT_PAGE_NUM_RE.test(rawPageNum)) {
-    return c.text('Bad Request', 400, PRIVATE_VAULT_HEADERS);
-  }
-
-  const pageNum = Number(rawPageNum);
-  if (!Number.isSafeInteger(pageNum) || pageNum < 1) {
-    return c.text('Bad Request', 400, PRIVATE_VAULT_HEADERS);
-  }
-
-  const sig = c.req.query('sig') ?? '';
-  const rawExp = c.req.query('exp') ?? '';
-  const exp = VAULT_PAGE_NUM_RE.test(rawExp) ? Number(rawExp) : Number.NaN;
-
-  return streamVaultPage(c.env, docId, pageNum, sig, exp);
-});
-
 function isUnsafeMediaKey(rawKey: string, decodedKey: string): boolean {
   let twiceDecoded = decodedKey;
   try {
@@ -393,91 +308,234 @@ function isUnsafeMediaKey(rawKey: string, decodedKey: string): boolean {
   return false;
 }
 
-publicRoutes.get('/media/*', async (c) => {
-  const rawKey = extractRawMediaKey(c.req.url);
-  if (!rawKey) {
-    return c.text('Forbidden', 403);
-  }
+export function createPublicRoutes(options: PublicRoutesOptions = {}) {
+  const routes = new Hono<AppBindings>();
+  const { externalFetcher } = options;
 
-  let decodedKey: string;
-  try {
-    decodedKey = decodeURIComponent(rawKey);
-  } catch {
-    return c.text('Invalid media path encoding', 400);
-  }
+  routes.get('/api/public/bootstrap', async (c) => {
+    const record = await getConfig(c.env.DB, 'published');
+    const { filteredConfig, liveWidgets } = await hydratePublicBootstrap(
+      c,
+      record.config,
+      externalFetcher,
+    );
 
-  if (isUnsafeMediaKey(rawKey, decodedKey)) {
-    return c.text('Forbidden', 403);
-  }
-
-  const object = await c.env.MEDIA.get(decodedKey);
-  if (!object) {
-    return c.text('Not Found', 404);
-  }
-
-  const headers = new Headers();
-  headers.set('Content-Type', object.httpMetadata?.contentType || 'application/octet-stream');
-  headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-  if (object.httpEtag) {
-    headers.set('ETag', object.httpEtag);
-  }
-
-  return new Response(object.body, { status: 200, headers });
-});
-
-publicRoutes.get('/og.png', (c) => serveOgImage(c, 'og/overworld.png', '/assets/og/og-overworld.png'));
-publicRoutes.get('/og/work.png', (c) => serveOgImage(c, 'og/work.png', '/assets/og/og-work.png'));
-
-publicRoutes.get('/', (c) => renderPublicPage(c, 'overworld'));
-publicRoutes.get('/work', (c) => renderPublicPage(c, 'work'));
-
-const serveStudioShell = async (c: Context<AppBindings>) => {
-  const html = await loadIndexHtml(c);
-  return new Response(html, {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Robots-Tag': 'noindex, nofollow',
-    },
+    return c.json(
+      {
+        config: filteredConfig,
+        etag: record.etag,
+        updatedAt: record.updatedAt,
+        liveWidgets,
+      },
+      200,
+      {
+        'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+        ETag: `"${record.etag}"`,
+      },
+    );
   });
-};
 
-publicRoutes.get('/studio', serveStudioShell);
-publicRoutes.get('/studio/*', serveStudioShell);
+  routes.post('/api/analytics/hit', async (c) => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: 'Invalid JSON body' }, 400);
+    }
 
-publicRoutes.get('/:slug', async (c) => {
-  const rawSlug = c.req.param('slug');
-  if (!rawSlug || RESERVED_SLUGS.has(rawSlug.trim().toLowerCase())) {
-    return c.text('Not Found', 404);
-  }
+    const parsed = AnalyticsEventInputSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid analytics event payload' }, 400);
+    }
 
-  const slugCheck = sanitizeSlug(rawSlug);
-  if (!slugCheck.ok) {
-    return c.text('Not Found', 404);
-  }
+    const referrerHost =
+      extractReferrerHost(c.req.header('Referer')) ??
+      extractReferrerHost(parsed.data.referrerHost);
+    const country = extractCountry(c.req.raw);
+    const deviceType = inferDeviceType(c.req.header('User-Agent'));
 
-  const resolved = await resolveShortlink(c.env.DB, slugCheck.slug);
-  if (!resolved) {
-    return c.text('Not Found', 404);
-  }
+    await recordEvent(c.env.DB, {
+      eventType: parsed.data.eventType,
+      surface: parsed.data.surface,
+      targetId: parsed.data.targetId ?? null,
+      referrerHost,
+      country,
+      deviceType,
+    });
 
-  const logPromise = recordEvent(c.env.DB, {
-    eventType: 'shortlink_hit',
-    surface: 'shortlink',
-    targetId: resolved.slug,
-    referrerHost: extractReferrerHost(c.req.header('Referer')),
-    country: extractCountry(c.req.raw),
-    deviceType: inferDeviceType(c.req.header('User-Agent')),
-  }).catch(() => {});
-
-  await scheduleBackground(c, logPromise);
-
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: resolved.targetUrl,
-      'Cache-Control': 'no-store',
-    },
+    return c.json({ ok: true }, 202);
   });
-});
+
+  routes.get('/api/vault/:docId/meta', async (c) => {
+    const docId = c.req.param('docId');
+    if (!isValidVaultDocId(docId)) {
+      return c.json({ error: 'Invalid document id' }, 400, PRIVATE_VAULT_HEADERS);
+    }
+
+    if (!c.env.VAULT_HMAC_SECRET || c.env.VAULT_HMAC_SECRET.trim().length === 0) {
+      return c.json({ error: 'Vault unavailable' }, 503, PRIVATE_VAULT_HEADERS);
+    }
+
+    const meta = await getVaultDocumentMeta(c.env.DB, docId);
+    if (!meta) {
+      return c.json({ error: 'Document not found' }, 404, PRIVATE_VAULT_HEADERS);
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const pages: SignedVaultPage[] = await Promise.all(
+      Array.from({ length: meta.pageCount }, async (_, idx) => {
+        const page = idx + 1;
+        const { sig, exp } = await signVaultPageToken(
+          c.env.VAULT_HMAC_SECRET,
+          meta.id,
+          page,
+          VAULT_URL_TTL_SECONDS,
+          nowSec,
+        );
+        return {
+          page,
+          url: `/api/vault/${encodeURIComponent(meta.id)}/page/${page}?sig=${sig}&exp=${exp}`,
+          exp,
+        };
+      }),
+    );
+
+    const surface = c.req.query('surface') === 'work' ? 'work' : 'overworld';
+    const logPromise = recordEvent(c.env.DB, {
+      eventType: 'vault_view',
+      surface,
+      targetId: meta.id,
+      referrerHost: extractReferrerHost(c.req.header('Referer')),
+      country: extractCountry(c.req.raw),
+      deviceType: inferDeviceType(c.req.header('User-Agent')),
+    }).catch(() => {});
+
+    await scheduleBackground(c, logPromise);
+
+    return c.json(
+      {
+        id: meta.id,
+        title: meta.title,
+        pageCount: meta.pageCount,
+        watermarkText: meta.watermarkText,
+        createdAt: meta.createdAt,
+        pages,
+      },
+      200,
+      PRIVATE_VAULT_HEADERS,
+    );
+  });
+
+  routes.get('/api/vault/:docId/page/:pageNum', async (c) => {
+    const docId = c.req.param('docId');
+    const rawPageNum = c.req.param('pageNum');
+
+    if (!isValidVaultDocId(docId) || !VAULT_PAGE_NUM_RE.test(rawPageNum)) {
+      return c.text('Bad Request', 400, PRIVATE_VAULT_HEADERS);
+    }
+
+    const pageNum = Number(rawPageNum);
+    if (!Number.isSafeInteger(pageNum) || pageNum < 1) {
+      return c.text('Bad Request', 400, PRIVATE_VAULT_HEADERS);
+    }
+
+    const sig = c.req.query('sig') ?? '';
+    const rawExp = c.req.query('exp') ?? '';
+    const exp = VAULT_PAGE_NUM_RE.test(rawExp) ? Number(rawExp) : Number.NaN;
+
+    return streamVaultPage(c.env, docId, pageNum, sig, exp);
+  });
+
+  routes.get('/media/*', async (c) => {
+    const rawKey = extractRawMediaKey(c.req.url);
+    if (!rawKey) {
+      return c.text('Forbidden', 403);
+    }
+
+    let decodedKey: string;
+    try {
+      decodedKey = decodeURIComponent(rawKey);
+    } catch {
+      return c.text('Invalid media path encoding', 400);
+    }
+
+    if (isUnsafeMediaKey(rawKey, decodedKey)) {
+      return c.text('Forbidden', 403);
+    }
+
+    const object = await c.env.MEDIA.get(decodedKey);
+    if (!object) {
+      return c.text('Not Found', 404);
+    }
+
+    const headers = new Headers();
+    headers.set('Content-Type', object.httpMetadata?.contentType || 'application/octet-stream');
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    if (object.httpEtag) {
+      headers.set('ETag', object.httpEtag);
+    }
+
+    return new Response(object.body, { status: 200, headers });
+  });
+
+  routes.get('/og.png', (c) => serveOgImage(c, 'og/overworld.png', '/assets/og/og-overworld.png'));
+  routes.get('/og/work.png', (c) => serveOgImage(c, 'og/work.png', '/assets/og/og-work.png'));
+
+  routes.get('/', (c) => renderPublicPage(c, 'overworld', externalFetcher));
+  routes.get('/work', (c) => renderPublicPage(c, 'work', externalFetcher));
+
+  const serveStudioShell = async (c: Context<AppBindings>) => {
+    const html = await loadIndexHtml(c);
+    return new Response(html, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  };
+
+  routes.get('/studio', serveStudioShell);
+  routes.get('/studio/*', serveStudioShell);
+
+  routes.get('/:slug', async (c) => {
+    const rawSlug = c.req.param('slug');
+    if (!rawSlug || RESERVED_SLUGS.has(rawSlug.trim().toLowerCase())) {
+      return c.text('Not Found', 404);
+    }
+
+    const slugCheck = sanitizeSlug(rawSlug);
+    if (!slugCheck.ok) {
+      return c.text('Not Found', 404);
+    }
+
+    const resolved = await resolveShortlink(c.env.DB, slugCheck.slug);
+    if (!resolved) {
+      return c.text('Not Found', 404);
+    }
+
+    const logPromise = recordEvent(c.env.DB, {
+      eventType: 'shortlink_hit',
+      surface: 'shortlink',
+      targetId: resolved.slug,
+      referrerHost: extractReferrerHost(c.req.header('Referer')),
+      country: extractCountry(c.req.raw),
+      deviceType: inferDeviceType(c.req.header('User-Agent')),
+    }).catch(() => {});
+
+    await scheduleBackground(c, logPromise);
+
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: resolved.targetUrl,
+        'Cache-Control': 'no-store',
+      },
+    });
+  });
+
+  return routes;
+}
+
+export const publicRoutes = createPublicRoutes();

@@ -5,10 +5,15 @@ import {
   type CfAccessAuthOptions,
 } from './middleware/cfAccessAuth';
 import { securityHeadersMiddleware } from './middleware/securityHeaders';
-import { publicRoutes } from './routes/publicRoutes';
+import { createPublicRoutes } from './routes/publicRoutes';
+import { runAvatarSyncJob } from './services/avatarSyncService';
 import type { Env } from './types';
 
-export function createApp(options: CfAccessAuthOptions = {}) {
+export interface AppOptions extends CfAccessAuthOptions {
+  externalFetcher?: typeof fetch;
+}
+
+export function createApp(options: AppOptions = {}) {
   const app = new Hono<AppBindings>();
 
   app.use('*', securityHeadersMiddleware);
@@ -24,7 +29,7 @@ export function createApp(options: CfAccessAuthOptions = {}) {
     });
   });
 
-  app.route('/', publicRoutes);
+  app.route('/', createPublicRoutes({ externalFetcher: options.externalFetcher }));
 
   return app;
 }
@@ -33,4 +38,7 @@ export const app = createApp();
 
 export default {
   fetch: app.fetch,
+  scheduled: async (_controller, env, ctx) => {
+    ctx.waitUntil(runAvatarSyncJob(env));
+  },
 } satisfies ExportedHandler<Env>;
