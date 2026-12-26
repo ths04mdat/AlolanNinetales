@@ -6,7 +6,8 @@ import App from './App';
 
 const StudioApp = lazy(() => import('./components/studio/StudioApp'));
 const isStudioRoute =
-  typeof window !== 'undefined' && window.location.pathname.startsWith('/studio');
+  typeof window !== 'undefined' &&
+  (window.location.pathname === '/studio' || window.location.pathname.startsWith('/studio/'));
 
 const rootEl = document.getElementById('root');
 if (rootEl) {
