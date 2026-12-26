@@ -24,6 +24,7 @@ import {
   type SyncedAvatarRow,
   type VaultDocumentMeta,
 } from '../../lib/studioApiClient';
+import { LinksTab } from './LinksTab';
 import { StudioPreviewPane } from './StudioPreviewPane';
 
 export type StudioTabId =
@@ -58,7 +59,7 @@ interface TabDefinition {
 
 const DRAFT_SAVE_DEBOUNCE_MS = 600;
 const STUDIO_TABS: ReadonlyArray<TabDefinition> = [
-  { id: 'links', label: 'Links', heading: 'Links & Profile', description: 'Quick-edit profile identity here while full section & card drag-and-drop tools land in Task 15.', Icon: LinkSimple },
+  { id: 'links', label: 'Links', heading: 'Links & Profile', description: 'Edit profile identity, organize biome sections, reorder cards, schedule windows, and add content templates.', Icon: LinkSimple },
   { id: 'appearance', label: 'Appearance', heading: 'Appearance & Themes', description: 'Chalk dust, header shapes, surface intensity, and localization toggles will live here.', Icon: Palette },
   { id: 'work-vault', label: 'Work & Vault', heading: 'Work Surface & PDF Vault', description: 'Recruiter /work overrides and client-side redacted WebP vault baking will live here.', Icon: Briefcase },
   { id: 'shortlinks-analytics', label: 'Shortlinks & Analytics', heading: 'Shortlinks & Analytics', description: 'Edge /go/:slug shortlink CRUD and 7/30/90-day privacy-safe analytics charts will live here.', Icon: ChartBar },
@@ -70,8 +71,6 @@ const BTN_PRIMARY =
   'min-h-11 min-w-11 px-4 inline-flex items-center justify-center gap-2 rounded-[var(--radius-voxel)] bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border-[1.5px] border-[var(--mc-torch)] shadow-[2px_2px_0_var(--chalk-shadow-hard)] text-sm font-semibold cursor-pointer';
 const BTN_SECONDARY =
   'min-h-11 min-w-11 px-4 inline-flex items-center justify-center gap-2 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] text-[var(--chalk-white)] border-[1.5px] border-[var(--chalk-line)] hover:border-[var(--chalk-border)] text-sm font-semibold cursor-pointer';
-const FIELD_CLASS =
-  'min-h-11 w-full px-3 py-2 rounded-[var(--radius-voxel)] bg-[var(--chalk-board)] text-[var(--chalk-white)] border-[1.5px] border-[var(--chalk-line)] focus-visible:border-[var(--mc-torch)] text-sm';
 
 export default function StudioApp() {
   const [loadState, setLoadState] = useState<StudioLoadState>('loading');
@@ -329,20 +328,11 @@ export default function StudioApp() {
             <p className="m-0 text-sm leading-relaxed text-[var(--chalk-dust)]">{activeTabDef.description}</p>
 
             {activeTabDef.id === 'links' && (
-              <div className="flex flex-col gap-4 pt-1">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="studio-profile-display-name" className="text-xs font-semibold text-[var(--chalk-white)]">Display Name</label>
-                  <input id="studio-profile-display-name" type="text" value={draftConfig.profile.displayName} onChange={(e) => handleDraftChange((prev) => ({ ...prev, profile: { ...prev.profile, displayName: e.target.value } }))} className={FIELD_CLASS} />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="studio-profile-page-title" className="text-xs font-semibold text-[var(--chalk-white)]">Page Title</label>
-                  <input id="studio-profile-page-title" type="text" value={draftConfig.profile.pageTitle} onChange={(e) => handleDraftChange((prev) => ({ ...prev, profile: { ...prev.profile, pageTitle: e.target.value } }))} className={FIELD_CLASS} />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="studio-profile-bio" className="text-xs font-semibold text-[var(--chalk-white)]">Bio (EN)</label>
-                  <textarea id="studio-profile-bio" rows={3} value={draftConfig.profile.bio} onChange={(e) => handleDraftChange((prev) => ({ ...prev, profile: { ...prev.profile, bio: e.target.value } }))} className={FIELD_CLASS} />
-                </div>
-              </div>
+              <LinksTab
+                config={draftConfig}
+                vaultDocs={meta.vaultDocs}
+                onChangeConfig={handleDraftChange}
+              />
             )}
           </section>
         </section>
