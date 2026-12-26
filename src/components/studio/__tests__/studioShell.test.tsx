@@ -299,4 +299,28 @@ describe('StudioApp live split-screen shell', () => {
     expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tabpanel')).toBeInTheDocument();
   });
+
+  it('keeps a single main landmark, omits skip link inside preview, and preserves locale focus indicator', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(makeStudioState()));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<StudioApp />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('studio-preview-pane')).toBeInTheDocument();
+    });
+
+    const previewPane = screen.getByTestId('studio-preview-pane');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(within(previewPane).queryByRole('main')).not.toBeInTheDocument();
+    expect(previewPane.querySelector('a[href="#main-content"]')).toBeNull();
+    expect(previewPane.querySelector('#preview-main-content')).not.toBeNull();
+
+    const localeSelect = within(previewPane).getByLabelText(/preview locale/i);
+    const wrapperLabel = localeSelect.closest('label');
+    expect(wrapperLabel).not.toBeNull();
+    expect(wrapperLabel!.className).toContain('focus-within:border-[var(--mc-torch)]');
+    expect(wrapperLabel!.className).toContain('focus-within:outline-2');
+    expect(wrapperLabel!.className).toContain('focus-within:outline-[var(--mc-torch)]');
+  });
 });

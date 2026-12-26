@@ -286,13 +286,17 @@ export function PublicBioLinkApp({
     hasTransitionedFromOverworld &&
     activeToast?.id === 'portal';
 
+  const MainTag = isPreview ? 'div' : 'main';
+
   return (
     <div data-surface={activeSurface} data-intensity={surfaceIntensity} style={rootStyle} className="mc-chalkboard-surface min-h-screen flex flex-col text-[var(--chalk-white)]">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:min-h-11 focus:px-4 focus:inline-flex focus:items-center focus:rounded-[var(--radius-voxel)] focus:bg-[var(--mc-torch)] focus:text-[var(--chalk-on-accent)] focus:font-semibold">
-        {dict.topbar.skipToContent}
-      </a>
+      {!isPreview && (
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:min-h-11 focus:px-4 focus:inline-flex focus:items-center focus:rounded-[var(--radius-voxel)] focus:bg-[var(--mc-torch)] focus:text-[var(--chalk-on-accent)] focus:font-semibold">
+          {dict.topbar.skipToContent}
+        </a>
+      )}
       <TopBar surface={activeSurface} showPortalSwitch={config.theme.showPortalSwitch} onSwitchSurface={handleSwitchSurface} locale={activeLocale} availableLocales={availableLocales} onChangeLocale={handleLocaleChange} onShareProfile={() => openProfileShare('share')} onOpenQr={() => openProfileShare('qr')} soundEnabled={soundEnabled} showSoundToggle={activeSurface === 'overworld' || soundEnabled} onToggleSound={toggleSound} sticky={!isPreview} />
-      <main id="main-content" className="mx-auto w-full max-w-[var(--layout-feed-max-width)] flex-1 px-4 pt-5 pb-4 flex flex-col gap-6 mc-portal-transition">
+      <MainTag id={isPreview ? 'preview-main-content' : 'main-content'} className="mx-auto w-full max-w-[var(--layout-feed-max-width)] flex-1 px-4 pt-5 pb-4 flex flex-col gap-6 mc-portal-transition">
         <ProfileHeader profile={config.profile} workOverrides={config.workOverrides} surface={activeSurface} locale={activeLocale} />
         <ChalkHotbar socials={visibleSocials} soundEnabled={soundEnabled} onTrackClick={handleHotbarClick} onHotkeyUsed={() => unlockAdvancement('hotbar')} />
         {config.statusEffects.length > 0 && surfaceIntensity !== 'off' && (
@@ -317,7 +321,7 @@ export function PublicBioLinkApp({
           </div>
         )}
         <ProfileFooter onShare={() => openProfileShare('share')} onOpenQr={() => openProfileShare('qr')} soundEnabled={soundEnabled} onToggleSound={toggleSound} contactEmail={config.workOverrides.contactEmail} locale={activeLocale} availableLocales={availableLocales} onChangeLocale={handleLocaleChange} />
-      </main>
+      </MainTag>
       <AdvancementToast advancement={activeToast} surface={activeSurface} allowOnWorkTransition={allowPortalToastOnWork} onDismiss={() => setActiveToast(null)} dismissLabel={dict.advancement.dismiss} />
       {shareState.isOpen && (
         <Suspense fallback={null}>

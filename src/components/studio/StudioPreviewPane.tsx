@@ -152,7 +152,7 @@ export function StudioPreviewPane({
 
         <label
           htmlFor="studio-preview-locale"
-          className="min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-[var(--radius-voxel)] border-[1.5px] border-[var(--chalk-line)] bg-[var(--chalk-tile)] text-[var(--chalk-dust)] text-xs font-semibold"
+          className="min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-[var(--radius-voxel)] border-[1.5px] border-[var(--chalk-line)] bg-[var(--chalk-tile)] text-[var(--chalk-dust)] text-xs font-semibold focus-within:border-[var(--mc-torch)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--mc-torch)]"
         >
           <Translate className="w-4 h-4 shrink-0 text-[var(--mc-portal)]" aria-hidden="true" />
           <span className="sr-only">Preview locale</span>
