@@ -230,6 +230,8 @@ export const ThemeConfigSchema = z.object({
   showPortalSwitch: z.boolean().default(true),
   soundDefaultOn: z.boolean().default(false),
   showQrWidget: z.boolean().default(false),
+  ambientAudioUrl: z.string().max(512).optional(),
+  ambientAudioTitle: z.string().max(80).optional(),
 });
 
 export const SeoMetaSchema = z.object({

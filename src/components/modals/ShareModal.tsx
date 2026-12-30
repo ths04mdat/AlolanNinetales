@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LinkedinLogo, WhatsappLogo } from './modalIcons';
 import { buildShareTargets, type SharePlatform } from '../../../shared/embedAndShare';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
-import en from '../../i18n/en.json';
+import { useI18n } from '../../lib/i18nContext';
 import { copyToClipboard } from '../../lib/clipboard';
 import {
   ChalkCheckIcon,
@@ -40,20 +40,6 @@ export interface ShareModalProps {
   onCopySuccess?: (url: string) => void;
   labels?: Partial<ShareModalLabels>;
 }
-
-const DEFAULT_LABELS: ShareModalLabels = {
-  title: en.share.title,
-  subtitle: en.share.subtitle,
-  copyUrl: en.share.copyUrl,
-  copiedUrl: en.share.copiedUrl,
-  qrLabel: en.share.qrLabel,
-  qrDownloadHint: en.share.qrDownloadHint,
-  shareVia: en.share.shareVia,
-  shareItemTitle: en.share.shareItemTitle,
-  shortlinkLabel: en.share.shortlinkLabel,
-  close: en.modals.close,
-  copyFailed: en.errors.copyFailed,
-};
 
 function renderShareIcon(id: SharePlatform) {
   if (id === 'whatsapp') {
@@ -98,7 +84,24 @@ export function ShareModal({
   onCopySuccess,
   labels,
 }: ShareModalProps) {
-  const copy = useMemo(() => ({ ...DEFAULT_LABELS, ...labels }), [labels]);
+  const dict = useI18n();
+  const copy = useMemo<ShareModalLabels>(
+    () => ({
+      title: dict.share.title,
+      subtitle: dict.share.subtitle,
+      copyUrl: dict.share.copyUrl,
+      copiedUrl: dict.share.copiedUrl,
+      qrLabel: dict.share.qrLabel,
+      qrDownloadHint: dict.share.qrDownloadHint,
+      shareVia: dict.share.shareVia,
+      shareItemTitle: dict.share.shareItemTitle,
+      shortlinkLabel: dict.share.shortlinkLabel,
+      close: dict.modals.close,
+      copyFailed: dict.errors.copyFailed,
+      ...labels,
+    }),
+    [dict, labels],
+  );
   const [activeTab, setActiveTab] = useState<'share' | 'qr'>(initialTab);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const copyTimerRef = useRef<number | null>(null);
@@ -271,7 +274,7 @@ export function ShareModal({
                 }`}
               >
                 <ChalkQrIcon className="w-4 h-4 shrink-0" aria-hidden={true} />
-                <span>QR Code</span>
+                <span>{dict.share.qrTab}</span>
               </button>
             </div>
 
@@ -316,7 +319,7 @@ export function ShareModal({
                       className="w-5 h-5 shrink-0 text-[var(--mc-diamond)]"
                     />
                     <span className="truncate">
-                      {messengerTarget.isMobile ? 'Messenger' : 'Messenger (Copy & Open)'}
+                      {messengerTarget.isMobile ? dict.share.messenger : dict.share.messengerDesktop}
                     </span>
                   </a>
                 )}
@@ -326,13 +329,45 @@ export function ShareModal({
                 id={qrPanelId}
                 role="tabpanel"
                 aria-labelledby={qrTabId}
-                className="flex flex-col items-center gap-3 py-2"
+                className="flex flex-col items-center gap-3.5 pt-5 pb-2"
               >
-                <QrCodeSvg
-                  value={safeUrl}
-                  size={196}
-                  ariaLabel={copy.qrLabel.replace('{url}', safeUrl)}
-                />
+                <div data-qr-frame="item-frame" className="mc-qr-item-frame">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-1 -left-1 w-2.5 h-2.5 rounded-[1px] bg-[var(--mc-creaking-pastel)] border border-[var(--mc-wood-ink)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-1 -right-1 w-2.5 h-2.5 rounded-[1px] bg-[var(--mc-soul-pastel)] border border-[var(--mc-wood-ink)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-1 -left-1 w-2.5 h-2.5 rounded-[1px] bg-[var(--mc-soul-pastel)] border border-[var(--mc-wood-ink)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-1 -right-1 w-2.5 h-2.5 rounded-[1px] bg-[var(--mc-creaking-pastel)] border border-[var(--mc-wood-ink)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    data-size="xs"
+                    className="mc-item-frame-mini mc-qr-frame-crest pointer-events-none w-8 h-8"
+                  >
+                    <img
+                      src="/assets/chalk/motifs/compass.webp"
+                      alt=""
+                      className="w-full h-full object-contain select-none"
+                    />
+                  </span>
+                  <div className="mc-qr-item-frame-mat">
+                    <QrCodeSvg
+                      value={safeUrl}
+                      size={196}
+                      ariaLabel={copy.qrLabel.replace('{url}', safeUrl)}
+                      className="border-0 shadow-none"
+                    />
+                  </div>
+                </div>
                 <p className="m-0 text-xs text-center text-[var(--chalk-dust)]">
                   {copy.qrDownloadHint}
                 </p>

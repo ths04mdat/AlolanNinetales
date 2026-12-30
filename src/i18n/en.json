@@ -12,8 +12,12 @@
     "label": "Switch dimension",
     "overworld": "Overworld",
     "overworldShort": "Personal",
+    "overworldBoss": "Sovereign of the Pale Horizon",
+    "overworldBossShort": "Pale Sovereign",
     "work": "Crafting Bench",
     "workShort": "Work",
+    "workBoss": "Grand Artificer of the Runes",
+    "workBossShort": "Grand Artificer",
     "switchToWork": "Switch to Work view",
     "switchToOverworld": "Switch to Personal view",
     "dimensionHint": "Toggle between personal hub and recruiter view"
@@ -24,7 +28,12 @@
     "openLink": "Open {label}",
     "keyboardHint": "Keys 1–9 select · Enter opens",
     "selectedAnnouncement": "Slot {slot} selected: {label}",
-    "emptySlot": "Empty slot {slot}"
+    "emptySlot": "Empty slot {slot}",
+    "copyLink": "Copy profile link",
+    "backToTop": "Back to top",
+    "musicPlay": "Undying Melody",
+    "musicPause": "Pause Melody",
+    "openOfficialOst": "Official Minecraft OST"
   },
   "statusEffects": {
     "label": "Filter by status effect",
@@ -45,7 +54,13 @@
     "qrUnlockedTitle": "Map Unlocked",
     "qrUnlockedDesc": "Inspected the chalk QR pass.",
     "allUnlockedTitle": "How Did We Get Here?",
-    "allUnlockedDesc": "Triggered every explorer effect on this board."
+    "allUnlockedDesc": "Triggered every explorer effect on this board.",
+    "copyLinkTitle": "Name Tag Clipped",
+    "copyLinkDesc": "Copied link to your clipboard.",
+    "nowPlayingTitle": "Now Playing: {track}",
+    "nowPlayingDesc": "Ambient Pale Garden soundscape active.",
+    "musicPausedTitle": "Jukebox Resting",
+    "musicPausedDesc": "Ambient audio paused."
   },
   "liveWidgets": {
     "spotifyLabel": "Jukebox",
@@ -84,14 +99,16 @@
     "slideIndicator": "Slide {current} of {total}",
     "priceNow": "Price",
     "priceWas": "Was",
-    "dividerDefault": "Section"
+    "dividerDefault": "Section",
+    "dateUnavailable": "Date unavailable"
   },
   "modals": {
     "close": "Close dialog",
     "dialogLabel": "Dialog window",
     "mediaSandboxNote": "Embedded in a sandboxed frame from {provider}.",
     "openProvider": "Open on {provider}",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "unsafeMedia": "This media cannot be embedded safely."
   },
   "share": {
     "title": "Share this board",
@@ -99,11 +116,14 @@
     "copyUrl": "Copy URL",
     "copiedUrl": "Link copied",
     "qrLabel": "QR code for {url}",
+    "qrTab": "QR Code",
     "qrDownloadHint": "Scan with your phone camera to open.",
     "shareVia": "Share via",
     "nativeShare": "Share…",
     "shareItemTitle": "Share {title}",
-    "shortlinkLabel": "Direct link"
+    "shortlinkLabel": "Direct link",
+    "messenger": "Messenger",
+    "messengerDesktop": "Messenger (Copy & Open)"
   },
   "vault": {
     "title": "View-Only Vault",

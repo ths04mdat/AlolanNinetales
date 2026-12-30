@@ -1,27 +1,19 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, type ReactNode } from 'react';
 import {
   ArrowUpRight,
   CalendarPlus,
-  Clock,
   DotsThreeVertical,
   DownloadSimple,
   IdentificationCard,
   Lock,
-  MapPin,
   Play,
 } from '../common/ChalkUiIcons';
-import {
-  formatCountdown,
-  generateIcsCalendar,
-  generateVCard,
-  inspectFileUrl,
-} from '../../../shared/contentUtils';
 import type { Locale } from '../../../shared/i18n';
-import { resolveItemVisual, type BiomeId } from '../../../shared/motifs';
+import { BIOME_META, getChalkMotifSpec, resolveItemVisual, type BiomeId } from '../../../shared/motifs';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
-import type { EventMeta, HighlightStyle, LinkItem } from '../../../shared/schema';
-import en from '../../i18n/en.json';
+import type { HighlightStyle, LinkItem } from '../../../shared/schema';
 import { playChalkTap } from '../../lib/chalkAudio';
+import { useI18n } from '../../lib/i18nContext';
 import { ChalkPlatformIcon } from '../common/ChalkIcons';
 import { SafeImage } from '../common/SafeImage';
 
@@ -68,11 +60,12 @@ export function resolveEffectiveAction(item: LinkItem): EffectiveCardAction {
     return { kind: item.actionType };
   }
   if (item.actionType === 'download') {
-    const info = inspectFileUrl(item.url ?? '', item.fileMeta);
-    if (info.mode === 'vault') return { kind: 'vault' };
-    return info.isValid && info.safeUrl
-      ? { kind: 'download', url: info.safeUrl, fileName: info.fileName }
-      : { kind: 'none' };
+    if (item.fileMeta?.mode === 'vault') return { kind: 'vault' };
+    const candidate = (item.fileMeta?.downloadUrl ?? item.url ?? '').trim();
+    const isRelAsset = /^(?:\/assets\/|\.\/assets\/|\/media\/)/.test(candidate) && !candidate.includes('..') && !candidate.includes('\\');
+    const safeUrl = isRelAsset ? candidate : sanitizeExternalUrl(candidate);
+    const fileName = item.fileMeta?.fileName?.trim() || 'download';
+    return safeUrl ? { kind: 'download', url: safeUrl, fileName } : { kind: 'none' };
   }
   if (item.actionType === 'none') return { kind: 'none' };
   const candidate = item.url ?? item.commerceMeta?.checkoutUrl ?? item.eventMeta?.rsvpUrl ?? '';
@@ -87,6 +80,21 @@ const HIGHLIGHT_CLASSES: Record<HighlightStyle, string> = {
   'redstone-dot': 'mc-highlight-redstone-dot',
 };
 
+const BIOME_GLASS_CYCLES: Record<BiomeId, readonly string[]> = {
+  overworld: ['mc-glass-lilac', 'mc-glass-sky', 'mc-glass-pink', 'mc-glass-amber', 'mc-glass-mint', 'mc-glass-lime', 'mc-glass-soul', 'mc-glass-yellow'],
+  jukebox: ['mc-glass-soul', 'mc-glass-sky', 'mc-glass-lilac', 'mc-glass-pink'],
+  'crafting-bench': ['mc-glass-amber', 'mc-glass-yellow', 'mc-glass-mint', 'mc-glass-lime'],
+  'nether-portal': ['mc-glass-lilac', 'mc-glass-pink', 'mc-glass-amber'],
+  'redstone-lab': ['mc-glass-pink', 'mc-glass-amber', 'mc-glass-yellow'],
+  'end-archive': ['mc-glass-mint', 'mc-glass-lilac', 'mc-glass-soul'],
+};
+
+export function resolveBiomeGlassClass(biome?: BiomeId, index = 0): string {
+  const palette = biome ? BIOME_GLASS_CYCLES[biome] ?? BIOME_GLASS_CYCLES.overworld : BIOME_GLASS_CYCLES.overworld;
+  const safeIdx = Math.abs(index) % palette.length;
+  return palette[safeIdx] ?? 'mc-glass-sky';
+}
+
 export function resolveHighlightClass(highlight: HighlightStyle): string {
   return HIGHLIGHT_CLASSES[highlight] ?? '';
 }
@@ -98,35 +106,47 @@ export function toDownloadSlug(value: string): string {
 
 export function triggerBlobDownload(content: string, fileName: string, mimeType: string): void {
   if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return;
-  const objectUrl = URL.createObjectURL(new Blob([content], { type: mimeType }));
-  const anchor = document.createElement('a');
-  anchor.href = objectUrl;
-  anchor.download = fileName;
-  anchor.rel = 'noopener';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  try {
+    const objectUrl = URL.createObjectURL(new Blob([content], { type: mimeType }));
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = fileName;
+    anchor.rel = 'noopener';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => { try { URL.revokeObjectURL(objectUrl); } catch { /* ignore */ } }, 1000);
+  } catch { /* ignore */ }
 }
 
 export function downloadItemVCard(item: LinkItem, title: string, handlers: CardActionHandlers): boolean {
   if (!item.contactMeta) return false;
-  const vcf = generateVCard(item.contactMeta, title);
-  triggerBlobDownload(vcf, `${toDownloadSlug(item.contactMeta.fullName)}.vcf`, 'text/vcard;charset=utf-8');
+  const contact = item.contactMeta;
+  void import('../../../shared/downloadGenerators')
+    .then(({ generateVCard }) => {
+      const vcf = generateVCard(contact, title);
+      triggerBlobDownload(vcf, `${toDownloadSlug(contact.fullName)}.vcf`, 'text/vcard;charset=utf-8');
+    })
+    .catch(() => {});
   handlers.onDownloadVCard?.(item);
   return true;
 }
 
 export function downloadItemIcs(item: LinkItem, title: string, handlers: CardActionHandlers): boolean {
   if (!item.eventMeta) return false;
-  try {
-    const ics = generateIcsCalendar(item.eventMeta, title);
-    triggerBlobDownload(ics, `${toDownloadSlug(title)}.ics`, 'text/calendar;charset=utf-8');
-    handlers.onDownloadIcs?.(item);
-    return true;
-  } catch {
-    return false;
-  }
+  const eventMeta = item.eventMeta;
+  void import('../../../shared/downloadGenerators')
+    .then(({ generateIcsCalendar }) => {
+      try {
+        const ics = generateIcsCalendar(eventMeta, title);
+        triggerBlobDownload(ics, `${toDownloadSlug(title)}.ics`, 'text/calendar;charset=utf-8');
+      } catch {
+        // Ignore malformed dates safely.
+      }
+    })
+    .catch(() => {});
+  handlers.onDownloadIcs?.(item);
+  return true;
 }
 
 export interface CardVisualThumbProps {
@@ -141,32 +161,47 @@ export interface CardVisualThumbProps {
 export function CardVisualThumb({
   item,
   biome,
-  className = 'w-12 h-12 rounded-[var(--radius-voxel)] shrink-0',
+  className = 'w-12 h-12 shrink-0',
   imgClassName = 'w-full h-full object-cover',
   alt = '',
   eager = false,
 }: CardVisualThumbProps) {
   const visual = resolveItemVisual(item, biome);
-  const frameBase = 'relative inline-flex items-center justify-center overflow-hidden bg-[var(--chalk-tile)] border border-[var(--chalk-line)]';
+  const isBanner = /\bw-full\b/.test(className) && /\bh-full\b/.test(className);
+  const frameBase = isBanner
+    ? 'relative inline-flex items-center justify-center overflow-hidden bg-[var(--glass-stained-slot)]'
+    : 'mc-item-frame-mini overflow-hidden';
+  const cornerMotif = getChalkMotifSpec(
+    item.motifId ?? (biome ? BIOME_META[biome].defaultMotif : 'creaking-heart'),
+  );
 
   if (visual.kind === 'image') {
     return (
-      <span className={`${frameBase} ${className}`.trim()}>
+      <span className={`${frameBase} ${className}`.trim()} data-size={isBanner ? undefined : 'sm'}>
         <SafeImage
           src={visual.src}
           fallbackSrc={visual.fallbackSrc}
           alt={alt}
           fallbackLabel={item.title}
           loading={eager ? 'eager' : 'lazy'}
-          className={imgClassName}
+          className={`${imgClassName} ${isBanner ? '' : 'rounded-[2px]'}`.trim()}
         />
+        {isBanner && (
+          <span
+            aria-hidden="true"
+            data-size="xs"
+            className="mc-item-frame-mini mc-item-frame-corner pointer-events-none w-7 h-7"
+          >
+            <img src={cornerMotif.assetPath} alt="" className="w-full h-full object-contain" />
+          </span>
+        )}
       </span>
     );
   }
 
   if (visual.kind === 'motif') {
     return (
-      <span className={`${frameBase} p-1 ${className}`.trim()}>
+      <span className={`${frameBase} ${className}`.trim()} data-size={isBanner ? undefined : 'sm'}>
         <SafeImage
           src={visual.spec.assetPath}
           alt={alt}
@@ -179,7 +214,7 @@ export function CardVisualThumb({
   }
 
   return (
-    <span className={`${frameBase} text-[var(--mc-torch)] ${className}`.trim()}>
+    <span className={`${frameBase} text-[var(--ink-on-dusk)] ${className}`.trim()} data-size={isBanner ? undefined : 'sm'}>
       <ChalkPlatformIcon name={item.platformBadge ?? visual.iconName} className="w-5 h-5" />
     </span>
   );
@@ -261,14 +296,16 @@ export interface ShareDotsButtonProps {
 }
 
 export function ShareDotsButton({ title, onClick, className = '' }: ShareDotsButtonProps) {
-  const label = en.cards.shareItem.replace('{title}', title);
+  const dict = useI18n();
+  const label = dict.cards.shareItem.replace('{title}', title);
+  const positionClass = /\b(?:absolute|fixed|sticky|static)\b/.test(className) ? '' : 'relative';
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`w-11 h-11 min-w-11 min-h-11 shrink-0 inline-flex items-center justify-center rounded-[var(--radius-voxel)] border border-transparent text-[var(--chalk-dust)] hover:text-[var(--chalk-white)] hover:bg-[var(--chalk-tile)] hover:border-[var(--chalk-line)] transition-colors cursor-pointer ${className}`.trim()}
+      className={`${positionClass} z-[2] w-11 h-11 min-w-11 min-h-11 shrink-0 inline-flex items-center justify-center rounded-[var(--radius-voxel)] border border-transparent text-[var(--chalk-dust)] hover:text-[var(--chalk-white)] hover:bg-[var(--chalk-tile)] hover:border-[var(--chalk-line)] transition-colors cursor-pointer ${className}`.trim()}
     >
       <DotsThreeVertical className="w-5 h-5" weight="bold" aria-hidden="true" />
     </button>
@@ -294,61 +331,8 @@ export function CardActionCue({ action }: { action: EffectiveCardAction }) {
   }
 }
 
-export interface EventFooterMetaProps {
-  eventMeta: EventMeta;
-  className?: string;
-}
+export { EventFooterMeta, type EventFooterMetaProps } from './EventFooterMeta';
 
-export function EventFooterMeta({ eventMeta, className = '' }: EventFooterMetaProps) {
-  const startMs = Date.parse(eventMeta.startsAt);
-  const parsedEndMs = eventMeta.endsAt ? Date.parse(eventMeta.endsAt) : NaN;
-  const endMs = !Number.isNaN(startMs) && !Number.isNaN(parsedEndMs) && parsedEndMs > startMs
-    ? parsedEndMs
-    : null;
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (Number.isNaN(startMs)) return;
-    const stopAtMs = endMs ?? startMs;
-    if (Date.now() >= stopAtMs) return;
-
-    const id = globalThis.setInterval(() => {
-      const current = Date.now();
-      setNowMs(current);
-      if (current >= stopAtMs) {
-        globalThis.clearInterval(id);
-      }
-    }, 1000);
-    return () => globalThis.clearInterval(id);
-  }, [startMs, endMs]);
-
-  const isInvalid = Number.isNaN(startMs);
-  const isEnded = !isInvalid && endMs !== null && nowMs >= endMs;
-  const isLive = !isInvalid && !isEnded && nowMs >= startMs;
-  const countdown = !isInvalid && !isLive && !isEnded
-    ? formatCountdown(eventMeta.startsAt, new Date(nowMs))
-    : null;
-
-  return (
-    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--chalk-dust)] ${className}`.trim()}>
-      <span className="inline-flex items-center gap-1.5 text-[var(--mc-redstone)]">
-        <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        {isInvalid && <span className="mc-mono">Date unavailable</span>}
-        {isEnded && <span className="mc-mono font-semibold">{en.cards.eventEnded}</span>}
-        {isLive && <span className="mc-mono font-semibold">{en.cards.eventStarted}</span>}
-        {countdown && (
-          <>
-            <span>{en.cards.liveCountdown}</span>
-            <span className="mc-mono mc-tabular font-semibold">{countdown.label}</span>
-          </>
-        )}
-      </span>
-      {eventMeta.venue && (
-        <span className="inline-flex items-center gap-1 text-[var(--chalk-dust)]">
-          <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>{eventMeta.venue}</span>
-        </span>
-      )}
-    </div>
-  );
-}
+export const LazyEventFooterMeta = lazy(() =>
+  import('./EventFooterMeta').then((m) => ({ default: m.EventFooterMeta })),
+);

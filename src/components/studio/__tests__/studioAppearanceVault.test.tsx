@@ -171,13 +171,9 @@ describe('Studio AppearanceTab', () => {
 
   it('adds Hotbar slots up to 9 and strictly disables the Add button at 9', () => {
     const { getConfig } = renderAppearanceHarness();
-    expect(getConfig().socials).toHaveLength(7);
+    expect(getConfig().socials).toHaveLength(8);
 
     const addBtn = screen.getByRole('button', { name: /add hotbar slot/i });
-    expect(addBtn).not.toBeDisabled();
-
-    fireEvent.click(addBtn);
-    expect(getConfig().socials).toHaveLength(8);
     expect(addBtn).not.toBeDisabled();
 
     fireEvent.click(addBtn);

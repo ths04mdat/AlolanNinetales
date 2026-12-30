@@ -5,6 +5,7 @@ import {
   CardVisualThumb,
   EventFooterMeta,
   ShareDotsButton,
+  resolveBiomeGlassClass,
   resolveEffectiveAction,
   resolveHighlightClass,
   type BaseCardProps,
@@ -15,6 +16,7 @@ export function GridBentoCard({
   biome,
   locale = 'en',
   handlers,
+  index = 0,
 }: BaseCardProps) {
   const title = resolveLocalizedText(item.title, item.titleTranslations, locale);
   const subtitle = item.subtitle
@@ -22,11 +24,12 @@ export function GridBentoCard({
     : undefined;
   const effectiveAction = resolveEffectiveAction(item);
   const highlightClass = resolveHighlightClass(item.highlight);
+  const glassTint = resolveBiomeGlassClass(biome, index);
 
   return (
     <article
       data-display-mode="grid"
-      className={`mc-voxel-card relative flex flex-col h-full overflow-hidden ${highlightClass}`.trim()}
+      className={`mc-voxel-card relative flex flex-col h-full overflow-hidden ${glassTint} ${highlightClass}`.trim()}
     >
       <CardPrimaryTrigger
         item={item}

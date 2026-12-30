@@ -14,7 +14,7 @@ import {
 import { inspectFileUrl } from '../../../shared/contentUtils';
 import { resolveLocalizedText } from '../../../shared/i18n';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
-import en from '../../i18n/en.json';
+import { useI18n } from '../../lib/i18nContext';
 import { playChalkTap } from '../../lib/chalkAudio';
 import { copyToClipboard } from '../../lib/clipboard';
 import {
@@ -23,13 +23,14 @@ import {
   ShareDotsButton,
   downloadItemIcs,
   downloadItemVCard,
+  resolveBiomeGlassClass,
   resolveHighlightClass,
   type BaseCardProps,
 } from './cardShared';
 
 const INLINE_LINK_RE = /\[([^\]]+)\]\(([^)\s]+)\)/g;
-const PRIMARY_BTN = 'min-h-11 px-3.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold rounded-[var(--radius-voxel)] bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border border-[var(--mc-torch)] shadow-[2px_2px_0_var(--chalk-shadow-hard)] cursor-pointer';
-const SECONDARY_BTN = 'min-h-11 px-3 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--chalk-line)] text-[var(--chalk-white)] hover:border-[var(--mc-torch)] cursor-pointer transition-colors';
+const PRIMARY_BTN = 'mc-stained-chip mc-glass-amber min-h-11 px-3.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold rounded-[var(--radius-card)] text-[var(--mc-torch)] hover:border-[var(--mc-torch)] hover:bg-[var(--glass-stained-hover)] transition-colors cursor-pointer';
+const SECONDARY_BTN = 'mc-stained-chip mc-glass-sky min-h-11 px-3 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium rounded-[var(--radius-card)] text-[var(--chalk-white)] hover:border-[var(--mc-diamond)] cursor-pointer transition-colors';
 
 function renderSafeInlineMarkdown(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -63,12 +64,14 @@ function renderSafeInlineMarkdown(text: string): ReactNode[] {
   return nodes;
 }
 
-export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: BaseCardProps) {
+export function UniversalBlockCard({ item, biome, locale = 'en', handlers, index = 0 }: BaseCardProps) {
+  const dict = useI18n();
   const [copiedEmail, setCopiedEmail] = useState(false);
   const title = resolveLocalizedText(item.title, item.titleTranslations, locale);
   const subtitle = item.subtitle ? resolveLocalizedText(item.subtitle, item.subtitleTranslations, locale) : undefined;
   const body = item.body ? resolveLocalizedText(item.body, item.bodyTranslations, locale) : undefined;
   const highlightClass = resolveHighlightClass(item.highlight);
+  const glassTint = resolveBiomeGlassClass(biome, index);
   const soundEnabled = Boolean(handlers.soundEnabled);
   const track = () => {
     playChalkTap('press', soundEnabled);
@@ -80,7 +83,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
 
   if (item.contentType === 'divider') {
     return (
-      <div role="separator" aria-label={title || en.cards.dividerDefault} data-content-type="divider" className="flex items-center gap-3 py-2">
+      <div role="separator" aria-label={title || dict.cards.dividerDefault} data-content-type="divider" className="flex items-center gap-3 py-2">
         <hr className="mc-chalk-divider flex-1" />
         {title && <span className="mc-mono text-[11px] uppercase tracking-widest text-[var(--chalk-faint)] shrink-0">{title}</span>}
         <hr className="mc-chalk-divider flex-1" />
@@ -90,17 +93,20 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
 
   if (item.contentType === 'text') {
     return (
-      <article data-content-type="text" className={`mc-voxel-card p-4 pr-14 flex flex-col gap-1.5 relative ${highlightClass}`.trim()}>
-        <div className="flex items-center gap-2">
-          <span className="mc-display text-xl text-[var(--chalk-white)]">{title}</span>
-          {item.badge && (
-            <span className="mc-mono px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--chalk-line)] text-[var(--mc-torch)]">
-              {item.badge}
-            </span>
-          )}
+      <article data-content-type="text" className={`mc-voxel-card p-4 pr-14 flex items-start gap-3 relative ${glassTint} ${highlightClass}`.trim()}>
+        <CardVisualThumb item={item} biome={biome} className="w-11 h-11 shrink-0" />
+        <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <span className="mc-display text-xl text-[var(--chalk-white)]">{title}</span>
+            {item.badge && (
+              <span className="mc-mono px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--chalk-line)] text-[var(--mc-torch)]">
+                {item.badge}
+              </span>
+            )}
+          </div>
+          {subtitle && <p className="m-0 text-xs text-[var(--chalk-faint)]">{subtitle}</p>}
+          {body && <p className="m-0 text-sm leading-relaxed text-[var(--chalk-dust)] whitespace-pre-line">{renderSafeInlineMarkdown(body)}</p>}
         </div>
-        {subtitle && <p className="m-0 text-xs text-[var(--chalk-faint)]">{subtitle}</p>}
-        {body && <p className="m-0 text-sm leading-relaxed text-[var(--chalk-dust)] whitespace-pre-line">{renderSafeInlineMarkdown(body)}</p>}
         {shareButton}
       </article>
     );
@@ -109,9 +115,9 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
   if (item.contentType === 'commerce') {
     const commerce = item.commerceMeta;
     const safeCheckout = sanitizeExternalUrl(commerce?.checkoutUrl ?? item.url ?? '');
-    const ctaLabel = commerce?.ctaLabel ?? item.ctaLabel ?? en.cards.openExternal;
+    const ctaLabel = commerce?.ctaLabel ?? item.ctaLabel ?? dict.cards.openExternal;
     return (
-      <article data-content-type="commerce" className={`mc-voxel-card p-4 relative flex flex-col gap-3 ${highlightClass}`.trim()}>
+      <article data-content-type="commerce" className={`mc-voxel-card p-4 relative flex flex-col gap-3 ${glassTint} ${highlightClass}`.trim()}>
         <div className="flex items-start gap-3 pr-10">
           <CardVisualThumb item={item} biome={biome} className="w-16 h-16 rounded-[var(--radius-voxel)] shrink-0" />
           <div className="min-w-0 flex-1 flex flex-col gap-1">
@@ -129,12 +135,12 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
           {commerce && (
             <div className="flex items-baseline gap-2 mc-tabular">
               <span className="mc-mono text-lg font-semibold text-[var(--mc-torch)]">
-                <span className="sr-only">{en.cards.priceNow} </span>
+                <span className="sr-only">{dict.cards.priceNow} </span>
                 {commerce.currency} {commerce.price}
               </span>
               {commerce.originalPrice && (
                 <span className="mc-mono text-xs text-[var(--chalk-faint)] line-through">
-                  <span className="sr-only">{en.cards.priceWas} </span>
+                  <span className="sr-only">{dict.cards.priceWas} </span>
                   {commerce.currency} {commerce.originalPrice}
                 </span>
               )}
@@ -172,7 +178,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
     };
 
     return (
-      <article data-content-type="contact" className={`mc-voxel-card p-4 relative flex flex-col gap-3 ${highlightClass}`.trim()}>
+      <article data-content-type="contact" className={`mc-voxel-card p-4 relative flex flex-col gap-3 ${glassTint} ${highlightClass}`.trim()}>
         <div className="flex items-start gap-3 pr-10">
           <CardVisualThumb item={item} biome={biome} className="w-12 h-12 rounded-[var(--radius-voxel)] shrink-0" />
           <div className="min-w-0 flex-1 flex flex-col gap-0.5">
@@ -192,7 +198,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
           {email && (
             <button type="button" onClick={() => void handleCopyEmail()} className={SECONDARY_BTN}>
               {copiedEmail ? <Check className="w-4 h-4 text-[var(--mc-emerald)] shrink-0" aria-hidden="true" /> : <Copy className="w-4 h-4 text-[var(--chalk-dust)] shrink-0" aria-hidden="true" />}
-              <span>{copiedEmail ? en.cards.copied : `${en.cards.copyLink}: ${email}`}</span>
+              <span>{copiedEmail ? dict.cards.copied : `${dict.cards.copyLink}: ${email}`}</span>
             </button>
           )}
           {safeMailto && (
@@ -203,7 +209,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
           {contact && (
             <button type="button" onClick={handleDownloadVCard} className={PRIMARY_BTN}>
               <IdentificationCard className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{item.ctaLabel ?? en.cards.saveContact}</span>
+              <span>{item.ctaLabel ?? dict.cards.saveContact}</span>
             </button>
           )}
         </div>
@@ -222,7 +228,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
     };
 
     return (
-      <article data-content-type="event" className={`mc-voxel-card p-4 relative flex flex-col gap-3 ${highlightClass}`.trim()}>
+      <article data-content-type="event" className={`mc-voxel-card p-4 relative flex flex-col gap-3 ${glassTint} ${highlightClass}`.trim()}>
         <div className="flex items-start gap-3 pr-10">
           <CardVisualThumb item={item} biome={biome} className="w-12 h-12 rounded-[var(--radius-voxel)] shrink-0" />
           <div className="min-w-0 flex-1 flex flex-col gap-1">
@@ -235,12 +241,12 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
           {eventMeta && (
             <button type="button" onClick={handleDownloadIcs} className={`${SECONDARY_BTN} border-[var(--chalk-border)] hover:border-[var(--mc-redstone)]`}>
               <CalendarPlus className="w-4 h-4 text-[var(--mc-redstone)] shrink-0" aria-hidden="true" />
-              <span>{en.cards.addToCalendar}</span>
+              <span>{dict.cards.addToCalendar}</span>
             </button>
           )}
           {safeRsvp && (
             <a href={safeRsvp} target="_blank" rel="noopener noreferrer me" onClick={track} className={PRIMARY_BTN}>
-              <span>{eventMeta?.ctaLabel ?? en.cards.rsvp}</span>
+              <span>{eventMeta?.ctaLabel ?? dict.cards.rsvp}</span>
               <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </a>
           )}
@@ -261,7 +267,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
         <span className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="font-medium text-sm sm:text-base text-[var(--chalk-white)] truncate">{title}</span>
           <span className={`mc-mono shrink-0 px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border ${isVault ? 'border-[var(--mc-emerald)] text-[var(--mc-emerald)]' : 'border-[var(--mc-torch)] text-[var(--mc-torch)]'}`}>
-            {isVault ? en.cards.viewDocument : en.cards.downloadFile}
+            {isVault ? dict.cards.viewDocument : dict.cards.downloadFile}
           </span>
         </span>
         <span className="text-xs text-[var(--chalk-dust)] truncate">{subtitle ?? (metaParts.length > 0 ? metaParts.join(' · ') : fileInfo.fileName)}</span>
@@ -272,7 +278,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers }: Bas
   const rowClass = 'flex-1 min-w-0 min-h-14 flex items-center gap-3 px-3 py-2.5 text-[var(--chalk-white)] rounded-[var(--radius-voxel)]';
 
   return (
-    <article data-content-type="file" className={`mc-voxel-card flex items-center gap-1 pr-1.5 ${highlightClass}`.trim()}>
+    <article data-content-type="file" className={`mc-voxel-card flex items-center gap-1 pr-1.5 ${glassTint} ${highlightClass}`.trim()}>
       {isVault ? (
         <button type="button" onClick={() => { track(); handlers.onOpenVault?.(item); }} className={`${rowClass} text-left cursor-pointer`}>{fileBody}</button>
       ) : fileInfo.isValid && fileInfo.safeUrl ? (

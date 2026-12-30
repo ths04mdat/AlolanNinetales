@@ -1,6 +1,6 @@
-import { Compass, Wrench } from '../common/ChalkUiIcons';
-import en from '../../i18n/en.json';
+import { useEffect, useState } from 'react';
 import { playChalkTap } from '../../lib/chalkAudio';
+import { useI18n } from '../../lib/i18nContext';
 
 export interface PortalSwitchProps {
   surface: 'overworld' | 'work';
@@ -11,7 +11,9 @@ export interface PortalSwitchProps {
 }
 
 /**
- * Compact Nether Portal pill toggling between Overworld (personal) and Crafting Bench (work).
+ * Pure centered Blue Pastel-Chalk Minecraft Bossbar:
+ * Displays ONLY the active Boss name centered above the notched blue bar.
+ * Clicking the Boss name acts as a secret Easter-Egg toggle between Overworld and Work.
  */
 export function PortalSwitch({
   surface,
@@ -20,49 +22,73 @@ export function PortalSwitch({
   onSwitch,
   soundEnabled = false,
 }: PortalSwitchProps) {
-  const handleSelect = (next: 'overworld' | 'work') => {
-    if (next === surface) {
-      return;
-    }
-    playChalkTap('portal', Boolean(soundEnabled));
-    onSwitch(next);
-  };
+  const dict = useI18n();
+  const [scrollPercent, setScrollPercent] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let rafId = 0;
+    const syncScroll = () => {
+      rafId = 0;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      setScrollPercent(Math.round(ratio * 100));
+    };
+    const onScroll = () => {
+      if (rafId === 0) rafId = window.requestAnimationFrame(syncScroll);
+    };
+    syncScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
+  }, [surface]);
 
   const overworldActive = surface === 'overworld';
-  const workActive = surface === 'work';
+  const nextSurface: 'overworld' | 'work' = overworldActive ? 'work' : 'overworld';
+  const bossTitle = overworldActive
+    ? (overworldLabel ?? dict.portal.overworldBoss)
+    : (workLabel ?? dict.portal.workBoss);
+
+  const handleToggle = () => {
+    playChalkTap('portal', Boolean(soundEnabled));
+    onSwitch(nextSurface);
+  };
+
+  const bossFillPercent = overworldActive
+    ? Math.max(25, Math.round(100 - scrollPercent * 0.72))
+    : Math.max(35, Math.round(66 + scrollPercent * 0.30));
 
   return (
     <nav
-      aria-label={en.portal.label}
-      className="inline-flex items-center gap-1 p-1 rounded-[var(--radius-voxel)] border-[1.5px] border-[var(--chalk-line)] bg-[var(--chalk-card)] shadow-[3px_3px_0_var(--chalk-shadow-hard)]"
+      aria-label={dict.portal.label}
+      data-bossbar="blue-chalk"
+      data-surface={surface}
+      className="mc-bossbar-wrap w-full"
     >
-      <button
-        type="button"
-        aria-current={overworldActive ? 'page' : undefined}
-        onClick={() => handleSelect('overworld')}
-        className={`inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-3 rounded-[var(--radius-voxel)] text-xs sm:text-sm font-medium border cursor-pointer transition-colors ${
-          overworldActive
-            ? 'bg-[var(--chalk-tile-active)] border-[var(--mc-portal)] text-[var(--mc-portal)]'
-            : 'bg-transparent border-transparent text-[var(--chalk-dust)] hover:text-[var(--chalk-white)] hover:bg-[var(--chalk-tile)]'
-        }`}
-      >
-        <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span>{overworldLabel ?? en.portal.overworld}</span>
-      </button>
+      <div className="flex items-center justify-center min-w-0">
+        <button
+          type="button"
+          aria-pressed={!overworldActive}
+          data-boss-toggle={surface}
+          onClick={handleToggle}
+          className="mc-bossbar-title-btn inline-flex items-center justify-center min-h-11 px-4 py-0.5 max-w-full cursor-pointer"
+        >
+          <span className="mc-display text-xl sm:text-2xl font-bold leading-snug py-0.5 tracking-wide truncate">
+            {bossTitle}
+          </span>
+        </button>
+      </div>
 
-      <button
-        type="button"
-        aria-current={workActive ? 'page' : undefined}
-        onClick={() => handleSelect('work')}
-        className={`inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-3 rounded-[var(--radius-voxel)] text-xs sm:text-sm font-medium border cursor-pointer transition-colors ${
-          workActive
-            ? 'bg-[var(--chalk-tile-active)] border-[var(--mc-portal)] text-[var(--mc-portal)]'
-            : 'bg-transparent border-transparent text-[var(--chalk-dust)] hover:text-[var(--chalk-white)] hover:bg-[var(--chalk-tile)]'
-        }`}
-      >
-        <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span>{workLabel ?? en.portal.work}</span>
-      </button>
+      <div aria-hidden="true" className="flex items-center gap-1.5 px-0.5">
+        <span className="mc-bossbar-wing mc-bossbar-wing-left" />
+        <div className="mc-bossbar-track">
+          <div className="mc-bossbar-fill" style={{ width: `${bossFillPercent}%` }} />
+          <div className="mc-bossbar-notches" />
+        </div>
+        <span className="mc-bossbar-wing mc-bossbar-wing-right" />
+      </div>
     </nav>
   );
 }

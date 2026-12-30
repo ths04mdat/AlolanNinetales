@@ -122,9 +122,9 @@ describe('shared/schedule', () => {
 });
 
 describe('shared/motifs and shared/i18n', () => {
-  it('defines all 12 chalk motifs and 6 biomes mapped strictly to CSS token names', () => {
-    expect(CHALK_MOTIFS).toHaveLength(12);
-    expect(CHALK_MOTIF_IDS).toHaveLength(12);
+  it('defines all 16 chalk motifs and 6 biomes mapped strictly to CSS token names', () => {
+    expect(CHALK_MOTIFS).toHaveLength(16);
+    expect(CHALK_MOTIF_IDS).toHaveLength(16);
     expect(Object.keys(BIOME_META)).toHaveLength(6);
 
     for (const motif of CHALK_MOTIFS) {
@@ -180,7 +180,7 @@ describe('shared/motifs and shared/i18n', () => {
 });
 
 describe('shared/schema and shared/seedConfig', () => {
-  it('validates clean English seedConfig with zero Linktree/Alolan/ToQGer residue and 12 motifs', () => {
+  it('validates clean English seedConfig with zero Linktree/Alolan/ToQGer residue and 16 motifs', () => {
     const seed = createSeedSiteConfig();
     const parsed = SiteConfigSchema.safeParse(seed);
     expect(parsed.error?.issues ?? []).toEqual([]);
@@ -190,7 +190,7 @@ describe('shared/schema and shared/seedConfig', () => {
     expect(serialized).not.toMatch(/utm_source=linktree|alolan|toqger|studioAuth|283|iigvietnam\.com|unavatar\.io/i);
     expect(serialized).not.toContain('...');
     expect(serialized).not.toMatch(/#[0-9a-f]{3,8}/i);
-    expect(CHALK_MOTIFS).toHaveLength(12);
+    expect(CHALK_MOTIFS).toHaveLength(16);
 
     const threadsSocial = seed.socials.find((s) => s.platform === 'threads');
     expect(threadsSocial?.url).toBe('https://www.threads.com/@ths04.mdat__');

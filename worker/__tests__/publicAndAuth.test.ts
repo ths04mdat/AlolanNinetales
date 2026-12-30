@@ -337,6 +337,40 @@ describe('Security headers', () => {
       expect(res.headers.get('Permissions-Policy')).toContain('camera=()');
     }
   });
+
+  it('relaxes script-src/connect-src only for local loopback http requests in development and allows blob img/worker directives', async () => {
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
+
+    const getDirective = (csp: string, name: string) =>
+      csp
+        .split(';')
+        .map((part) => part.trim())
+        .find((part) => part.startsWith(`${name} `));
+
+    const devRes = await app.fetch(
+      new Request('http://localhost:5173/studio'),
+      makeTestEnv({ ENVIRONMENT: 'development' }),
+    );
+    const devCsp = devRes.headers.get('Content-Security-Policy') ?? '';
+    expect(getDirective(devCsp, 'script-src')).toBe("script-src 'self' 'unsafe-inline'");
+    expect(getDirective(devCsp, 'connect-src')).toBe("connect-src 'self' ws: wss:");
+    expect(getDirective(devCsp, 'img-src')).toBe("img-src 'self' data: blob: https:");
+    expect(getDirective(devCsp, 'worker-src')).toBe("worker-src 'self' blob:");
+
+    const prodLocalRes = await app.fetch(
+      new Request('http://localhost:5173/studio'),
+      makeTestEnv({ ENVIRONMENT: 'production' }),
+    );
+    const prodLocalCsp = prodLocalRes.headers.get('Content-Security-Policy') ?? '';
+    expect(getDirective(prodLocalCsp, 'script-src')).toBe("script-src 'self'");
+    expect(getDirective(prodLocalCsp, 'connect-src')).toBe("connect-src 'self'");
+    expect(getDirective(prodLocalCsp, 'img-src')).toBe("img-src 'self' data: blob: https:");
+    expect(getDirective(prodLocalCsp, 'worker-src')).toBe("worker-src 'self' blob:");
+  });
 });
 
 describe('Shortlinks, reserved routes, and analytics', () => {

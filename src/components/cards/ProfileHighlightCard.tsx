@@ -1,6 +1,6 @@
 import { SealCheck } from '../common/ChalkUiIcons';
 import { resolveLocalizedText } from '../../../shared/i18n';
-import en from '../../i18n/en.json';
+import { useI18n } from '../../lib/i18nContext';
 import { ChalkPlatformIcon } from '../common/ChalkIcons';
 import {
   CardActionCue,
@@ -8,6 +8,7 @@ import {
   CardVisualThumb,
   EventFooterMeta,
   ShareDotsButton,
+  resolveBiomeGlassClass,
   resolveEffectiveAction,
   resolveHighlightClass,
   type BaseCardProps,
@@ -18,30 +19,33 @@ export function ProfileHighlightCard({
   biome,
   locale = 'en',
   handlers,
+  index = 0,
 }: BaseCardProps) {
+  const dict = useI18n();
   const title = resolveLocalizedText(item.title, item.titleTranslations, locale);
   const subtitle = item.subtitle
     ? resolveLocalizedText(item.subtitle, item.subtitleTranslations, locale)
     : undefined;
   const effectiveAction = resolveEffectiveAction(item);
   const highlightClass = resolveHighlightClass(item.highlight);
+  const glassTint = resolveBiomeGlassClass(biome, index);
   const connected = item.connectedAccount;
 
   return (
     <article
       data-display-mode="profile"
-      className={`mc-voxel-card flex items-center gap-1 pr-1.5 bg-[var(--chalk-card-elev)] ${highlightClass}`.trim()}
+      className={`mc-voxel-card flex items-center gap-1 pr-1.5 ${glassTint} ${highlightClass}`.trim()}
     >
       <CardPrimaryTrigger
         item={item}
         effectiveAction={effectiveAction}
         handlers={handlers}
-        className="flex-1 min-w-0 flex items-center gap-3.5 px-4 py-3.5 text-[var(--chalk-white)]"
+        className="relative z-[2] flex-1 min-w-0 flex items-center gap-3.5 px-4 py-3.5 text-[var(--chalk-white)]"
       >
         <CardVisualThumb
           item={item}
           biome={biome}
-          className="w-14 h-14 mc-shape-voxel-oct shrink-0"
+          className="w-14 h-14 shrink-0"
         />
 
         <span className="flex-1 min-w-0 flex flex-col gap-1">
@@ -52,7 +56,7 @@ export function ProfileHighlightCard({
             {connected?.confirmed && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--mc-emerald)] text-[var(--mc-emerald)]">
                 <SealCheck className="w-3 h-3" weight="fill" aria-hidden="true" />
-                <span>{connected.verifiedLabel ?? en.cards.verified}</span>
+                <span>{connected.verifiedLabel ?? dict.cards.verified}</span>
               </span>
             )}
           </span>

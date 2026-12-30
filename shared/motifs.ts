@@ -14,6 +14,10 @@ export const CHALK_MOTIF_IDS = [
   'brewing-vial',
   'treasure-chest',
   'wolf-companion',
+  'ender-chest',
+  'creaking-heart',
+  'name-tag',
+  'feather-wind',
 ] as const;
 
 export type ChalkMotifId = (typeof CHALK_MOTIF_IDS)[number];
@@ -131,6 +135,34 @@ export const CHALK_MOTIFS: readonly ChalkMotifSpec[] = [
     tokenVar: '--chalk-white',
     defaultBiome: 'overworld',
   },
+  {
+    id: 'ender-chest',
+    label: 'Ender Chest',
+    assetPath: '/assets/chalk/motifs/ender-chest.webp',
+    tokenVar: '--mc-portal',
+    defaultBiome: 'overworld',
+  },
+  {
+    id: 'creaking-heart',
+    label: 'Creaking Heart',
+    assetPath: '/assets/chalk/motifs/creaking-heart.webp',
+    tokenVar: '--mc-torch',
+    defaultBiome: 'overworld',
+  },
+  {
+    id: 'name-tag',
+    label: 'Name Tag',
+    assetPath: '/assets/chalk/motifs/name-tag.webp',
+    tokenVar: '--mc-torch',
+    defaultBiome: 'crafting-bench',
+  },
+  {
+    id: 'feather-wind',
+    label: 'Wind Feather',
+    assetPath: '/assets/chalk/motifs/feather-wind.webp',
+    tokenVar: '--mc-diamond',
+    defaultBiome: 'overworld',
+  },
 ] as const;
 
 const MOTIF_MAP: ReadonlyMap<ChalkMotifId, ChalkMotifSpec> = new Map(
@@ -140,11 +172,11 @@ const MOTIF_MAP: ReadonlyMap<ChalkMotifId, ChalkMotifSpec> = new Map(
 export const BIOME_META: Record<BiomeId, BiomeStyle> = {
   overworld: {
     id: 'overworld',
-    label: 'Overworld',
-    tokenVar: '--mc-grass',
-    accentBorderVar: '--mc-grass',
+    label: 'Pale Garden',
+    tokenVar: '--mc-portal',
+    accentBorderVar: '--mc-portal',
     surfaceVar: '--chalk-card',
-    defaultMotif: 'compass',
+    defaultMotif: 'ender-chest',
   },
   jukebox: {
     id: 'jukebox',

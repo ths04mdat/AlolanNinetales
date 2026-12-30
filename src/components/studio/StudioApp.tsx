@@ -245,7 +245,7 @@ export default function StudioApp() {
 
   if (loadState === 'loading') {
     return (
-      <main className="mc-chalkboard-surface min-h-screen flex items-center justify-center p-6 text-[var(--chalk-white)]">
+      <main data-surface="studio" className="mc-chalkboard-surface min-h-screen flex items-center justify-center p-6 text-[var(--chalk-white)]">
         <section role="status" aria-live="polite" className="mc-voxel-panel max-w-md w-full p-6 flex items-center gap-3">
           <ArrowsClockwise className="w-5 h-5 shrink-0 text-[var(--mc-torch)] animate-spin" aria-hidden="true" />
           <span className="text-sm text-[var(--chalk-dust)]">Loading Chalk Studio state…</span>
@@ -257,7 +257,7 @@ export default function StudioApp() {
   if (loadState !== 'ready' || !draftConfig || !publishedConfig || !meta) {
     const isAuth = loadState === 'auth-error';
     return (
-      <main className="mc-chalkboard-surface min-h-screen flex items-center justify-center p-6 text-[var(--chalk-white)]">
+      <main data-surface="studio" className="mc-chalkboard-surface min-h-screen flex items-center justify-center p-6 text-[var(--chalk-white)]">
         <section className="mc-voxel-panel max-w-md w-full p-6 flex flex-col items-start gap-4">
           <div className={`inline-flex items-center gap-2 ${isAuth ? 'text-[var(--mc-torch)]' : 'text-[var(--mc-redstone)]'}`}>
             {isAuth ? <LockKey className="w-6 h-6 shrink-0" aria-hidden="true" /> : <WarningCircle className="w-6 h-6 shrink-0" aria-hidden="true" />}
@@ -297,7 +297,7 @@ export default function StudioApp() {
   };
 
   return (
-    <div className="mc-chalkboard-surface min-h-screen flex flex-col text-[var(--chalk-white)]">
+    <div data-surface="studio" className="mc-chalkboard-surface min-h-screen flex flex-col text-[var(--chalk-white)]">
       <header className="sticky top-0 z-30 bg-[var(--chalk-board)] border-b border-[var(--chalk-line)]">
         <div className="mx-auto max-w-[1480px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

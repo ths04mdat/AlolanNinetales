@@ -130,11 +130,14 @@ describe('Architecture & Bundle Compliance Guards', () => {
     expect(violations, `Hardcoded colors found:\n${violations.join('\n')}`).toEqual([]);
   });
 
-  it('Guard 2: zero glassmorphism backdrop-blur or backdrop-filter in src/', () => {
-    const files = collectFiles(SRC_ROOT, ['.ts', '.tsx', '.css']);
-    expect(files.length).toBeGreaterThan(0);
-    const violations = findPatternViolations(files, [/backdrop-blur|backdrop-filter/gi]);
-    expect(violations, `Glassmorphism blur found:\n${violations.join('\n')}`).toEqual([]);
+  it('Guard 2: zero dark blackboard (#000000/#12151B/#181C24) regressions in src/styles/ and zero raw Tailwind backdrop-blur utilities in src/components/', () => {
+    const styleFiles = collectFiles(path.join(SRC_ROOT, 'styles'), ['.css', '.json']);
+    const darkViolations = findPatternViolations(styleFiles, [/#000000\b|#12151B\b|#181C24\b/gi]);
+    expect(darkViolations, `Dark blackboard color regression found:\n${darkViolations.join('\n')}`).toEqual([]);
+
+    const componentFiles = collectFiles(COMPONENTS_ROOT, ['.tsx']);
+    const blurViolations = findPatternViolations(componentFiles, [/\bbackdrop-blur\b/gi]);
+    expect(blurViolations, `Un-tokenized backdrop-blur class in components:\n${blurViolations.join('\n')}`).toEqual([]);
   });
 
   it('Guard 3: zero window.open() calls in cards/ and profile/', () => {

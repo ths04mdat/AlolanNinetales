@@ -5,13 +5,17 @@ import { isItemScheduledVisible } from '../shared/schedule';
 import type { LinkItem, SiteConfig, SocialLink } from '../shared/schema';
 import en from './i18n/en.json';
 import { fetchPublicBootstrap, readInitialBootstrap, sendAnalyticsHit, type PublicBootstrapPayload, type PublicSurface } from './lib/apiClient';
+import { playChalkTap } from './lib/chalkAudio';
+import { copyToClipboard } from './lib/clipboard';
+import { I18nContext } from './lib/i18nContext';
 import {
-  buildAdvancement, getPathSurface, getReferrerHost, inferEmbedPayload, matchesSurface,
+  buildActionToast, buildAdvancement, getPathSurface, getReferrerHost, inferEmbedPayload, matchesSurface,
   readSeenAdvancements, readStoredLocale, saveSeenAdvancements, saveStoredLocale,
   type AdvancementId, type EmbedDialogState, type I18nDict, type ShareDialogState,
 } from './lib/publicAppHelpers';
 import type { AdvancementPayload } from './components/minecraft/AdvancementToast';
 import { ChalkHotbar } from './components/minecraft/ChalkHotbar';
+import { ScenicChalkBackdrop } from './components/minecraft/ScenicChalkBackdrop';
 import { StatusEffectsBar } from './components/minecraft/StatusEffectsBar';
 import { CollectionSection } from './components/profile/CollectionSection';
 import { ProfileFooter } from './components/profile/ProfileFooter';
@@ -24,6 +28,8 @@ const LiveWidgetsStrip = lazy(() => import('./components/minecraft/LiveWidgetsSt
 const ShareModal = lazy(() => import('./components/modals/ShareModal').then((m) => ({ default: m.ShareModal })));
 const MediaEmbedModal = lazy(() => import('./components/modals/MediaEmbedModal').then((m) => ({ default: m.MediaEmbedModal })));
 const VaultViewerModal = lazy(() => import('./components/modals/VaultViewerModal').then((m) => ({ default: m.VaultViewerModal })));
+
+const OFFICIAL_OST_URL = 'https://open.spotify.com/album/3Gt7rOjcZQoHCfnKl5AkK7';
 
 export interface PublicBioLinkAppProps {
   previewConfig?: SiteConfig;
@@ -65,6 +71,8 @@ export function PublicBioLinkApp({
 
   const [activeEffectId, setActiveEffectId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => config?.theme.soundDefaultOn ?? false);
+  const userToggledSoundRef = useRef(false);
+  const [musicPlaying, setMusicPlaying] = useState(false);
   const [activeToast, setActiveToast] = useState<AdvancementPayload | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const didTrackInitialRef = useRef(false);
@@ -75,38 +83,32 @@ export function PublicBioLinkApp({
   const [vaultState, setVaultState] = useState<{ isOpen: boolean; docId: string; title: string }>({ isOpen: false, docId: '', title: '' });
 
   useEffect(() => {
+    if (config && !userToggledSoundRef.current && config.theme.soundDefaultOn) {
+      setSoundEnabled(true);
+    }
+  }, [config]);
+
+  useEffect(() => {
     if (previewConfig || bootstrap || fallbackConfig) return;
     const controller = new AbortController();
     let cancelled = false;
     void fetchPublicBootstrap(controller.signal)
-      .then((payload) => {
-        if (!cancelled) setBootstrap(payload);
-      })
+      .then((payload) => { if (!cancelled) setBootstrap(payload); })
       .catch(() => {
         if (cancelled || controller.signal.aborted) return;
         void import('../shared/seedConfig').then((mod) => {
           if (!cancelled) setFallbackConfig(mod.createSeedSiteConfig());
         });
       });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
+    return () => { cancelled = true; controller.abort(); };
   }, [previewConfig, bootstrap, fallbackConfig]);
 
   useEffect(() => {
     let cancelled = false;
-    if (activeLocale === 'en') {
-      setDict(en);
-      return;
-    }
+    if (activeLocale === 'en') { setDict(en); return; }
     const loader = activeLocale === 'vi' ? import('./i18n/vi.json') : import('./i18n/de.json');
-    void loader.then((mod) => {
-      if (!cancelled) setDict((mod.default ?? mod) as I18nDict);
-    });
-    return () => {
-      cancelled = true;
-    };
+    void loader.then((mod) => { if (!cancelled) setDict((mod.default ?? mod) as I18nDict); });
+    return () => { cancelled = true; };
   }, [activeLocale]);
 
   useEffect(() => {
@@ -124,12 +126,7 @@ export function PublicBioLinkApp({
   const trackEvent = useCallback(
     (eventType: 'page_view' | 'link_click', targetSurface: PublicSurface, targetId?: string | null) => {
       if (isPreview) return;
-      sendAnalyticsHit({
-        eventType,
-        surface: targetSurface,
-        targetId: targetId ?? null,
-        referrerHost: getReferrerHost(),
-      });
+      sendAnalyticsHit({ eventType, surface: targetSurface, targetId: targetId ?? null, referrerHost: getReferrerHost() });
     },
     [isPreview],
   );
@@ -142,16 +139,19 @@ export function PublicBioLinkApp({
 
   useEffect(() => {
     if (isPreview) return;
-    const onPopState = () => {
-      setSurface(getPathSurface());
-      setActiveEffectId(null);
-    };
+    const onPopState = () => { setSurface(getPathSurface()); setActiveEffectId(null); };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [isPreview]);
 
   useEffect(() => () => {
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+  }, []);
+
+  const showToast = useCallback((payload: AdvancementPayload) => {
+    setActiveToast(payload);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => { setActiveToast(null); toastTimerRef.current = null; }, 4500);
   }, []);
 
   const unlockAdvancement = useCallback(
@@ -161,14 +161,10 @@ export function PublicBioLinkApp({
       if (seen.has(id)) return;
       seen.add(id);
       saveSeenAdvancements(seen);
-      setActiveToast(buildAdvancement(id, dict));
-      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = window.setTimeout(() => {
-        setActiveToast(null);
-        toastTimerRef.current = null;
-      }, 5000);
+      playChalkTap('advancement', soundEnabled);
+      showToast(buildAdvancement(id, dict));
     },
-    [dict, isPreview],
+    [dict, isPreview, showToast, soundEnabled],
   );
 
   const profileShareUrl = useMemo(() => {
@@ -176,6 +172,39 @@ export function PublicBioLinkApp({
     const cleanBase = rawBase.replace(/\/+$/, '');
     return activeSurface === 'work' ? `${cleanBase}/work` : cleanBase;
   }, [activeSurface, config?.seo.canonicalUrl]);
+
+  const handleCopyProfileLink = useCallback(() => {
+    void copyToClipboard(profileShareUrl).then((ok) => {
+      if (!ok) return;
+      playChalkTap('copy', soundEnabled);
+      if (!isPreview) showToast(buildActionToast('copyLink', dict));
+    });
+  }, [dict, isPreview, profileShareUrl, showToast, soundEnabled]);
+
+  const handleToggleMusic = useCallback(() => {
+    if (isPreview) return;
+    void import('./lib/soundscapeEngine').then(async (mod) => {
+      const nowPlaying = await mod.toggleAmbientSoundscape(config?.theme.ambientAudioUrl);
+      setMusicPlaying(nowPlaying);
+      if (nowPlaying && !soundEnabled) {
+        userToggledSoundRef.current = true;
+        setSoundEnabled(true);
+      }
+      const trackName = config?.theme.ambientAudioTitle || mod.DEFAULT_AMBIENT_TRACK_TITLE;
+      showToast(buildActionToast(nowPlaying ? 'nowPlaying' : 'musicPaused', dict, trackName));
+    });
+  }, [config?.theme.ambientAudioTitle, config?.theme.ambientAudioUrl, dict, isPreview, showToast, soundEnabled]);
+
+  const handleOpenOfficialOst = useCallback(() => {
+    setEmbedState({
+      isOpen: true,
+      title: 'Minecraft — Volume Alpha (C418)',
+      url: OFFICIAL_OST_URL,
+      fallbackUrl: OFFICIAL_OST_URL,
+      mediaKind: 'embed',
+    });
+    unlockAdvancement('music');
+  }, [unlockAdvancement]);
 
   const handleSwitchSurface = useCallback(
     (next: PublicSurface) => {
@@ -196,10 +225,7 @@ export function PublicBioLinkApp({
   );
 
   const handleLocaleChange = useCallback(
-    (next: Locale) => {
-      setSelectedLocale(next);
-      if (!isPreview) saveStoredLocale(next);
-    },
+    (next: Locale) => { setSelectedLocale(next); if (!isPreview) saveStoredLocale(next); },
     [isPreview],
   );
 
@@ -219,10 +245,25 @@ export function PublicBioLinkApp({
     [activeSurface, config, dict.share.subtitle, profileShareUrl, unlockAdvancement],
   );
 
-  const visibleSocials = useMemo(
-    () => (config?.socials ?? []).filter((social) => matchesSurface(social.audience, activeSurface)),
-    [activeSurface, config?.socials],
-  );
+  const visibleSocials = useMemo<readonly SocialLink[]>(() => {
+    const base = (config?.socials ?? []).filter((social) => matchesSurface(social.audience, activeSurface));
+    if (activeSurface !== 'overworld' || base.length >= 8) return base;
+    const seen = new Set(base.map((s) => s.label.trim().toLowerCase()));
+    const extras: SocialLink[] = [];
+    for (const sec of config?.sections ?? []) {
+      if (!sec.enabled || !matchesSurface(sec.audience, activeSurface)) continue;
+      for (const item of sec.items) {
+        if (!item.enabled || (item.contentType !== 'social' && item.contentType !== 'link') || !item.url || !matchesSurface(item.audience, activeSurface)) continue;
+        const key = item.title.trim().toLowerCase();
+        const safe = sanitizeExternalUrl(item.url);
+        if (!safe || seen.has(key)) continue;
+        seen.add(key);
+        extras.push({ id: `hotbar-${item.id}`, platform: item.platformBadge ?? key, label: item.title, url: safe, audience: item.audience });
+        if (base.length + extras.length >= 8) return [...base, ...extras];
+      }
+    }
+    return extras.length > 0 ? [...base, ...extras] : base;
+  }, [activeSurface, config?.sections, config?.socials]);
 
   const handleHotbarClick = useCallback(
     (social: SocialLink) => trackEvent('link_click', activeSurface, social.id),
@@ -265,12 +306,7 @@ export function PublicBioLinkApp({
 
   if (!config) {
     return (
-      <div
-        data-surface={activeSurface}
-        role="status"
-        aria-live="polite"
-        className="mc-chalkboard-surface min-h-screen flex items-center justify-center p-6 text-sm text-[var(--chalk-dust)]"
-      >
+      <div data-surface={activeSurface} role="status" aria-live="polite" className="mc-chalkboard-surface min-h-screen flex items-center justify-center p-6 text-sm text-[var(--chalk-dust)]">
         {dict.modals.loading}
       </div>
     );
@@ -281,75 +317,76 @@ export function PublicBioLinkApp({
     '--chalk-dust-opacity': String(Math.min(0.045, Math.max(0, config.theme.chalkDustOpacity))),
     ...(config.theme.torchWarmthEnabled ? {} : { '--chalk-torch-warmth-opacity': '0' }),
   } as CSSProperties;
-  const toggleSound = () => setSoundEnabled((prev) => !prev);
+  const toggleSound = () => { userToggledSoundRef.current = true; setSoundEnabled((prev) => !prev); };
   const allowPortalToastOnWork =
-    initialSurfaceRef.current === 'overworld' &&
-    hasTransitionedFromOverworld &&
-    activeToast?.id === 'portal';
+    initialSurfaceRef.current === 'overworld' && hasTransitionedFromOverworld && activeToast?.id === 'portal';
 
   const spotifyForSurface = activeSurface === 'work' || !config.liveWidgets.spotifyEnabled ? null : liveWidgets.spotify;
   const githubForSurface = config.liveWidgets.githubEnabled ? liveWidgets.github : null;
   const MainTag = isPreview ? 'div' : 'main';
 
   return (
-    <div data-surface={activeSurface} data-intensity={surfaceIntensity} style={rootStyle} className="mc-chalkboard-surface min-h-screen flex flex-col text-[var(--chalk-white)]">
-      {!isPreview && (
-        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:min-h-11 focus:px-4 focus:inline-flex focus:items-center focus:rounded-[var(--radius-voxel)] focus:bg-[var(--mc-torch)] focus:text-[var(--chalk-on-accent)] focus:font-semibold">
-          {dict.topbar.skipToContent}
-        </a>
-      )}
-      <TopBar surface={activeSurface} showPortalSwitch={config.theme.showPortalSwitch} onSwitchSurface={handleSwitchSurface} locale={activeLocale} availableLocales={availableLocales} onChangeLocale={handleLocaleChange} onShareProfile={() => openProfileShare('share')} onOpenQr={() => openProfileShare('qr')} soundEnabled={soundEnabled} showSoundToggle={activeSurface === 'overworld' || soundEnabled} onToggleSound={toggleSound} sticky={!isPreview} />
-      <MainTag id={isPreview ? 'preview-main-content' : 'main-content'} className="mx-auto w-full max-w-[var(--layout-feed-max-width)] flex-1 px-4 pt-5 pb-4 flex flex-col gap-6 mc-portal-transition">
-        <ProfileHeader profile={config.profile} workOverrides={config.workOverrides} surface={activeSurface} locale={activeLocale} />
-        <ChalkHotbar socials={visibleSocials} soundEnabled={soundEnabled} onTrackClick={handleHotbarClick} onHotkeyUsed={() => unlockAdvancement('hotbar')} />
-        {config.statusEffects.length > 0 && surfaceIntensity !== 'off' && (
-          <StatusEffectsBar effects={config.statusEffects} activeEffectId={activeEffectId} locale={activeLocale} label={dict.statusEffects.label} onToggleEffect={setActiveEffectId} />
+    <I18nContext.Provider value={dict}>
+      <div data-surface={activeSurface} data-intensity={surfaceIntensity} style={rootStyle} className="mc-chalkboard-surface relative min-h-screen flex flex-col text-[var(--chalk-white)]">
+        <ScenicChalkBackdrop surface={activeSurface} intensity={surfaceIntensity} isPreview={isPreview} />
+        {!isPreview && (
+          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:min-h-11 focus:px-4 focus:inline-flex focus:items-center focus:rounded-[var(--radius-voxel)] focus:bg-[var(--mc-torch)] focus:text-[var(--chalk-on-accent)] focus:font-semibold">
+            {dict.topbar.skipToContent}
+          </a>
         )}
-        {(spotifyForSurface !== null || githubForSurface !== null) && (
+        <TopBar surface={activeSurface} showPortalSwitch={config.theme.showPortalSwitch} onSwitchSurface={handleSwitchSurface} locale={activeLocale} availableLocales={availableLocales} onChangeLocale={handleLocaleChange} onShareProfile={() => openProfileShare('share')} onOpenQr={() => openProfileShare('qr')} soundEnabled={soundEnabled} showSoundToggle={activeSurface === 'overworld' || soundEnabled} onToggleSound={toggleSound} sticky={!isPreview} />
+        <MainTag id={isPreview ? 'preview-main-content' : 'main-content'} className="mx-auto w-full max-w-[var(--layout-feed-max-width)] flex-1 px-4 pt-4 pb-4 flex flex-col gap-5 mc-portal-transition">
+          <ProfileHeader profile={config.profile} workOverrides={config.workOverrides} surface={activeSurface} locale={activeLocale} />
+          {config.statusEffects.length > 0 && surfaceIntensity !== 'off' && (
+            <StatusEffectsBar effects={config.statusEffects} activeEffectId={activeEffectId} locale={activeLocale} label={dict.statusEffects.label} onToggleEffect={setActiveEffectId} />
+          )}
+          {(spotifyForSurface !== null || githubForSurface !== null) && (
+            <Suspense fallback={null}>
+              <LiveWidgetsStrip spotify={spotifyForSurface} github={githubForSurface} surface={activeSurface} spotifyMode={config.liveWidgets.spotifyMode} labels={dict.liveWidgets} />
+            </Suspense>
+          )}
+          {visibleSections.length > 0 ? (
+            <div className="flex flex-col gap-6">
+              {visibleSections.map((section) => (
+                <CollectionSection key={section.id} section={section} surface={activeSurface} locale={activeLocale} activeEffectId={activeEffectId} now={referenceNow} handlers={cardHandlers} />
+              ))}
+            </div>
+          ) : (
+            <div className="mc-voxel-panel p-6 flex flex-col items-center gap-2 text-center">
+              <p className="m-0 mc-display text-2xl text-[var(--chalk-white)]">{activeEffectId ? dict.empty.noFilteredTitle : dict.empty.noLinksTitle}</p>
+              <p className="m-0 text-sm text-[var(--chalk-dust)]">{activeEffectId ? dict.empty.noFilteredDesc : dict.empty.noLinksDesc}</p>
+              {activeEffectId && (
+                <button type="button" onClick={() => setActiveEffectId(null)} className="mt-2 min-h-11 px-4 rounded-[var(--radius-voxel)] bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border border-[var(--mc-torch)] text-sm font-semibold cursor-pointer">
+                  {dict.empty.clearFilterCta}
+                </button>
+              )}
+            </div>
+          )}
+          <ProfileFooter onShare={() => openProfileShare('share')} onOpenQr={() => openProfileShare('qr')} soundEnabled={soundEnabled} onToggleSound={toggleSound} onOpenOfficialOst={activeSurface === 'overworld' ? handleOpenOfficialOst : undefined} contactEmail={config.workOverrides.contactEmail} locale={activeLocale} availableLocales={availableLocales} onChangeLocale={handleLocaleChange} />
+        </MainTag>
+        <ChalkHotbar socials={visibleSocials} soundEnabled={soundEnabled} onTrackClick={handleHotbarClick} onHotkeyUsed={() => unlockAdvancement('hotbar')} quickActions={{ onCopyLink: handleCopyProfileLink, onToggleMusic: handleToggleMusic, musicPlaying }} floating={!isPreview} isPreview={isPreview} showVitals={activeSurface === 'overworld'} />
+        {activeToast !== null && (
           <Suspense fallback={null}>
-            <LiveWidgetsStrip spotify={spotifyForSurface} github={githubForSurface} surface={activeSurface} spotifyMode={config.liveWidgets.spotifyMode} labels={dict.liveWidgets} />
+            <AdvancementToast advancement={activeToast} surface={activeSurface} allowOnWorkTransition={allowPortalToastOnWork} onDismiss={() => setActiveToast(null)} dismissLabel={dict.advancement.dismiss} />
           </Suspense>
         )}
-        {visibleSections.length > 0 ? (
-          <div className="flex flex-col gap-7">
-            {visibleSections.map((section) => (
-              <CollectionSection key={section.id} section={section} surface={activeSurface} locale={activeLocale} activeEffectId={activeEffectId} now={referenceNow} handlers={cardHandlers} />
-            ))}
-          </div>
-        ) : (
-          <div className="mc-voxel-panel p-6 flex flex-col items-center gap-2 text-center">
-            <p className="m-0 mc-display text-2xl text-[var(--chalk-white)]">{activeEffectId ? dict.empty.noFilteredTitle : dict.empty.noLinksTitle}</p>
-            <p className="m-0 text-sm text-[var(--chalk-dust)]">{activeEffectId ? dict.empty.noFilteredDesc : dict.empty.noLinksDesc}</p>
-            {activeEffectId && (
-              <button type="button" onClick={() => setActiveEffectId(null)} className="mt-2 min-h-11 px-4 rounded-[var(--radius-voxel)] bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border border-[var(--mc-torch)] text-sm font-semibold cursor-pointer">
-                {dict.empty.clearFilterCta}
-              </button>
-            )}
-          </div>
+        {shareState.isOpen && (
+          <Suspense fallback={null}>
+            <ShareModal isOpen={shareState.isOpen} onClose={() => setShareState((prev) => ({ ...prev, isOpen: false }))} url={shareState.url} title={shareState.title} subtitle={shareState.subtitle} mode={shareState.mode} initialTab={shareState.initialTab} onQrOpened={() => unlockAdvancement('qr')} onCopySuccess={() => { playChalkTap('copy', soundEnabled); if (!isPreview) showToast(buildActionToast('copyLink', dict)); }} labels={{ ...dict.share, close: dict.modals.close, copyFailed: dict.errors.copyFailed }} />
+          </Suspense>
         )}
-        <ProfileFooter onShare={() => openProfileShare('share')} onOpenQr={() => openProfileShare('qr')} soundEnabled={soundEnabled} onToggleSound={toggleSound} contactEmail={config.workOverrides.contactEmail} locale={activeLocale} availableLocales={availableLocales} onChangeLocale={handleLocaleChange} />
-      </MainTag>
-      {activeToast !== null && (
-        <Suspense fallback={null}>
-          <AdvancementToast advancement={activeToast} surface={activeSurface} allowOnWorkTransition={allowPortalToastOnWork} onDismiss={() => setActiveToast(null)} dismissLabel={dict.advancement.dismiss} />
-        </Suspense>
-      )}
-      {shareState.isOpen && (
-        <Suspense fallback={null}>
-          <ShareModal isOpen={shareState.isOpen} onClose={() => setShareState((prev) => ({ ...prev, isOpen: false }))} url={shareState.url} title={shareState.title} subtitle={shareState.subtitle} mode={shareState.mode} initialTab={shareState.initialTab} onQrOpened={() => unlockAdvancement('qr')} labels={{ ...dict.share, close: dict.modals.close, copyFailed: dict.errors.copyFailed }} />
-        </Suspense>
-      )}
-      {embedState.isOpen && (
-        <Suspense fallback={null}>
-          <MediaEmbedModal isOpen={embedState.isOpen} onClose={() => setEmbedState((prev) => ({ ...prev, isOpen: false }))} title={embedState.title} url={embedState.url} fallbackUrl={embedState.fallbackUrl} mediaKind={embedState.mediaKind} textContent={embedState.textContent} labels={{ close: dict.modals.close, mediaSandboxNote: dict.modals.mediaSandboxNote, openProvider: dict.modals.openProvider }} />
-        </Suspense>
-      )}
-      {vaultState.isOpen && (
-        <Suspense fallback={null}>
-          <VaultViewerModal isOpen={vaultState.isOpen} onClose={() => setVaultState((prev) => ({ ...prev, isOpen: false }))} docId={vaultState.docId} title={vaultState.title} surface={activeSurface} labels={{ ...dict.vault, close: dict.modals.close, retry: dict.errors.retry }} />
-        </Suspense>
-      )}
-    </div>
+        {embedState.isOpen && (
+          <Suspense fallback={null}>
+            <MediaEmbedModal isOpen={embedState.isOpen} onClose={() => setEmbedState((prev) => ({ ...prev, isOpen: false }))} title={embedState.title} url={embedState.url} fallbackUrl={embedState.fallbackUrl} mediaKind={embedState.mediaKind} textContent={embedState.textContent} labels={{ close: dict.modals.close, mediaSandboxNote: dict.modals.mediaSandboxNote, openProvider: dict.modals.openProvider }} />
+          </Suspense>
+        )}
+        {vaultState.isOpen && (
+          <Suspense fallback={null}>
+            <VaultViewerModal isOpen={vaultState.isOpen} onClose={() => setVaultState((prev) => ({ ...prev, isOpen: false }))} docId={vaultState.docId} title={vaultState.title} surface={activeSurface} labels={{ ...dict.vault, close: dict.modals.close, retry: dict.errors.retry }} />
+          </Suspense>
+        )}
+      </div>
+    </I18nContext.Provider>
   );
 }
 

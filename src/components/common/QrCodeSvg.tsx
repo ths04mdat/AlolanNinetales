@@ -89,7 +89,7 @@ export function QrCodeSvg({
 
   return (
     <div
-      className={`inline-flex items-center justify-center p-3 rounded-[var(--radius-voxel)] bg-[var(--chalk-white)] text-[var(--chalk-on-accent)] border-[1.5px] border-[var(--chalk-border)] shadow-[4px_4px_0_var(--chalk-shadow-hard)] ${className}`.trim()}
+      className={`inline-flex items-center justify-center p-3 rounded-[var(--radius-voxel)] bg-[var(--qr-bg)] text-[var(--qr-fg)] border-[1.5px] border-[var(--chalk-border)] shadow-[4px_4px_0_var(--chalk-shadow-hard)] ${className}`.trim()}
     >
       {qrState ? (
         <svg
@@ -109,7 +109,7 @@ export function QrCodeSvg({
           role="img"
           aria-label={label}
           aria-busy={!failed}
-          className="flex items-center justify-center text-xs mc-mono text-[var(--chalk-on-accent)]"
+          className="flex items-center justify-center text-xs mc-mono text-[var(--qr-fg)]"
         >
           {failed ? 'QR unavailable' : '…'}
         </div>

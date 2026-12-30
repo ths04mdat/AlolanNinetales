@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
 import { resolveLocalizedText, type Locale } from '../../../shared/i18n';
+import { getChalkMotifSpec } from '../../../shared/motifs';
 import type { StatusEffect } from '../../../shared/schema';
-import en from '../../i18n/en.json';
+import { useI18n } from '../../lib/i18nContext';
 
 export interface StatusEffectsBarProps {
   effects: readonly StatusEffect[];
@@ -13,13 +14,22 @@ export interface StatusEffectsBarProps {
 
 const SAFE_CSS_VAR_RE = /^--[a-z0-9-]+$/i;
 
+const EFFECT_GLASS_MAP: Record<string, string> = {
+  '--mc-torch': 'mc-glass-amber',
+  '--mc-emerald': 'mc-glass-mint',
+  '--mc-diamond': 'mc-glass-soul',
+  '--mc-grass': 'mc-glass-lime',
+  '--mc-redstone': 'mc-glass-pink',
+  '--mc-portal': 'mc-glass-lilac',
+};
+
 function resolveTokenVar(tokenVar: string): string {
   return SAFE_CSS_VAR_RE.test(tokenVar) ? tokenVar : '--mc-torch';
 }
 
 /**
- * Clickable pastel chalk status-effect chips that filter the storefront feed.
- * Clicking the active chip clears the filter back to null.
+ * Clickable colorful Stained Glass Pane status-effect chips paired with each effect's
+ * hand-drawn chalk Minecraft motif inside a miniature oak-and-leather Item Frame.
  */
 export function StatusEffectsBar({
   effects,
@@ -28,6 +38,8 @@ export function StatusEffectsBar({
   label,
   onToggleEffect,
 }: StatusEffectsBarProps) {
+  const dict = useI18n();
+
   if (effects.length === 0) {
     return null;
   }
@@ -35,13 +47,15 @@ export function StatusEffectsBar({
   return (
     <div
       role="group"
-      aria-label={label ?? en.statusEffects.label}
+      aria-label={label ?? dict.statusEffects.label}
       className="flex flex-wrap items-center justify-center gap-2 w-full"
     >
       {effects.map((effect) => {
         const isActive = activeEffectId === effect.id;
         const safeTokenVar = resolveTokenVar(effect.tokenVar);
+        const glassClass = EFFECT_GLASS_MAP[safeTokenVar] ?? 'mc-glass-sky';
         const displayLabel = resolveLocalizedText(effect.label, effect.translations, locale);
+        const motif = getChalkMotifSpec(effect.motifId);
         const chipStyle = {
           '--effect-color': `var(${safeTokenVar})`,
         } as CSSProperties;
@@ -53,17 +67,26 @@ export function StatusEffectsBar({
             aria-pressed={isActive}
             style={chipStyle}
             onClick={() => onToggleEffect(isActive ? null : effect.id)}
-            className={`inline-flex items-center gap-2 min-h-11 min-w-11 px-3 py-2 text-sm font-medium rounded-[var(--radius-voxel)] border-[1.5px] cursor-pointer select-none transition-colors ${
+            className={`mc-stained-chip ${glassClass} inline-flex items-center gap-2 min-h-11 min-w-11 pl-1.5 pr-3 py-1 text-sm font-semibold rounded-[var(--radius-card)] cursor-pointer select-none transition-colors ${
               isActive
-                ? 'bg-[var(--chalk-tile-active)] border-[var(--effect-color)] text-[var(--chalk-white)] shadow-[3px_3px_0_var(--chalk-shadow-hard)]'
-                : 'bg-[var(--chalk-card)] border-[var(--chalk-line)] text-[var(--chalk-dust)] hover:border-[var(--effect-color)] hover:text-[var(--chalk-white)] shadow-[2px_2px_0_var(--chalk-shadow-hard)]'
+                ? 'border-[var(--effect-color)] text-[var(--effect-color)] shadow-[3px_3px_0_var(--chalk-shadow-hard)]'
+                : 'text-[var(--chalk-white)] hover:border-[var(--effect-color)]'
             }`}
           >
             <span
               aria-hidden="true"
-              className="w-2.5 h-2.5 shrink-0 rounded-[2px] bg-[var(--effect-color)] border border-[var(--chalk-board)]"
-            />
-            <span className="truncate">{displayLabel}</span>
+              data-size="xs"
+              className="mc-item-frame-mini w-8 h-8"
+            >
+              <img
+                src={motif.assetPath}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-contain select-none"
+              />
+            </span>
+            <span className="relative z-[1] truncate">{displayLabel}</span>
           </button>
         );
       })}

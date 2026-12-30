@@ -4,10 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { createSeedSiteConfig } from '../../../../shared/seedConfig';
 import { buildShareTargets, detectSmartEmbed } from '../../../../shared/contentUtils';
 import type { PublicBootstrapPayload, VaultMetaResponse } from '../../../lib/apiClient';
-import { validateVaultPageUrl } from '../../../lib/publicAppHelpers';
 import { ShareModal } from '../ShareModal';
 import { MediaEmbedModal } from '../MediaEmbedModal';
-import { VaultViewerModal } from '../VaultViewerModal';
+import { VaultViewerModal, validateVaultPageUrl } from '../VaultViewerModal';
 import App, { PublicBioLinkApp } from '../../../App';
 
 vi.mock('../../../components/common/QrCodeSvg', () => ({
@@ -95,6 +94,7 @@ describe('ShareModal', () => {
 
     await user.click(within(dialog).getByRole('tab', { name: /qr/i }));
     expect(onQrOpened).toHaveBeenCalledTimes(1);
+    expect(dialog.querySelector('[data-qr-frame="item-frame"]')).not.toBeNull();
     expect(within(dialog).getByTestId('mock-qr-svg')).toBeInTheDocument();
   });
 
@@ -367,7 +367,7 @@ describe('PublicBioLinkApp & App', () => {
       fireEvent.click(screen.getByRole('link', { name: /open instagram/i }));
       expect(sendBeacon.mock.calls.length).toBe(initialHits + 1);
 
-      await user.click(screen.getByRole('button', { name: /crafting bench/i }));
+      await user.click(screen.getByRole('button', { name: /sovereign of the pale horizon/i }));
       expect(document.documentElement.getAttribute('data-surface')).toBe('work');
       expect(window.location.pathname).toBe('/work');
       expect(document.title).toBe('Script Work Title');
@@ -379,7 +379,8 @@ describe('PublicBioLinkApp & App', () => {
 
       // vCard click fires sendBeacon strictly ONCE.
       const beforeVcardHits = sendBeacon.mock.calls.length;
-      fireEvent.click(screen.getByRole('button', { name: /save contact/i }));
+      const saveContactBtn = await screen.findByRole('button', { name: /save contact/i });
+      fireEvent.click(saveContactBtn);
       expect(sendBeacon.mock.calls.length).toBe(beforeVcardHits + 1);
     } finally {
       URL.createObjectURL = originalCreateObjectURL;
@@ -413,11 +414,11 @@ describe('PublicBioLinkApp & App', () => {
     expect(document.documentElement.getAttribute('data-surface')).toBe('work');
 
     fireEvent.keyDown(window, { key: '1' });
-    await user.click(screen.getByRole('button', { name: /show qr code/i }));
+    await user.click(screen.getByRole('button', { name: /open qr card/i }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('button', { name: /overworld/i }));
-    await user.click(screen.getByRole('button', { name: /crafting bench/i }));
+    await user.click(screen.getByRole('button', { name: /grand artificer of the runes/i }));
+    await user.click(screen.getByRole('button', { name: /sovereign of the pale horizon/i }));
 
     expect(screen.queryByText(/quick draw/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/map unlocked/i)).not.toBeInTheDocument();

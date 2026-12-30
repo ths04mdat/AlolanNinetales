@@ -6,6 +6,7 @@
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
+  --color-chalk-canvas: var(--chalk-canvas);
   --color-chalk-board: var(--chalk-board);
   --color-chalk-card: var(--chalk-card);
   --color-chalk-card-elev: var(--chalk-card-elev);
@@ -27,29 +28,59 @@
   --color-mc-portal: var(--mc-portal);
 }
 
+/* === PRE-BAKED 9-SLICE DRY-CHALK FRAME, STAINED GLASS GLINTS, ITEM FRAME & HUD CHALK ICONS === */
+:root {
+  --chalk-frame-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M4.5 6.5 C19 4.2, 45 6.8, 59.5 5.2 C61.2 19, 58.3 46, 59.8 59 C45 61, 19 58.2, 5.2 59.5 C3.8 45, 6.2 19, 4.5 6.5 Z' fill='none' stroke='%23776C66' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M8 4.2 C25 6.4, 43 3.9, 57 6.8' fill='none' stroke='%23776C66' stroke-width='1.35' stroke-dasharray='11 4 6 5' stroke-linecap='round' opacity='0.72'/%3E%3Cpath d='M7 58.1 C22 60.2, 44 57.6, 57.5 59.4' fill='none' stroke='%23776C66' stroke-width='1.35' stroke-dasharray='13 5 5 4' stroke-linecap='round' opacity='0.66'/%3E%3C/svg%3E");
+  --chalk-grain-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='dust'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23dust)' opacity='0.055'/%3E%3C/svg%3E");
+  /* Hand-drawn dry-chalk Stained Glass Pane corner glints: 3 stepped diagonal strokes (top-left) & 2 stepped strokes (bottom-right) */
+  --chalk-glint-tl-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23FFFDF9' stroke-linecap='round'%3E%3Cpath d='M23 9.2 C21.2 10.6, 19.6 12.1, 18.2 13.7' stroke-width='3.6' opacity='0.92'/%3E%3Cpath d='M17.2 15.2 C15.4 16.8, 13.8 18.4, 12.4 20.1' stroke-width='3.4' opacity='0.86'/%3E%3Cpath d='M11.6 21.6 C10.4 22.9, 9.4 24.1, 8.4 25.3' stroke-width='3.1' opacity='0.78'/%3E%3Cpath d='M24.5 13.8 C20.5 17.5, 16.8 21.2, 13.2 25.1' stroke-width='1.4' stroke-dasharray='4 4 3 5' opacity='0.52'/%3E%3C/g%3E%3C/svg%3E");
+  --chalk-glint-br-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23FFFDF9' stroke-linecap='round'%3E%3Cpath d='M27.6 18.8 C26 20.5, 24.4 22.1, 22.8 23.8' stroke-width='3.3' opacity='0.86'/%3E%3Cpath d='M21.8 24.8 C20.4 26.2, 19.1 27.4, 17.8 28.6' stroke-width='3.0' opacity='0.78'/%3E%3C/g%3E%3C/svg%3E");
+  /* Hand-drawn dry-chalk Oak + Terracotta-Leather Minecraft Item Frame */
+  --chalk-item-frame-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='4' fill='%23CBB08B' stroke='%235D412C' stroke-width='2.8'/%3E%3Cpath d='M4 5.5 C20 3.8, 44 6.2, 60 4.8 M4.5 59.2 C22 61, 44 58.6, 60 59.6' fill='none' stroke='%23E8D5B9' stroke-width='2.2' stroke-linecap='round' opacity='0.78'/%3E%3Cpath d='M5.5 60 C3.9 42, 6 20, 4.8 4.5 M59.2 60 C60.6 43, 58.4 20, 59.6 4.5' fill='none' stroke='%239C7B56' stroke-width='2.1' stroke-linecap='round' opacity='0.65'/%3E%3Cpath d='M3.5 3.5 L11 11 M60.5 3.5 L53 11 M3.5 60.5 L11 53 M60.5 60.5 L53 53' stroke='%236C4B33' stroke-width='1.5' stroke-linecap='round' opacity='0.72'/%3E%3Crect x='10.5' y='10.5' width='43' height='43' rx='2.5' fill='%239D6046' stroke='%235D412C' stroke-width='2.1'/%3E%3Cpath d='M13 15 C24 13.8, 39 15.6, 51 14.4 M14 27 C26 25.5, 40 28.2, 50.5 26.8 M13.5 40 C25 38.6, 39 41.2, 50.5 39.6 M14 49.5 C27 51.2, 41 48.8, 50 50' fill='none' stroke='%237D4A36' stroke-width='1.7' stroke-linecap='round' stroke-dasharray='9 4 6 4' opacity='0.58'/%3E%3Cpath d='M13 13 H51 V16.5 H13 Z' fill='%237D4A36' opacity='0.34'/%3E%3C/svg%3E");
+  /* Hand-drawn pastel chalk HUD icons (zero JS overhead) */
+  --hud-icon-chainmail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M3.5 2.8 C5 2.3, 6.8 2.4, 7.6 2.8 C8.5 4.4, 11.5 4.4, 12.4 2.8 C13.2 2.4, 15 2.3, 16.5 2.8 C17.6 4.4, 18.2 6.2, 18 7.5 C16.9 8.2, 16 8.6, 15.3 8.8 L15.4 16.4 C13.4 17.5, 6.6 17.5, 4.6 16.4 L4.7 8.8 C4 8.6, 3.1 8.2, 2 7.5 C1.8 6.2, 2.4 4.4, 3.5 2.8 Z' fill='%23D9DEE8' stroke='%2326222B' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M4.8 4.4 C6.2 4.1, 7.4 5.2, 8.6 5.5' fill='none' stroke='%23FFFDF9' stroke-width='1.5' stroke-linecap='round' opacity='0.9'/%3E%3Cg fill='%236E7585'%3E%3Ccircle cx='7.2' cy='7.4' r='1.05'/%3E%3Ccircle cx='10' cy='7.4' r='1.05'/%3E%3Ccircle cx='12.8' cy='7.4' r='1.05'/%3E%3Ccircle cx='6.2' cy='10.2' r='1.05'/%3E%3Ccircle cx='8.7' cy='10.2' r='1.05'/%3E%3Ccircle cx='11.3' cy='10.2' r='1.05'/%3E%3Ccircle cx='13.8' cy='10.2' r='1.05'/%3E%3Ccircle cx='7.2' cy='13' r='1.05'/%3E%3Ccircle cx='10' cy='13' r='1.05'/%3E%3Ccircle cx='12.8' cy='13' r='1.05'/%3E%3Ccircle cx='8.4' cy='15.3' r='0.95'/%3E%3Ccircle cx='11.6' cy='15.3' r='0.95'/%3E%3C/g%3E%3C/svg%3E");
+  --hud-icon-gold-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 17.4 C9.6 17.1, 2.6 12.6, 2.4 7.3 C2.3 4.4, 4.5 2.5, 6.9 2.6 C8.4 2.7, 9.4 3.6, 10 4.8 C10.6 3.6, 11.6 2.7, 13.1 2.6 C15.5 2.5, 17.7 4.4, 17.6 7.3 C17.4 12.6, 10.4 17.1, 10 17.4 Z' fill='%23FCE07A' stroke='%2326222B' stroke-width='1.75' stroke-linejoin='round'/%3E%3Cpath d='M15.8 7.6 C15.6 11.4, 11.4 14.9, 10 15.8 C12.4 13.8, 14.2 10.8, 14.6 7.4 Z' fill='%23DDA734' opacity='0.78'/%3E%3Cpath d='M5.3 6.2 C5.7 5, 6.8 4.4, 7.9 4.7' fill='none' stroke='%23FFFDF9' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='5.4' cy='8.3' r='0.85' fill='%23FFFDF9' opacity='0.85'/%3E%3C/svg%3E");
+  --hud-icon-rose-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 17.4 C9.6 17.1, 2.6 12.6, 2.4 7.3 C2.3 4.4, 4.5 2.5, 6.9 2.6 C8.4 2.7, 9.4 3.6, 10 4.8 C10.6 3.6, 11.6 2.7, 13.1 2.6 C15.5 2.5, 17.7 4.4, 17.6 7.3 C17.4 12.6, 10.4 17.1, 10 17.4 Z' fill='%23F9AEC0' stroke='%2326222B' stroke-width='1.75' stroke-linejoin='round'/%3E%3Cpath d='M15.8 7.6 C15.6 11.4, 11.4 14.9, 10 15.8 C12.4 13.8, 14.2 10.8, 14.6 7.4 Z' fill='%23D66C89' opacity='0.72'/%3E%3Cpath d='M5.3 6.2 C5.7 5, 6.8 4.4, 7.9 4.7' fill='none' stroke='%23FFFDF9' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  --hud-icon-tropical-fish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M13.2 7.2 L17.4 3.2 C18.1 4.6, 18.2 6.5, 17.4 7.8 C16.4 8.5, 15.3 8.8, 14.3 9 Z' fill='%23F49A6E' stroke='%2326222B' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M3.2 14.2 C2.4 12.4, 3.3 9.4, 6.1 7.1 C8.9 4.8, 12.2 4.6, 14.2 6.6 C16 8.5, 15.5 11.8, 12.9 14.2 C10.3 16.5, 5.4 17.2, 3.2 14.2 Z' fill='%23F49A6E' stroke='%2326222B' stroke-width='1.65' stroke-linejoin='round'/%3E%3Cpath d='M6.6 7.4 C8.2 8.7, 9.6 10.3, 10.6 12.6 C11 13.5, 11.3 14.3, 11.4 14.9' fill='none' stroke='%23FFF8EE' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M10.4 5.7 C11.7 6.9, 12.8 8.3, 13.6 10.2' fill='none' stroke='%23FFF8EE' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M4.8 14.4 C6.9 15.6, 9.8 15.2, 12.4 13.2' fill='none' stroke='%23D67044' stroke-width='1.35' stroke-linecap='round' opacity='0.72'/%3E%3Ccircle cx='6.2' cy='12.2' r='1.35' fill='%2326222B'/%3E%3Ccircle cx='5.8' cy='11.8' r='0.45' fill='%23FFFDF9'/%3E%3C/svg%3E");
+  /* Hand-drawn chalk Bossbar border & ornate winged finials */
+  --chalk-bossbar-frame-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='20' viewBox='0 0 96 20'%3E%3Cpath d='M3 4.2 C26 2.6, 68 4.8, 93 3.4 C94.2 8.5, 93.4 12.4, 93 16.4 C70 17.8, 28 15.6, 3.2 16.8 C2 12.2, 2.8 8.2, 3 4.2 Z' fill='none' stroke='%23184B8C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --chalk-boss-wing-l-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='16' viewBox='0 0 22 16'%3E%3Cpath d='M2 8 L9 3.5 L13.5 8 L9 12.5 Z' fill='%23A8DCFF' stroke='%23184B8C' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M13.5 8 L19.5 4.5 M13.5 8 L19.5 11.5' stroke='%23184B8C' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='8' r='1.4' fill='%23FFFDF9'/%3E%3C/svg%3E");
+  --chalk-boss-wing-r-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='16' viewBox='0 0 22 16'%3E%3Cpath d='M20 8 L13 3.5 L8.5 8 L13 12.5 Z' fill='%23A8DCFF' stroke='%23184B8C' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M8.5 8 L2.5 4.5 M8.5 8 L2.5 11.5' stroke='%23184B8C' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='8' r='1.4' fill='%23FFFDF9'/%3E%3C/svg%3E");
+  /* Hand-drawn pastel chalk Minecraft Hotbar loadout items (zero JS bundle overhead) */
+  --hotbar-item-sword: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M25.5 4.5 C26.6 4.4, 27.6 5.4, 27.5 6.5 L15.4 19.6 L12.4 16.6 Z' fill='%23786B7B' stroke='%2326222B' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M25.2 6.8 L15.2 17.1' stroke='%23DBD0E0' stroke-width='1.8' stroke-linecap='round' opacity='0.88'/%3E%3Cpath d='M10.2 13.8 L18.2 21.8 L16.2 23.8 L8.2 15.8 Z' fill='%235D5261' stroke='%2326222B' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M11.6 20.4 L7.2 24.8' stroke='%23CFA87E' stroke-width='3.6' stroke-linecap='round'/%3E%3Cpath d='M11.6 20.4 L7.2 24.8' stroke='%2326222B' stroke-width='1.3' stroke-linecap='round' stroke-dasharray='1 4' opacity='0.45'/%3E%3Ccircle cx='6' cy='26' r='2.3' fill='%23786B7B' stroke='%2326222B' stroke-width='1.6'/%3E%3C/svg%3E");
+  --hotbar-item-axe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M7 25.5 L21.5 11' stroke='%2326222B' stroke-width='5.2' stroke-linecap='round'/%3E%3Cpath d='M7 25.5 L21.5 11' stroke='%23CFA87E' stroke-width='2.8' stroke-linecap='round'/%3E%3Cpath d='M14.5 7.5 C17.5 4.6, 22.8 4.4, 26.2 7.8 C28.2 9.8, 28 14.5, 24.6 18.2 C22.5 16.5, 20.5 15.4, 18.5 14.2 L16.2 11.8 Z' fill='%23786B7B' stroke='%2326222B' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M24.6 8.6 C26.2 10.6, 26 13.6, 24 16.2' fill='none' stroke='%23DBD0E0' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
+  --hotbar-item-pickaxe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M7 25.5 L21 11.5' stroke='%2326222B' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M7 25.5 L21 11.5' stroke='%23CFA87E' stroke-width='2.7' stroke-linecap='round'/%3E%3Cpath d='M9.5 7.2 C15.2 4.4, 21.8 5.2, 26.2 9.6 C28 13.6, 27.6 18.6, 24.8 22.5 L22.2 20.2 C24.2 17.2, 24 13.4, 21.8 11.2 C19.4 8.8, 15.4 8.5, 11.8 10.2 Z' fill='%23786B7B' stroke='%2326222B' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M13.8 7.5 C18.2 6.8, 22.2 8.2, 24.8 11.8' fill='none' stroke='%23DBD0E0' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  --hotbar-item-shovel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M6.5 25.5 L16.5 15.5' stroke='%2326222B' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M6.5 25.5 L16.5 15.5' stroke='%23CFA87E' stroke-width='2.7' stroke-linecap='round'/%3E%3Cpath d='M13.8 11.4 L19.6 5.6 C21.2 4, 24.4 4.2, 26.2 6 C28 7.8, 28.2 11, 26.6 12.6 L20.8 18.4 C19.4 19.8, 17 19.2, 15 17.2 C13 15.2, 12.4 12.8, 13.8 11.4 Z' fill='%23786B7B' stroke='%2326222B' stroke-width='1.85' stroke-linejoin='round'/%3E%3Cpath d='M18.6 9.2 L23.6 7.4 C24.6 7.8, 25 8.8, 24.6 10.2 L19.8 14.6' fill='none' stroke='%23DBD0E0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --hotbar-item-spear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M5.5 26.5 L20.2 11.8' stroke='%2326222B' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M5.5 26.5 L20.2 11.8' stroke='%238C5C42' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M16.2 9.4 L27.2 4.8 L22.6 15.8 L19.8 13 L18.9 12.1 Z' fill='%23786B7B' stroke='%2326222B' stroke-width='1.85' stroke-linejoin='round'/%3E%3Cpath d='M18.8 10.2 L25.6 6.4 L21.8 13.2' fill='none' stroke='%23DBD0E0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --hotbar-item-trident: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M6.5 25.5 L20.5 11.5' stroke='%2326222B' stroke-width='4.6' stroke-linecap='round'/%3E%3Cpath d='M6.5 25.5 L20.5 11.5' stroke='%2363C5BA' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M16.5 10.5 L21.5 15.5' stroke='%2326222B' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M16.5 10.5 L21.5 15.5' stroke='%2399EDE3' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M17.2 10.2 L21.5 4.8 M20.6 11.4 L27 5 M21.8 14.8 L27.2 10.5' stroke='%2326222B' stroke-width='3.6' stroke-linecap='round'/%3E%3Cpath d='M17.2 10.2 L21.5 4.8 M20.6 11.4 L27 5 M21.8 14.8 L27.2 10.5' stroke='%23A8F5EC' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  --hotbar-item-fishing-rod: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M6.5 25.5 C10.5 20.5, 16.5 12.5, 24.5 6.5' fill='none' stroke='%2326222B' stroke-width='4.4' stroke-linecap='round'/%3E%3Cpath d='M6.5 25.5 C10.5 20.5, 16.5 12.5, 24.5 6.5' fill='none' stroke='%23CFA87E' stroke-width='2.3' stroke-linecap='round'/%3E%3Cpath d='M24.5 7.5 C25.5 12.5, 24.2 16.8, 22.8 20.4' fill='none' stroke='%23F4EFE8' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle cx='22.2' cy='22.4' r='3' fill='%23F28D9C' stroke='%2326222B' stroke-width='1.5'/%3E%3Cpath d='M19.5 22.4 A2.8 2.8 0 0 0 24.9 22.4 Z' fill='%23FFF8EE'/%3E%3C/svg%3E");
+  --hotbar-item-bow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M9.5 24.5 L24.5 9.5' stroke='%23F4EFE8' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M9.5 24.5 C6.5 18.5, 7.8 11.8, 12.2 8.2 C16.5 4.8, 21.5 6.2, 24.5 9.5' fill='none' stroke='%2326222B' stroke-width='5.2' stroke-linecap='round'/%3E%3Cpath d='M9.5 24.5 C6.5 18.5, 7.8 11.8, 12.2 8.2 C16.5 4.8, 21.5 6.2, 24.5 9.5' fill='none' stroke='%23D2AA7D' stroke-width='2.9' stroke-linecap='round'/%3E%3Cpath d='M10.8 10.6 L14.4 7.6' stroke='%23A4664B' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  --hotbar-item-firework: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M8.5 23.5 C6.8 24.8, 5.8 25.8, 5.2 27' fill='none' stroke='%23FFF8EE' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M19.8 6.4 L25.6 12.2 L14.4 23.4 L8.6 17.6 Z' fill='%23EE828A' stroke='%2326222B' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M16.6 9.8 L22.2 15.4 M12.4 14 L18 19.6' stroke='%23FFF8EE' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M19.5 6.5 L26.5 5.5 L25.5 12.5 Z' fill='%23D85D6E' stroke='%2326222B' stroke-width='1.7' stroke-linejoin='round'/%3E%3Ccircle cx='5.5' cy='26.8' r='1.7' fill='%23FCE07A'/%3E%3Ccircle cx='9.5' cy='7.5' r='1.4' fill='%23FCE07A' opacity='0.9'/%3E%3Ccircle cx='25.5' cy='21.5' r='1.3' fill='%23A8DCFF' opacity='0.9'/%3E%3C/svg%3E");
+  --hotbar-item-totem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M4.5 13.5 C4.5 11.8, 6.2 11, 9.5 11.2 L10.2 6.8 C12.4 5.4, 19.6 5.4, 21.8 6.8 L22.5 11.2 C25.8 11, 27.5 11.8, 27.5 13.5 C27.5 15.8, 25.4 17.5, 22.4 17.5 L21.4 25 C19.4 26.8, 12.6 26.8, 10.6 25 L9.6 17.5 C6.6 17.5, 4.5 15.8, 4.5 13.5 Z' fill='%23FCE07A' stroke='%2326222B' stroke-width='1.85' stroke-linejoin='round'/%3E%3Cpath d='M11.6 18.6 C13.5 20, 18.5 20, 20.4 18.6 L19.8 23.6 C18 24.8, 14 24.8, 12.2 23.6 Z' fill='%23E3AF3C' opacity='0.78'/%3E%3Cpath d='M11.5 8.8 C14 7.8, 18 7.8, 20.5 8.8' fill='none' stroke='%23FFF8DD' stroke-width='1.8' stroke-linecap='round'/%3E%3Crect x='11.2' y='11.2' width='3.5' height='3.1' rx='0.9' fill='%235AD69D' stroke='%2326222B' stroke-width='1.2'/%3E%3Crect x='17.3' y='11.2' width='3.5' height='3.1' rx='0.9' fill='%235AD69D' stroke='%2326222B' stroke-width='1.2'/%3E%3Cpath d='M14.5 15.6 H17.5' stroke='%23B47A22' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
 /* === SURFACE OVERRIDES === */
 [data-surface="work"] {
-  --chalk-board: var(--primitive-slate-work-board);
-  --chalk-card: var(--primitive-slate-work-card);
-  --chalk-card-elev: var(--primitive-slate-work-card-elev);
-  --chalk-tile: var(--primitive-slate-work-tile);
-  --chalk-tile-active: var(--primitive-slate-work-tile-active);
-  --chalk-shadow-hard: var(--primitive-slate-work-shadow-hard);
-  --chalk-line: var(--primitive-slate-work-line);
-  --chalk-border: var(--primitive-slate-work-border);
+  --chalk-board: var(--primitive-pale-work-canvas);
+  --chalk-card: var(--primitive-pale-work-card);
+  --chalk-card-elev: var(--primitive-pale-work-card-elev);
+  --chalk-tile: var(--primitive-pale-work-tile);
+  --chalk-tile-active: var(--primitive-pale-work-tile-active);
+  --chalk-shadow-hard: var(--primitive-pale-work-shadow-step);
+  --chalk-line: var(--primitive-pale-work-line);
+  --chalk-border: var(--primitive-pale-work-border);
   --chalk-torch-warmth-opacity: 0.025;
 }
 
-[data-surface="nether"] {
-  --chalk-board: var(--primitive-slate-nether-board);
-  --chalk-card: var(--primitive-slate-nether-card);
-  --chalk-card-elev: var(--primitive-slate-nether-card-elev);
-  --chalk-tile: var(--primitive-slate-nether-tile);
-  --chalk-tile-active: var(--primitive-slate-nether-tile-active);
-  --chalk-shadow-hard: var(--primitive-slate-nether-shadow-hard);
-  --chalk-line: var(--primitive-slate-nether-line);
-  --chalk-border: var(--primitive-slate-nether-border);
-  --chalk-torch-warmth-opacity: 0.035;
+[data-surface="studio"] {
+  --chalk-board: var(--primitive-pale-studio-canvas);
+  --chalk-card: var(--primitive-pale-studio-card);
+  --chalk-card-elev: var(--primitive-pale-studio-card-elev);
+  --chalk-tile: var(--primitive-pale-studio-tile);
+  --chalk-tile-active: var(--primitive-pale-studio-tile-active);
+  --chalk-shadow-hard: var(--primitive-pale-studio-shadow-step);
+  --chalk-line: var(--primitive-pale-studio-line);
+  --chalk-border: var(--primitive-pale-studio-border);
 }
 
 [data-intensity="off"] {
@@ -60,8 +91,9 @@
 /* === BASE DOCUMENT === */
 html {
   scroll-padding-top: var(--layout-scroll-padding-top, 5rem);
-  background-color: var(--chalk-board);
-  color: var(--chalk-white);
+  scroll-padding-bottom: var(--layout-scroll-padding-bottom, 9.5rem);
+  background-color: var(--chalk-canvas);
+  color: var(--ink-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -70,99 +102,535 @@ html {
 body {
   min-height: 100vh;
   margin: 0;
-  background-color: var(--chalk-board);
-  color: var(--chalk-white);
+  background-color: var(--chalk-canvas);
+  color: var(--ink-primary);
   font-family: var(--font-sans);
   overflow-x: clip;
 }
 
 :focus-visible {
-  outline: 2px solid var(--mc-torch);
+  outline: 2px solid var(--mc-creaking-ink);
   outline-offset: 2px;
 }
 
 ::selection {
-  background-color: color-mix(in srgb, var(--mc-torch) 32%, transparent);
-  color: var(--chalk-white);
+  background-color: color-mix(in srgb, var(--mc-creaking-pastel) 48%, transparent);
+  color: var(--ink-primary);
 }
 
-/* === LIVING TEXTURED CHALKBOARD SURFACE (100% OPAQUE MATTE) === */
+/* === PALE GARDEN SUNSET SCENIC SURFACE === */
 .mc-chalkboard-surface {
   position: relative;
-  background-color: var(--chalk-board);
+  background-color: transparent;
   isolation: isolate;
 }
 
-.mc-chalkboard-surface::before {
-  content: "";
-  position: fixed;
-  inset: 0;
+[data-surface="studio"].mc-chalkboard-surface,
+[data-surface="studio"] .mc-chalkboard-surface {
+  background-color: var(--chalk-board);
+}
+
+.mc-scenic-backdrop {
+  inset: -3vh 0;
+  z-index: -3;
   pointer-events: none;
-  z-index: -1;
+  overflow: hidden;
+  background-color: var(--chalk-canvas);
+}
+
+.mc-scenic-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transform: translate3d(0, calc(var(--scenic-shift, 0px) * -1), 0) scale(1.035);
+  will-change: transform;
+}
+
+.mc-scenic-veil {
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
   background:
-    radial-gradient(
-      ellipse 720px 360px at 50% 0%,
-      color-mix(in srgb, var(--mc-torch) 5.5%, transparent),
-      transparent 72%
+    radial-gradient(ellipse 92% 52% at 50% 0%, var(--scenic-veil-top), transparent 70%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--chalk-card) 14%, transparent) 0%,
+      var(--scenic-veil-mid) 46%,
+      color-mix(in srgb, var(--chalk-canvas) 32%, transparent) 100%
     ),
-    radial-gradient(
-      ellipse 520px 320px at 88% 18%,
-      color-mix(in srgb, var(--mc-portal) 3.5%, transparent),
-      transparent 70%
-    );
-  opacity: calc(var(--chalk-torch-warmth-opacity, 0.055) / 0.055);
+    radial-gradient(ellipse 110% 100% at 50% 50%, transparent 56%, var(--scenic-vignette) 100%);
 }
 
-.mc-chalkboard-surface::after {
-  content: "";
-  position: fixed;
-  inset: 0;
+[data-surface="work"] .mc-scenic-veil {
+  background: var(--scenic-veil-work);
+}
+
+.mc-hud-bottom-scrim {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 120px;
+  z-index: 30;
   pointer-events: none;
-  z-index: -1;
-  opacity: var(--chalk-dust-opacity, 0.04);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cfilter id='dust'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23dust)' opacity='0.9'/%3E%3Cg fill='white' opacity='0.55'%3E%3Ccircle cx='28' cy='46' r='0.9'/%3E%3Ccircle cx='112' cy='24' r='0.7'/%3E%3Ccircle cx='196' cy='62' r='1.1'/%3E%3Ccircle cx='74' cy='138' r='0.8'/%3E%3Ccircle cx='158' cy='176' r='0.9'/%3E%3Ccircle cx='214' cy='198' r='0.7'/%3E%3Ccircle cx='42' cy='212' r='1'/%3E%3C/g%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 240px 240px;
-}
-
-[data-surface="work"] .mc-chalkboard-surface::before {
-  background: radial-gradient(
-    ellipse 680px 300px at 50% 0%,
-    color-mix(in srgb, var(--mc-emerald) 3.5%, transparent),
-    transparent 74%
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--chalk-canvas) 82%, transparent) 0%,
+    color-mix(in srgb, var(--chalk-canvas) 38%, transparent) 55%,
+    transparent 100%
   );
 }
 
-/* === VOXEL CHALK CARDS & TACTILE PRESS === */
+/* Floating glowing Creaking resin, pale chalk dust & XP motes */
+.mc-ambient-motes {
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+[data-surface="work"] .mc-ambient-motes,
+[data-intensity="off"] .mc-ambient-motes {
+  display: none;
+}
+
+.mc-mote {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background-color: var(--mc-creaking-pastel);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mc-creaking-pastel) 82%, transparent);
+  opacity: 0.52;
+  animation: mc-mote-drift 11s ease-in-out infinite;
+}
+
+.mc-mote-soul {
+  width: 5px;
+  height: 5px;
+  background-color: var(--mc-soul-pastel);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--mc-soul-pastel) 82%, transparent);
+}
+
+.mc-mote-pale {
+  width: 5px;
+  height: 5px;
+  background-color: var(--chalk-card-elev);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--chalk-card-elev) 85%, transparent);
+}
+
+/* === COLORFUL MINECRAFT STAINED GLASS PANE CARDS & CHALK BORDERS === */
 .mc-voxel-card {
   position: relative;
-  background-color: var(--chalk-card);
-  border: 1.5px solid var(--chalk-line);
-  border-radius: var(--radius-voxel, 3px);
-  box-shadow: 4px 4px 0 var(--chalk-shadow-hard);
+  overflow: hidden;
+  background-color: var(--card-glass-bg, var(--glass-stained-white));
+  backdrop-filter: blur(var(--blur-glass, 14px)) saturate(1.22);
+  -webkit-backdrop-filter: blur(var(--blur-glass, 14px)) saturate(1.22);
+  border: 6px solid transparent;
+  border-image: var(--chalk-frame-uri) 14 round;
+  border-radius: var(--radius-card, 6px);
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--card-glass-rim, var(--glass-stained-white-rim)) 52%, transparent),
+    inset 0 0 0 5.5px color-mix(in srgb, var(--glass-highlight) 74%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, var(--card-glass-rim, var(--chalk-border)) 30%, transparent),
+    4px 4px 0 var(--chalk-shadow-step),
+    0 10px 24px var(--chalk-shadow-soft);
   transition:
-    transform var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
-    box-shadow var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
-    border-color var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
-    background-color var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out);
+    transform var(--motion-press, 120ms) var(--motion-ease-voxel, ease-out),
+    box-shadow var(--motion-press, 120ms) var(--motion-ease-voxel, ease-out),
+    background-color var(--motion-press, 120ms) var(--motion-ease-voxel, ease-out);
+}
+
+/* Dry-chalk vellum micro-grain + authentic Minecraft Stained Glass Pane dual-corner chalk glints */
+.mc-voxel-card::before,
+.mc-voxel-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    var(--chalk-glint-tl-uri),
+    var(--chalk-glint-br-uri),
+    var(--chalk-grain-uri);
+  background-size: 44px 44px, 36px 36px, 180px 180px;
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-position: 3px 3px, calc(100% - 3px) calc(100% - 3px), 0 0;
+  opacity: 0.72;
+}
+
+/* Pastel Enchantment Glint iridescent sweep on hover */
+.mc-voxel-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    112deg,
+    transparent 16%,
+    color-mix(in srgb, var(--mc-enchant-pastel) 28%, transparent) 42%,
+    color-mix(in srgb, var(--mc-creaking-pastel) 24%, transparent) 52%,
+    color-mix(in srgb, var(--mc-soul-pastel) 26%, transparent) 62%,
+    transparent 84%
+  );
+  transform: translateX(-118%);
+  transition: transform var(--motion-glint, 620ms) var(--motion-ease-voxel, ease-out);
 }
 
 .mc-voxel-card:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--chalk-shadow-hard);
-  border-color: var(--chalk-border);
+  transform: translate(-1px, -2px);
+  background-color: color-mix(in srgb, var(--card-glass-bg, var(--glass-stained-white)) 88%, var(--chalk-card-elev));
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--card-glass-rim, var(--mc-creaking-pastel)) 72%, transparent),
+    inset 0 0 0 5.5px var(--glass-highlight),
+    0 0 0 1.5px color-mix(in srgb, var(--card-glass-rim, var(--mc-creaking-pastel)) 75%, transparent),
+    5px 6px 0 var(--chalk-shadow-step),
+    0 14px 28px var(--chalk-shadow-soft);
+}
+
+.mc-voxel-card:hover::after {
+  transform: translateX(118%);
 }
 
 .mc-voxel-card:active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 var(--chalk-shadow-hard);
+  transform: translate(1px, 1px);
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--card-glass-rim, var(--glass-stained-white-rim)) 58%, transparent),
+    2px 2px 0 var(--chalk-shadow-step);
+}
+
+/* 8 Colorful Pastel Minecraft Stained Glass Pane Tints */
+.mc-glass-amber {
+  --card-glass-bg: var(--glass-stained-amber);
+  --card-glass-rim: var(--glass-stained-amber-rim);
+}
+.mc-glass-soul {
+  --card-glass-bg: var(--glass-stained-soul);
+  --card-glass-rim: var(--glass-stained-soul-rim);
+}
+.mc-glass-sky {
+  --card-glass-bg: var(--glass-stained-sky);
+  --card-glass-rim: var(--glass-stained-sky-rim);
+}
+.mc-glass-lilac {
+  --card-glass-bg: var(--glass-stained-lilac);
+  --card-glass-rim: var(--glass-stained-lilac-rim);
+}
+.mc-glass-mint {
+  --card-glass-bg: var(--glass-stained-mint);
+  --card-glass-rim: var(--glass-stained-mint-rim);
+}
+.mc-glass-pink {
+  --card-glass-bg: var(--glass-stained-pink);
+  --card-glass-rim: var(--glass-stained-pink-rim);
+}
+.mc-glass-lime {
+  --card-glass-bg: var(--glass-stained-lime);
+  --card-glass-rim: var(--glass-stained-lime-rim);
+}
+.mc-glass-yellow {
+  --card-glass-bg: var(--glass-stained-yellow);
+  --card-glass-rim: var(--glass-stained-yellow-rim);
 }
 
 .mc-voxel-panel {
-  background-color: var(--chalk-card-elev);
-  border: 1.5px solid var(--chalk-border);
-  border-radius: var(--radius-voxel, 3px);
-  box-shadow: 4px 4px 0 var(--chalk-shadow-hard);
+  position: relative;
+  overflow: hidden;
+  background-color: var(--card-glass-bg, var(--glass-stained-panel));
+  backdrop-filter: blur(var(--blur-panel, 18px)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--blur-panel, 18px)) saturate(1.2);
+  border: 6px solid transparent;
+  border-image: var(--chalk-frame-uri) 14 round;
+  border-radius: var(--radius-modal, 8px);
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--card-glass-rim, var(--glass-stained-white-rim)) 48%, transparent),
+    inset 0 0 0 5.5px color-mix(in srgb, var(--glass-highlight) 72%, transparent),
+    4px 4px 0 var(--chalk-shadow-step),
+    0 12px 28px var(--chalk-shadow-soft);
+}
+
+.mc-voxel-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.mc-collection-pill {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--card-glass-bg, var(--glass-stained-white));
+  backdrop-filter: blur(12px) saturate(1.18);
+  -webkit-backdrop-filter: blur(12px) saturate(1.18);
+  border: 2px solid color-mix(in srgb, var(--card-glass-rim, var(--chalk-border)) 72%, var(--chalk-border));
+  border-radius: var(--radius-card, 6px);
+  box-shadow:
+    inset 0 0 0 2.5px color-mix(in srgb, var(--card-glass-rim, var(--glass-stained-white-rim)) 40%, transparent),
+    inset 0 1px 0 var(--glass-highlight),
+    3px 3px 0 var(--chalk-shadow-step);
+}
+
+.mc-collection-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--chalk-glint-tl-uri), var(--chalk-glint-br-uri);
+  background-size: 28px 28px, 24px 24px;
+  background-repeat: no-repeat;
+  background-position: 1px 1px, calc(100% - 1px) calc(100% - 1px);
+  opacity: 0.62;
+}
+
+.mc-stained-chip {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--card-glass-bg, var(--glass-stained-white));
+  backdrop-filter: blur(10px) saturate(1.18);
+  -webkit-backdrop-filter: blur(10px) saturate(1.18);
+  border: 1.5px solid color-mix(in srgb, var(--card-glass-rim, var(--chalk-border)) 72%, var(--chalk-border));
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--card-glass-rim, var(--glass-stained-white-rim)) 42%, transparent),
+    inset 0 1px 0 var(--glass-highlight),
+    2px 2px 0 var(--chalk-shadow-step);
+}
+
+.mc-stained-chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--chalk-glint-tl-uri);
+  background-size: 22px 22px;
+  background-repeat: no-repeat;
+  background-position: 1px 1px;
+  opacity: 0.56;
+}
+
+[data-surface="work"] .mc-voxel-card,
+[data-surface="work"] .mc-voxel-panel {
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--card-glass-rim, var(--glass-stained-white-rim)) 32%, transparent),
+    inset 0 0 0 4.5px color-mix(in srgb, var(--glass-highlight) 70%, transparent),
+    3px 3px 0 var(--chalk-shadow-step),
+    0 8px 20px var(--chalk-shadow-soft);
+}
+
+/* === HAND-DRAWN PASTEL-CHALK MINECRAFT ITEM FRAMES === */
+.mc-item-frame {
+  position: relative;
+  padding: 9px;
+  background-image: var(--chalk-item-frame-uri);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  border-radius: 5px;
+  box-shadow:
+    4px 4px 0 var(--chalk-shadow-step),
+    0 0 22px color-mix(in srgb, var(--mc-creaking-pastel) 36%, transparent);
+}
+
+.mc-item-frame-inner {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  background: radial-gradient(
+    circle at 38% 34%,
+    var(--mc-frame-leather) 0%,
+    var(--mc-frame-leather-deep) 100%
+  );
+  border: 1.5px solid var(--mc-wood-ink);
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px color-mix(in srgb, var(--ink-primary) 34%, transparent);
+}
+
+.mc-item-frame-mini {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 5px;
+  background-image: var(--chalk-item-frame-uri);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--chalk-shadow-step);
+}
+
+.mc-item-frame-mini[data-size="sm"] {
+  padding: 4px;
+}
+
+.mc-item-frame-mini[data-size="xs"] {
+  padding: 3px;
+}
+
+.mc-item-frame-mini > img,
+.mc-item-frame-mini > svg {
+  filter: drop-shadow(0 1.5px 1.5px color-mix(in srgb, var(--ink-primary) 42%, transparent));
+}
+
+.mc-item-frame-corner {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 2;
+}
+
+/* Hand-drawn chalk Minecraft Picture / Map Item Frame for the QR Code panel */
+.mc-qr-item-frame {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 13px;
+  background: linear-gradient(
+    135deg,
+    var(--mc-frame-wood-light) 0%,
+    var(--mc-frame-wood) 52%,
+    var(--mc-frame-wood-shadow) 100%
+  );
+  border: 2.5px solid var(--mc-wood-ink);
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--chalk-card-elev) 48%, transparent),
+    inset 0 0 0 6px color-mix(in srgb, var(--mc-wood-ink) 20%, transparent),
+    5px 5px 0 var(--chalk-shadow-step),
+    0 12px 26px color-mix(in srgb, var(--mc-wood-ink) 22%, transparent);
+}
+
+.mc-qr-item-frame-mat {
+  padding: 7px;
+  background: radial-gradient(
+    circle at 38% 32%,
+    var(--mc-frame-leather) 0%,
+    var(--mc-frame-leather-deep) 100%
+  );
+  border: 1.5px solid var(--mc-wood-ink);
+  border-radius: 4px;
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--ink-primary) 38%, transparent);
+}
+
+.mc-qr-frame-crest {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+/* === HAND-DRAWN PASTEL-CHALK BLUE MINECRAFT BOSSBAR === */
+.mc-bossbar-shell {
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--mc-boss-blue) 44%, transparent),
+    inset 0 0 0 5.5px color-mix(in srgb, var(--glass-highlight) 78%, transparent),
+    0 6px 22px color-mix(in srgb, var(--mc-boss-blue-ink) 18%, transparent),
+    4px 4px 0 var(--chalk-shadow-step);
+}
+
+.mc-bossbar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mc-bossbar-wing {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 20px;
+  height: 15px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.mc-bossbar-wing-left {
+  background-image: var(--chalk-boss-wing-l-uri);
+}
+
+.mc-bossbar-wing-right {
+  background-image: var(--chalk-boss-wing-r-uri);
+}
+
+.mc-bossbar-track {
+  position: relative;
+  height: 13px;
+  width: 100%;
+  border-radius: 5px;
+  background-color: var(--mc-boss-track);
+  border: 2px solid var(--mc-boss-blue-ink);
+  box-shadow:
+    inset 0 2px 3px color-mix(in srgb, var(--ink-primary) 36%, transparent),
+    0 2px 0 color-mix(in srgb, var(--mc-boss-blue-ink) 28%, transparent);
+  overflow: hidden;
+}
+
+.mc-bossbar-fill {
+  position: relative;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    var(--mc-boss-blue-light) 0%,
+    var(--mc-boss-blue) 48%,
+    var(--mc-boss-blue-deep) 100%
+  );
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--chalk-card-elev) 74%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--mc-boss-blue-ink) 42%, transparent);
+  transition: width 320ms var(--motion-ease-voxel, ease-out);
+}
+
+.mc-bossbar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 18%,
+    color-mix(in srgb, var(--chalk-card-elev) 48%, transparent) 48%,
+    transparent 78%
+  );
+  animation: mc-bossbar-sheen 4.6s ease-in-out infinite;
+}
+
+/* 12 crisp Raid-style chalk Bossbar notches */
+.mc-bossbar-notches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(100% / 12 - 1.5px),
+    color-mix(in srgb, var(--mc-boss-blue-ink) 74%, transparent) calc(100% / 12 - 1.5px) calc(100% / 12)
+  );
+}
+
+.mc-bossbar-title-btn {
+  color: var(--mc-boss-blue-ink);
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--radius-voxel, 4px);
+  text-shadow:
+    0 1px 0 var(--glass-highlight),
+    0 0 10px color-mix(in srgb, var(--mc-boss-blue-light) 55%, transparent);
+  transition:
+    color var(--motion-press, 120ms) var(--motion-ease-voxel, ease-out),
+    transform var(--motion-press, 120ms) var(--motion-ease-voxel, ease-out),
+    text-shadow var(--motion-press, 120ms) var(--motion-ease-voxel, ease-out);
+}
+
+.mc-bossbar-title-btn:hover {
+  color: var(--ink-primary);
+  text-shadow:
+    0 1px 0 var(--glass-highlight),
+    0 0 14px color-mix(in srgb, var(--mc-boss-blue) 68%, transparent);
+}
+
+.mc-bossbar-title-btn:active {
+  transform: scale(0.98);
 }
 
 .mc-chalk-divider {
@@ -171,64 +639,30 @@ body {
   background-image: linear-gradient(
     to right,
     transparent,
-    color-mix(in srgb, var(--chalk-dust) 55%, transparent) 12%,
-    color-mix(in srgb, var(--chalk-dust) 55%, transparent) 88%,
+    color-mix(in srgb, var(--chalk-border) 68%, transparent) 12%,
+    color-mix(in srgb, var(--chalk-border) 68%, transparent) 88%,
     transparent
   );
-  background-size: 100% 100%;
-  mask-image: repeating-linear-gradient(
-    to right,
-    currentColor 0 10px,
-    transparent 10px 14px
-  );
+  mask-image: repeating-linear-gradient(to right, currentColor 0 10px, transparent 10px 15px);
 }
 
 /* === 6 CHALK-VOXEL HEADER AVATAR SHAPES === */
 .mc-shape-voxel-oct {
-  clip-path: polygon(
-    20% 0%,
-    80% 0%,
-    100% 20%,
-    100% 80%,
-    80% 100%,
-    20% 100%,
-    0% 80%,
-    0% 20%
-  );
+  clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
 }
-
 .mc-shape-portal-arch {
-  clip-path: polygon(
-    18% 0%,
-    82% 0%,
-    100% 18%,
-    100% 100%,
-    0% 100%,
-    0% 18%
-  );
+  clip-path: polygon(18% 0%, 82% 0%, 100% 18%, 100% 100%, 0% 100%, 0% 18%);
   border-radius: 36% 36% 4px 4px / 28% 28% 4px 4px;
 }
-
 .mc-shape-shield {
-  clip-path: polygon(
-    8% 0%,
-    92% 0%,
-    100% 12%,
-    100% 56%,
-    50% 100%,
-    0% 56%,
-    0% 12%
-  );
+  clip-path: polygon(8% 0%, 92% 0%, 100% 12%, 100% 56%, 50% 100%, 0% 56%, 0% 12%);
 }
-
 .mc-shape-diamond {
   clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
 }
-
 .mc-shape-squircle {
   border-radius: 28%;
 }
-
 .mc-shape-lobe {
   border-radius: 42% 58% 46% 54% / 54% 42% 58% 46%;
 }
@@ -236,24 +670,20 @@ body {
 /* === LINK HIGHLIGHT TREATMENTS === */
 .mc-highlight-torch-glow,
 .torch-glow {
-  border-color: color-mix(in srgb, var(--mc-torch) 78%, var(--chalk-line));
+  --card-glass-bg: var(--glass-stained-amber);
+  --card-glass-rim: var(--glass-stained-amber-rim);
   box-shadow:
-    4px 4px 0 var(--chalk-shadow-hard),
-    0 0 0 1px color-mix(in srgb, var(--mc-torch) 32%, transparent);
-}
-
-.mc-highlight-torch-glow:hover,
-.torch-glow:hover {
-  border-color: var(--mc-torch);
-  box-shadow:
-    5px 5px 0 var(--chalk-shadow-hard),
-    0 0 0 1.5px color-mix(in srgb, var(--mc-torch) 52%, transparent);
+    inset 0 0 0 4px color-mix(in srgb, var(--glass-stained-amber-rim) 56%, transparent),
+    inset 0 0 0 5.5px var(--glass-highlight),
+    0 0 0 1.5px color-mix(in srgb, var(--mc-creaking-pastel) 78%, transparent),
+    4px 4px 0 var(--chalk-shadow-step),
+    0 10px 24px color-mix(in srgb, var(--mc-creaking-pastel) 22%, transparent);
 }
 
 .mc-highlight-enchant-border,
 .enchant-border {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--mc-portal) 82%, var(--mc-diamond));
+  --card-glass-bg: var(--glass-stained-lilac);
+  --card-glass-rim: var(--glass-stained-lilac-rim);
   animation: mc-enchant-pulse 3.6s ease-in-out infinite;
 }
 
@@ -271,11 +701,229 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background-color: var(--mc-redstone);
-  border: 1.5px solid var(--chalk-board);
+  background-color: var(--mc-heart-ink);
+  border: 1.5px solid var(--chalk-card-elev);
   animation: mc-redstone-blink 2.2s ease-in-out infinite;
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
+}
+
+/* === FULL 9-SLOT MINECRAFT HUD HOTBAR === */
+.mc-hud-frame {
+  background-color: var(--hud-hotbar-glass);
+  backdrop-filter: blur(var(--blur-hotbar, 16px)) saturate(1.18);
+  -webkit-backdrop-filter: blur(var(--blur-hotbar, 16px)) saturate(1.18);
+  border: 2px solid color-mix(in srgb, var(--ink-on-dusk) 78%, transparent);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--ink-primary) 55%, transparent),
+    0 10px 28px color-mix(in srgb, var(--ink-primary) 30%, transparent);
+}
+
+.mc-hotbar-slot {
+  min-height: var(--hotbar-slot-size, 44px);
+  background-color: var(--hud-slot-inner);
+  border: 1.5px solid var(--hud-slot-border);
+  border-radius: 3px;
+  box-shadow:
+    inset 2px 2px 0 color-mix(in srgb, var(--ink-primary) 42%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, var(--ink-on-dusk) 16%, transparent);
+  transition:
+    transform var(--motion-press, 120ms) var(--motion-ease-voxel, ease-out),
+    border-color var(--motion-press, 120ms) var(--motion-ease-voxel, ease-out),
+    background-color var(--motion-press, 120ms) var(--motion-ease-voxel, ease-out);
+}
+
+.mc-hotbar-slot:not([data-empty="true"]):hover,
+.mc-hotbar-slot[data-selected="true"] {
+  background-color: color-mix(in srgb, var(--mc-creaking-pastel) 28%, var(--hud-slot-inner));
+  border-color: var(--mc-creaking-pastel);
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 1.5px var(--mc-creaking-pastel),
+    0 0 12px color-mix(in srgb, var(--mc-creaking-pastel) 48%, transparent);
+}
+
+.mc-hotbar-slot:not([data-empty="true"]):active {
+  transform: translateY(1px);
+}
+
+/* Detached Left-Hand Offhand (F) Totem Slot frame */
+.mc-hud-offhand-frame {
+  border-color: color-mix(in srgb, var(--mc-gold-heart-pastel) 82%, var(--ink-on-dusk));
+}
+
+/* Hand-drawn pastel-chalk Minecraft items inside Hotbar slots */
+.mc-hotbar-item {
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background-image: var(--hotbar-item-uri);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1.5px 1.5px color-mix(in srgb, var(--ink-primary) 55%, transparent));
+}
+
+@media (min-width: 640px) {
+  .mc-hotbar-item {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.mc-hotbar-item-sword { --hotbar-item-uri: var(--hotbar-item-sword); }
+.mc-hotbar-item-axe { --hotbar-item-uri: var(--hotbar-item-axe); }
+.mc-hotbar-item-pickaxe { --hotbar-item-uri: var(--hotbar-item-pickaxe); }
+.mc-hotbar-item-shovel { --hotbar-item-uri: var(--hotbar-item-shovel); }
+.mc-hotbar-item-spear { --hotbar-item-uri: var(--hotbar-item-spear); }
+.mc-hotbar-item-trident { --hotbar-item-uri: var(--hotbar-item-trident); }
+.mc-hotbar-item-fishing-rod { --hotbar-item-uri: var(--hotbar-item-fishing-rod); }
+.mc-hotbar-item-bow { --hotbar-item-uri: var(--hotbar-item-bow); }
+.mc-hotbar-item-firework { --hotbar-item-uri: var(--hotbar-item-firework); }
+.mc-hotbar-item-totem { --hotbar-item-uri: var(--hotbar-item-totem); }
+
+/* Enchantment Glint masked STRICTLY to the item silhouette (fast continuous pastel-violet shimmer) */
+.mc-hotbar-item-enchanted {
+  filter:
+    drop-shadow(0 0 3px color-mix(in srgb, var(--mc-enchant-pastel) 78%, transparent))
+    drop-shadow(0 1.5px 1.5px color-mix(in srgb, var(--ink-primary) 50%, transparent));
+}
+
+.mc-hotbar-item-enchanted::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: var(--hotbar-item-uri);
+  mask-image: var(--hotbar-item-uri);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  background: repeating-linear-gradient(
+    -50deg,
+    color-mix(in srgb, var(--mc-enchant-ink) 42%, transparent) 0px,
+    color-mix(in srgb, var(--mc-enchant-pastel) 88%, transparent) 5px,
+    color-mix(in srgb, var(--ink-on-dusk) 82%, transparent) 8px,
+    color-mix(in srgb, var(--mc-enchant-pastel) 72%, transparent) 12px,
+    color-mix(in srgb, var(--mc-enchant-ink) 28%, transparent) 22px
+  );
+  background-size: 220% 220%;
+  mix-blend-mode: screen;
+  animation: mc-item-enchant-glint 1.6s linear infinite;
+}
+
+/* Authentic Minecraft Item Hover Tooltip (Pastel Dusk × Enchanted Violet Frame) */
+.mc-item-tooltip {
+  background-color: color-mix(in srgb, var(--chalk-dusk) 96%, var(--ink-primary));
+  backdrop-filter: blur(var(--blur-glass, 14px));
+  -webkit-backdrop-filter: blur(var(--blur-glass, 14px));
+  color: var(--ink-on-dusk);
+  border: 2px solid var(--mc-enchant-ink);
+  border-radius: 5px;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--chalk-dusk) 92%, var(--ink-primary)),
+    inset 0 0 0 1px color-mix(in srgb, var(--mc-enchant-pastel) 52%, var(--mc-enchant-ink)),
+    4px 4px 0 color-mix(in srgb, var(--ink-primary) 34%, transparent);
+}
+
+/* Hand-drawn pastel chalk HUD vitals icons */
+.mc-hud-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+@media (min-width: 640px) {
+  .mc-hud-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.mc-hud-chainmail {
+  background-image: var(--hud-icon-chainmail);
+}
+
+.mc-hud-gold-heart {
+  background-image: var(--hud-icon-gold-heart);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--mc-gold-heart-pastel) 72%, transparent));
+  animation: mc-gold-heart-glow 3.2s ease-in-out infinite;
+}
+
+.mc-hud-rose-heart {
+  background-image: var(--hud-icon-rose-heart);
+}
+
+.mc-hud-tropical-fish {
+  background-image: var(--hud-icon-tropical-fish);
+}
+
+.mc-xp-track {
+  height: 10px;
+  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--chalk-dusk) 88%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--ink-on-dusk) 78%, transparent);
+  box-shadow: inset 0 1.5px 2px color-mix(in srgb, var(--ink-primary) 45%, transparent);
+  overflow: hidden;
+  position: relative;
+}
+
+.mc-xp-fill {
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mc-xp-pastel) 72%, var(--ink-on-dusk)) 0%,
+    var(--mc-xp-pastel) 50%,
+    color-mix(in srgb, var(--mc-xp-ink) 38%, var(--mc-xp-pastel)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink-on-dusk) 62%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--mc-xp-ink) 42%, transparent);
+  transition: width 360ms var(--motion-ease-voxel, ease-out);
+}
+
+/* Tightly segmented 18-tick Minecraft chalk XP bar */
+.mc-xp-segments {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(100% / 18 - 1.5px),
+    color-mix(in srgb, var(--chalk-dusk) 78%, transparent) calc(100% / 18 - 1.5px) calc(100% / 18)
+  );
+}
+
+.mc-xp-level {
+  color: var(--mc-xp-pastel);
+  text-shadow:
+    -1.5px 0 var(--ink-primary),
+    1.5px 0 var(--ink-primary),
+    0 -1.5px var(--ink-primary),
+    0 1.5px var(--ink-primary),
+    0 2px 3px color-mix(in srgb, var(--ink-primary) 55%, transparent);
+}
+
+.mc-dusk-pill {
+  background-color: var(--chalk-dusk-glass);
+  backdrop-filter: blur(var(--blur-glass, 14px));
+  -webkit-backdrop-filter: blur(var(--blur-glass, 14px));
+  color: var(--ink-on-dusk);
+  border: 1.5px solid var(--mc-creaking-pastel);
+  border-radius: var(--radius-card, 6px);
+  box-shadow:
+    3px 3px 0 color-mix(in srgb, var(--ink-primary) 28%, transparent),
+    0 10px 24px color-mix(in srgb, var(--ink-primary) 30%, transparent);
 }
 
 /* === TYPOGRAPHY & MOTION UTILITIES === */
@@ -283,108 +931,121 @@ body {
   font-family: var(--font-display);
   letter-spacing: 0.01em;
 }
-
 .mc-mono {
   font-family: var(--font-mono);
 }
-
 .mc-tabular {
   font-variant-numeric: tabular-nums;
 }
-
 .mc-portal-transition {
   animation: mc-portal-crossfade var(--motion-portal, 220ms) var(--motion-ease-voxel, ease-out) both;
 }
-
 .mc-toast-enter {
   animation: mc-toast-slide var(--motion-toast, 260ms) var(--motion-ease-voxel, ease-out) both;
 }
-
 .mc-stagger-item {
   animation: mc-block-rise 220ms var(--motion-ease-voxel, ease-out) both;
   animation-delay: calc(var(--stagger-index, 0) * var(--motion-stagger-step, 30ms));
 }
-
-.mc-hotbar-slot {
-  min-width: var(--hotbar-slot-size, 48px);
-  min-height: var(--hotbar-slot-size, 48px);
-  background-color: var(--chalk-tile);
-  border: 1.5px solid var(--chalk-line);
-  border-radius: var(--radius-voxel, 3px);
-  box-shadow: 3px 3px 0 var(--chalk-shadow-hard);
-  transition:
-    transform var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
-    box-shadow var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
-    border-color var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out),
-    background-color var(--motion-press, 110ms) var(--motion-ease-voxel, ease-out);
+.mc-disc-spinning {
+  animation: mc-disc-spin 4.5s linear infinite;
 }
-
-.mc-hotbar-slot:hover,
-.mc-hotbar-slot[data-selected="true"] {
-  background-color: var(--chalk-tile-active);
-  border-color: var(--mc-torch);
-  transform: translate(-1px, -2px);
-  box-shadow: 4px 4px 0 var(--chalk-shadow-hard);
-}
-
-.mc-hotbar-slot:active {
-  transform: translate(1px, 1px);
-  box-shadow: 2px 2px 0 var(--chalk-shadow-hard);
+.mc-note-pulse {
+  animation: mc-note-bob 1.8s ease-in-out infinite;
 }
 
 /* === KEYFRAMES === */
 @keyframes mc-enchant-pulse {
   0%,
   100% {
-    border-color: color-mix(in srgb, var(--mc-portal) 82%, var(--chalk-line));
+    box-shadow:
+      inset 0 0 0 1.5px var(--glass-highlight),
+      0 0 0 1.5px color-mix(in srgb, var(--mc-enchant-pastel) 75%, transparent),
+      4px 4px 0 var(--chalk-shadow-step);
   }
   50% {
-    border-color: color-mix(in srgb, var(--mc-diamond) 88%, var(--chalk-line));
+    box-shadow:
+      inset 0 0 0 1.5px var(--glass-highlight),
+      0 0 0 1.5px color-mix(in srgb, var(--mc-soul-pastel) 82%, transparent),
+      4px 4px 0 var(--chalk-shadow-step);
   }
 }
 
 @keyframes mc-redstone-blink {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.88);
-  }
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.52; transform: scale(0.86); }
 }
 
 @keyframes mc-portal-crossfade {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes mc-toast-slide {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes mc-block-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mc-mote-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0.24; }
+  50% { transform: translate3d(8px, -26px, 0) rotate(12deg); opacity: 0.68; }
+}
+
+@keyframes mc-disc-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes mc-note-bob {
+  0%, 100% { transform: translateY(0); opacity: 0.72; }
+  50% { transform: translateY(-3px); opacity: 1; }
+}
+
+@keyframes mc-gold-heart-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--mc-gold-heart-pastel) 60%, transparent)); }
+  50% { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--mc-gold-heart-pastel) 95%, transparent)); }
+}
+
+@keyframes mc-bossbar-sheen {
+  0%, 100% { transform: translateX(-120%); opacity: 0; }
+  22% { opacity: 0.8; }
+  55% { transform: translateX(120%); opacity: 0; }
+}
+
+@keyframes mc-item-enchant-glint {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+
+/* === FALLBACKS: NO BACKDROP-FILTER / REDUCED TRANSPARENCY === */
+@supports not (backdrop-filter: blur(1px)) {
+  .mc-voxel-card,
+  .mc-voxel-panel,
+  .mc-collection-pill,
+  .mc-stained-chip {
+    background-color: color-mix(in srgb, var(--card-glass-bg, var(--glass-stained-white-solid)) 88%, var(--chalk-card-elev));
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mc-voxel-card,
+  .mc-voxel-panel,
+  .mc-collection-pill,
+  .mc-stained-chip {
+    background-color: color-mix(in srgb, var(--card-glass-bg, var(--glass-stained-white-solid)) 92%, var(--chalk-card-elev));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .mc-hud-frame,
+  .mc-dusk-pill {
+    background-color: var(--chalk-dusk);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 
@@ -399,6 +1060,12 @@ body {
     scroll-behavior: auto !important;
   }
 
+  .mc-scenic-img {
+    transform: scale(1.02) !important;
+  }
+  .mc-ambient-motes {
+    display: none !important;
+  }
   .mc-voxel-card:hover,
   .mc-voxel-card:active,
   .mc-hotbar-slot:hover,
@@ -406,14 +1073,21 @@ body {
   .mc-hotbar-slot:active {
     transform: none !important;
   }
-
+  .mc-voxel-card::after,
+  .mc-bossbar-fill::after,
+  .mc-hotbar-item-enchanted::after {
+    display: none !important;
+  }
   .mc-highlight-enchant-border,
   .enchant-border,
   .mc-highlight-redstone-dot::after,
   .redstone-dot::after,
   .mc-portal-transition,
   .mc-toast-enter,
-  .mc-stagger-item {
+  .mc-stagger-item,
+  .mc-disc-spinning,
+  .mc-note-pulse,
+  .mc-hud-gold-heart {
     animation: none !important;
   }
 }

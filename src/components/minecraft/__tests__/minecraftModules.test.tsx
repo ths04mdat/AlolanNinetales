@@ -6,6 +6,7 @@ import type { GitHubSnapshot, SpotifyLiveState } from '../../../lib/apiClient';
 import * as chalkAudio from '../../../lib/chalkAudio';
 import { ChalkDioramaHeader } from '../ChalkDioramaHeader';
 import { ChalkHotbar } from '../ChalkHotbar';
+import { MinecraftHudVitals, computeYearXpProgress } from '../MinecraftHudVitals';
 import { StatusEffectsBar } from '../StatusEffectsBar';
 import { AdvancementToast } from '../AdvancementToast';
 import { PortalSwitch } from '../PortalSwitch';
@@ -120,7 +121,7 @@ describe('ChalkHotbar', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders up to 9 semantic external anchor slots and filters invalid URLs', () => {
+  it('renders 10-slot Minecraft loadout (left-hand F Totem + Netherite Spear in slot 5), item-masked enchantment, and filters invalid URLs', () => {
     const elevenPlusUnsafe: SocialLink[] = [
       ...Array.from({ length: 10 }, (_, idx) => ({
         id: `s-${idx}`,
@@ -138,24 +139,35 @@ describe('ChalkHotbar', () => {
       },
     ];
 
-    render(<ChalkHotbar socials={elevenPlusUnsafe} soundEnabled={false} />);
+    const { container } = render(<ChalkHotbar socials={elevenPlusUnsafe} soundEnabled={false} />);
     const links = screen.getAllByRole('link');
-    expect(links).toHaveLength(9);
+    expect(links).toHaveLength(10);
+
+    // Visual DOM order is Left-Hand [F] first, then [1..9]
+    const expectedKeys = ['F', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const expectedItems = ['totem', 'sword', 'axe', 'pickaxe', 'shovel', 'spear', 'trident', 'fishing-rod', 'bow', 'firework'];
+    const expectedEnchanted = ['false', 'true', 'true', 'true', 'true', 'true', 'true', 'true', 'true', 'false'];
+
     for (const [idx, link] of links.entries()) {
-      expect(link).toHaveAttribute('href', `https://example.com/${idx}`);
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer me');
-      expect(link.className).toContain('w-12');
-      expect(link.className).toContain('h-12');
-      expect(link).toHaveTextContent(String(idx + 1));
+      expect(link.className).toContain('min-h-11');
+      expect(link.className).toContain('mc-hotbar-slot');
+      expect(link).toHaveAttribute('data-slot-key', expectedKeys[idx]);
+      expect(link).toHaveAttribute('data-item', expectedItems[idx]);
+      expect(link).toHaveAttribute('data-enchanted', expectedEnchanted[idx]);
     }
+    expect(container.querySelector('[data-offhand="left"] [data-slot-key="F"][data-item="totem"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot-key="5"][data-item="spear"][data-enchanted="true"]')).not.toBeNull();
+    expect(container.querySelectorAll('.mc-hotbar-item-enchanted')).toHaveLength(8);
     expect(screen.queryByText('Bad Link')).not.toBeInTheDocument();
   });
 
-  it('selects slot 2 on key "2", plays slot sound, and opens it on Enter outside interactive elements', () => {
+  it('shows italic link name + weapon stats Minecraft tooltip on select/hover, supports "F" for left-hand Totem, and opens on Enter', () => {
     const onSlotSelect = vi.fn();
     const onTrackClick = vi.fn();
     const onHotkeyUsed = vi.fn();
+    const onToggleMusic = vi.fn();
     const playSpy = vi.spyOn(chalkAudio, 'playChalkTap').mockImplementation(() => {});
 
     render(
@@ -165,6 +177,7 @@ describe('ChalkHotbar', () => {
         onSlotSelect={onSlotSelect}
         onTrackClick={onTrackClick}
         onHotkeyUsed={onHotkeyUsed}
+        quickActions={{ onToggleMusic }}
       />,
     );
 
@@ -176,14 +189,31 @@ describe('ChalkHotbar', () => {
     expect(onSlotSelect).toHaveBeenCalledWith(1, SAMPLE_SOCIALS[1]);
     expect(onHotkeyUsed).toHaveBeenCalledTimes(1);
     expect(playSpy).toHaveBeenCalledWith('slot', true);
-    expect(screen.getByText(/GitHub/i)).toBeInTheDocument();
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip).toHaveTextContent('GitHub');
+    expect(tooltip).toHaveTextContent('10 Attack Damage');
+    expect(tooltip).toHaveTextContent('1 Attack Speed');
+    expect(screen.queryByText(/slot 2 selected/i)).not.toBeInTheDocument();
 
-    fireEvent.keyDown(window, { key: '9' });
-    expect(links[1]).toHaveAttribute('data-selected', 'true');
-    expect(onSlotSelect).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(window, { key: '5' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Netherite Spear');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('5 Attack Damage');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('0.87 Attack Speed');
 
+    fireEvent.keyDown(window, { key: '2' });
     fireEvent.keyDown(window, { key: 'Enter' });
     expect(onTrackClick).toHaveBeenCalledWith(SAMPLE_SOCIALS[1]);
+
+    fireEvent.keyDown(window, { key: 'f' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/undying melody/i);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('When in Off Hand:');
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(onToggleMusic).toHaveBeenCalledTimes(1);
+
+    fireEvent.mouseMove(links[0], { clientX: 320, clientY: 640 });
+    const cursorTip = screen.getByRole('tooltip');
+    expect(cursorTip.className).toContain('fixed');
+    expect(cursorTip.style.left).toBe('334px');
   });
 
   it('does not hijack Enter when focus is already on a button', () => {
@@ -367,11 +397,20 @@ describe('AdvancementToast', () => {
     mockReducedMotion(true);
     rerender(<AdvancementToast advancement={payload} surface="overworld" onDismiss={vi.fn()} />);
     expect(container.firstChild).toBeNull();
+
+    rerender(
+      <AdvancementToast
+        advancement={{ ...payload, repeatable: true }}
+        surface="overworld"
+        onDismiss={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Quick Draw');
   });
 });
 
 describe('PortalSwitch', () => {
-  it('sets aria-current="page" on active dimension and triggers onSwitch + portal SFX', async () => {
+  it('renders centered Easter-Egg Bossbar title that toggles between Overworld and Work with portal SFX', async () => {
     const user = userEvent.setup();
     const onSwitch = vi.fn();
     const playSpy = vi.spyOn(chalkAudio, 'playChalkTap').mockImplementation(() => {});
@@ -380,26 +419,63 @@ describe('PortalSwitch', () => {
       <PortalSwitch surface="overworld" soundEnabled onSwitch={onSwitch} />,
     );
 
-    const overworldBtn = screen.getByRole('button', { name: /overworld/i });
-    const workBtn = screen.getByRole('button', { name: /crafting bench/i });
+    const overworldBossBtn = screen.getByRole('button', { name: /sovereign of the pale horizon/i });
+    expect(overworldBossBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(overworldBossBtn.className).toContain('min-h-11');
+    expect(screen.queryByText(/crafting bench/i)).toBeNull();
 
-    expect(overworldBtn).toHaveAttribute('aria-current', 'page');
-    expect(workBtn).not.toHaveAttribute('aria-current');
-    expect(overworldBtn.className).toContain('min-h-11');
-    expect(workBtn.className).toContain('min-h-11');
-
-    await user.click(overworldBtn);
-    expect(onSwitch).not.toHaveBeenCalled();
-
-    await user.click(workBtn);
+    await user.click(overworldBossBtn);
     expect(onSwitch).toHaveBeenCalledWith('work');
     expect(playSpy).toHaveBeenCalledWith('portal', true);
 
     rerender(<PortalSwitch surface="work" soundEnabled={false} onSwitch={onSwitch} />);
-    expect(screen.getByRole('button', { name: /crafting bench/i })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    const workBossBtn = screen.getByRole('button', { name: /grand artificer of the runes/i });
+    expect(workBossBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(document.querySelector('[data-bossbar="blue-chalk"]')).not.toBeNull();
+    expect(document.querySelector('.mc-bossbar-track')).not.toBeNull();
+    expect(document.querySelector('.mc-bossbar-notches')).not.toBeNull();
+
+    await user.click(workBossBtn);
+    expect(onSwitch).toHaveBeenCalledWith('overworld');
+  });
+});
+
+describe('MinecraftHudVitals & yearly weekly XP progress', () => {
+  it('computes yearly level and weekly stepped XP progress accurately', () => {
+    expect(computeYearXpProgress(new Date(2026, 0, 1))).toEqual({
+      year: 2026,
+      week: 1,
+      totalWeeks: 53,
+      percent: 1.9,
+    });
+    expect(computeYearXpProgress(new Date(2026, 0, 8))).toEqual({
+      year: 2026,
+      week: 2,
+      totalWeeks: 53,
+      percent: 3.8,
+    });
+    expect(computeYearXpProgress(new Date(2026, 11, 30))).toEqual({
+      year: 2026,
+      week: 52,
+      totalWeeks: 53,
+      percent: 98.1,
+    });
+    expect(computeYearXpProgress(new Date(2027, 0, 1))).toEqual({
+      year: 2027,
+      week: 1,
+      totalWeeks: 53,
+      percent: 1.9,
+    });
+  });
+
+  it('renders 10 chainmail armor, 8 golden absorption hearts, 10 rose hearts, 10 tropical fish, and 2026 XP bar', () => {
+    const { container } = render(<MinecraftHudVitals now={new Date(2026, 11, 30)} />);
+    expect(container.querySelectorAll('[data-hud-row="chainmail"] .mc-hud-chainmail')).toHaveLength(10);
+    expect(container.querySelectorAll('[data-hud-row="absorption"] .mc-hud-gold-heart')).toHaveLength(8);
+    expect(container.querySelectorAll('[data-hud-row="hearts"] .mc-hud-rose-heart')).toHaveLength(10);
+    expect(container.querySelectorAll('[data-hud-row="food"] .mc-hud-tropical-fish')).toHaveLength(10);
+    expect(container.querySelector('[data-hud-xp-level="2026"]')).toHaveTextContent('2026');
+    expect(container.querySelector('[data-hud-xp="yearly"]')).toHaveAttribute('data-xp-percent', '98.1');
   });
 });
 

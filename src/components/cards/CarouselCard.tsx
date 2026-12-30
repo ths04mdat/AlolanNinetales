@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CaretLeft, CaretRight } from '../common/ChalkUiIcons';
 import { resolveLocalizedText } from '../../../shared/i18n';
-import en from '../../i18n/en.json';
+import { useI18n } from '../../lib/i18nContext';
 import { SafeImage } from '../common/SafeImage';
 import {
   CardActionCue,
@@ -9,6 +9,7 @@ import {
   CardVisualThumb,
   EventFooterMeta,
   ShareDotsButton,
+  resolveBiomeGlassClass,
   resolveEffectiveAction,
   resolveHighlightClass,
   type BaseCardProps,
@@ -19,13 +20,16 @@ export function CarouselCard({
   biome,
   locale = 'en',
   handlers,
+  index = 0,
 }: BaseCardProps) {
+  const dict = useI18n();
   const title = resolveLocalizedText(item.title, item.titleTranslations, locale);
   const subtitle = item.subtitle
     ? resolveLocalizedText(item.subtitle, item.subtitleTranslations, locale)
     : undefined;
   const effectiveAction = resolveEffectiveAction(item);
   const highlightClass = resolveHighlightClass(item.highlight);
+  const glassTint = resolveBiomeGlassClass(biome, index);
   const slides = item.mediaItems ?? [];
   const totalSlides = slides.length;
   const [slideIndex, setSlideIndex] = useState(0);
@@ -44,7 +48,7 @@ export function CarouselCard({
 
   const indicator =
     totalSlides > 0
-      ? en.cards.slideIndicator
+      ? dict.cards.slideIndicator
           .replace('{current}', String(activeIndex + 1))
           .replace('{total}', String(totalSlides))
       : null;
@@ -52,7 +56,7 @@ export function CarouselCard({
   return (
     <article
       data-display-mode="carousel"
-      className={`mc-voxel-card relative overflow-hidden ${highlightClass}`.trim()}
+      className={`mc-voxel-card relative overflow-hidden ${glassTint} ${highlightClass}`.trim()}
     >
       <div className="relative w-full aspect-[16/9] bg-[var(--chalk-tile)] border-b border-[var(--chalk-line)] overflow-hidden">
         {activeSlide ? (
@@ -84,7 +88,7 @@ export function CarouselCard({
           <button
             type="button"
             onClick={goPrev}
-            aria-label={en.cards.previousSlide}
+            aria-label={dict.cards.previousSlide}
             className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-[var(--radius-voxel)] border border-[var(--chalk-line)] bg-[var(--chalk-tile)] text-[var(--chalk-white)] hover:border-[var(--mc-torch)] cursor-pointer transition-colors"
           >
             <CaretLeft className="w-5 h-5" aria-hidden="true" />
@@ -97,7 +101,7 @@ export function CarouselCard({
                 <button
                   key={slide.id}
                   type="button"
-                  aria-label={en.cards.slideIndicator
+                  aria-label={dict.cards.slideIndicator
                     .replace('{current}', String(idx + 1))
                     .replace('{total}', String(totalSlides))}
                   aria-pressed={isCurrent}
@@ -120,7 +124,7 @@ export function CarouselCard({
           <button
             type="button"
             onClick={goNext}
-            aria-label={en.cards.nextSlide}
+            aria-label={dict.cards.nextSlide}
             className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-[var(--radius-voxel)] border border-[var(--chalk-line)] bg-[var(--chalk-tile)] text-[var(--chalk-white)] hover:border-[var(--mc-torch)] cursor-pointer transition-colors"
           >
             <CaretRight className="w-5 h-5" aria-hidden="true" />

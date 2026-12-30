@@ -1,50 +1,118 @@
 {
   "primitive": {
-    "slate": {
+    "pale": {
       "overworld": {
-        "board": { "$value": "#12151B", "$type": "color" },
-        "card": { "$value": "#181C24", "$type": "color" },
-        "card-elev": { "$value": "#1F242F", "$type": "color" },
-        "tile": { "$value": "#242A37", "$type": "color" },
-        "tile-active": { "$value": "#2C3343", "$type": "color" },
-        "shadow-hard": { "$value": "#080A0E", "$type": "color" },
-        "line": { "$value": "#323A4A", "$type": "color" },
-        "border": { "$value": "#6B7487", "$type": "color" }
+        "canvas": { "$value": "#F4F0EC", "$type": "color" },
+        "card": { "$value": "#FCF9F5", "$type": "color" },
+        "card-elev": { "$value": "#FFFDF9", "$type": "color" },
+        "tile": { "$value": "#EDE7E1", "$type": "color" },
+        "tile-active": { "$value": "#E3DBD2", "$type": "color" },
+        "line": { "$value": "#C6BEB7", "$type": "color" },
+        "border": { "$value": "#776C66", "$type": "color" },
+        "shadow-step": { "$value": "rgba(68, 56, 70, 0.18)", "$type": "color" },
+        "shadow-soft": { "$value": "rgba(68, 56, 70, 0.13)", "$type": "color" }
       },
       "work": {
-        "board": { "$value": "#101318", "$type": "color" },
-        "card": { "$value": "#161A21", "$type": "color" },
-        "card-elev": { "$value": "#1C212B", "$type": "color" },
-        "tile": { "$value": "#212733", "$type": "color" },
-        "tile-active": { "$value": "#282F3E", "$type": "color" },
-        "shadow-hard": { "$value": "#07090C", "$type": "color" },
-        "line": { "$value": "#2D3544", "$type": "color" },
-        "border": { "$value": "#646D80", "$type": "color" }
+        "canvas": { "$value": "#F7F4F0", "$type": "color" },
+        "card": { "$value": "#FDFBF8", "$type": "color" },
+        "card-elev": { "$value": "#FFFEFC", "$type": "color" },
+        "tile": { "$value": "#EFEAE4", "$type": "color" },
+        "tile-active": { "$value": "#E6E0D8", "$type": "color" },
+        "line": { "$value": "#CCC5BE", "$type": "color" },
+        "border": { "$value": "#756C66", "$type": "color" },
+        "shadow-step": { "$value": "rgba(64, 58, 66, 0.14)", "$type": "color" }
       },
-      "nether": {
-        "board": { "$value": "#15121F", "$type": "color" },
-        "card": { "$value": "#1C1829", "$type": "color" },
-        "card-elev": { "$value": "#241F35", "$type": "color" },
-        "tile": { "$value": "#2B2540", "$type": "color" },
-        "tile-active": { "$value": "#342D4D", "$type": "color" },
-        "shadow-hard": { "$value": "#0A0812", "$type": "color" },
-        "line": { "$value": "#3E3559", "$type": "color" },
-        "border": { "$value": "#786C9C", "$type": "color" }
+      "studio": {
+        "canvas": { "$value": "#F2EEE9", "$type": "color" },
+        "card": { "$value": "#FCF9F5", "$type": "color" },
+        "card-elev": { "$value": "#FFFDF9", "$type": "color" },
+        "tile": { "$value": "#ECE6DF", "$type": "color" },
+        "tile-active": { "$value": "#E2DBD3", "$type": "color" },
+        "line": { "$value": "#C5BDB5", "$type": "color" },
+        "border": { "$value": "#756A64", "$type": "color" },
+        "shadow-step": { "$value": "rgba(64, 56, 66, 0.16)", "$type": "color" }
       }
     },
-    "chalk": {
-      "white": { "$value": "#F3EFE6", "$type": "color" },
-      "dust": { "$value": "#BCB7AE", "$type": "color" },
-      "faint": { "$value": "#928E86", "$type": "color" },
-      "on-accent": { "$value": "#12151B", "$type": "color" }
+    "glass": {
+      "white": { "$value": "rgba(252, 249, 245, 0.80)", "$type": "color" },
+      "white-solid": { "$value": "rgba(252, 249, 245, 0.96)", "$type": "color" },
+      "white-rim": { "$value": "#C8BFB6", "$type": "color" },
+      "hover": { "$value": "rgba(255, 252, 247, 0.91)", "$type": "color" },
+      "panel": { "$value": "rgba(253, 250, 246, 0.94)", "$type": "color" },
+      "slot": { "$value": "rgba(237, 231, 225, 0.88)", "$type": "color" },
+      "amber": { "$value": "rgba(255, 241, 220, 0.83)", "$type": "color" },
+      "amber-rim": { "$value": "#EEA955", "$type": "color" },
+      "soul": { "$value": "rgba(225, 248, 253, 0.82)", "$type": "color" },
+      "soul-rim": { "$value": "#5CCCE0", "$type": "color" },
+      "sky": { "$value": "rgba(229, 244, 255, 0.82)", "$type": "color" },
+      "sky-rim": { "$value": "#72B8F2", "$type": "color" },
+      "lilac": { "$value": "rgba(244, 235, 255, 0.82)", "$type": "color" },
+      "lilac-rim": { "$value": "#BE93F0", "$type": "color" },
+      "mint": { "$value": "rgba(229, 249, 239, 0.82)", "$type": "color" },
+      "mint-rim": { "$value": "#6ECBA0", "$type": "color" },
+      "pink": { "$value": "rgba(255, 235, 243, 0.82)", "$type": "color" },
+      "pink-rim": { "$value": "#EC94B6", "$type": "color" },
+      "lime": { "$value": "rgba(236, 250, 226, 0.82)", "$type": "color" },
+      "lime-rim": { "$value": "#90D16E", "$type": "color" },
+      "yellow": { "$value": "rgba(255, 249, 221, 0.83)", "$type": "color" },
+      "yellow-rim": { "$value": "#E6C45A", "$type": "color" },
+      "highlight": { "$value": "rgba(255, 255, 255, 0.88)", "$type": "color" },
+      "veil-top": { "$value": "rgba(255, 242, 229, 0.18)", "$type": "color" },
+      "veil-mid": { "$value": "rgba(247, 243, 238, 0.26)", "$type": "color" },
+      "vignette": { "$value": "rgba(116, 108, 124, 0.20)", "$type": "color" },
+      "veil-work": { "$value": "rgba(249, 246, 242, 0.78)", "$type": "color" }
+    },
+    "dusk": {
+      "bark": { "$value": "#332E38", "$type": "color" },
+      "glass": { "$value": "rgba(51, 46, 56, 0.94)", "$type": "color" },
+      "hotbar": { "$value": "rgba(54, 49, 60, 0.82)", "$type": "color" },
+      "slot-inner": { "$value": "rgba(38, 34, 44, 0.56)", "$type": "color" },
+      "slot-border": { "$value": "rgba(214, 207, 200, 0.68)", "$type": "color" },
+      "scrim": { "$value": "rgba(38, 34, 43, 0.48)", "$type": "color" }
+    },
+    "ink": {
+      "primary": { "$value": "#26222B", "$type": "color" },
+      "secondary": { "$value": "#4E4754", "$type": "color" },
+      "muted": { "$value": "#5B5461", "$type": "color" },
+      "on-accent": { "$value": "#FFFDF9", "$type": "color" },
+      "on-dusk": { "$value": "#FCF9F5", "$type": "color" },
+      "qr-bg": { "$value": "#FFFDF8", "$type": "color" },
+      "qr-fg": { "$value": "#1F1B24", "$type": "color" },
+      "redaction": { "$value": "#1F1B24", "$type": "color" }
     },
     "mc": {
-      "torch": { "$value": "#F5C97B", "$type": "color" },
-      "diamond": { "$value": "#8BE3E8", "$type": "color" },
-      "grass": { "$value": "#A3DE94", "$type": "color" },
-      "emerald": { "$value": "#82DBA8", "$type": "color" },
-      "redstone": { "$value": "#F29A9A", "$type": "color" },
-      "portal": { "$value": "#CFAEF7", "$type": "color" }
+      "creaking-pastel": { "$value": "#F7B963", "$type": "color" },
+      "creaking-ink": { "$value": "#7E4107", "$type": "color" },
+      "soul-pastel": { "$value": "#6CE4F2", "$type": "color" },
+      "soul-ink": { "$value": "#0E5D6D", "$type": "color" },
+      "xp-pastel": { "$value": "#A3DE7E", "$type": "color" },
+      "xp-ink": { "$value": "#265D28", "$type": "color" },
+      "emerald-pastel": { "$value": "#82D8AA", "$type": "color" },
+      "emerald-ink": { "$value": "#155E3B", "$type": "color" },
+      "heart-pastel": { "$value": "#F9AEC0", "$type": "color" },
+      "heart-ink": { "$value": "#942B4F", "$type": "color" },
+      "enchant-pastel": { "$value": "#D4B5FA", "$type": "color" },
+      "enchant-ink": { "$value": "#5D3792", "$type": "color" },
+      "wood-pastel": { "$value": "#D8C3B0", "$type": "color" },
+      "wood-ink": { "$value": "#6C4B33", "$type": "color" },
+      "frame-wood-light": { "$value": "#E8D5B9", "$type": "color" },
+      "frame-wood": { "$value": "#CBB08B", "$type": "color" },
+      "frame-wood-shadow": { "$value": "#9C7B56", "$type": "color" },
+      "frame-leather": { "$value": "#A4664B", "$type": "color" },
+      "frame-leather-deep": { "$value": "#7D4A36", "$type": "color" },
+      "armor-pastel": { "$value": "#DFDCE2", "$type": "color" },
+      "chainmail-pastel": { "$value": "#D9DEE8", "$type": "color" },
+      "chainmail-link": { "$value": "#6E7585", "$type": "color" },
+      "gold-heart-pastel": { "$value": "#FCE07A", "$type": "color" },
+      "gold-heart-shade": { "$value": "#DDA734", "$type": "color" },
+      "hunger-pastel": { "$value": "#E8A86C", "$type": "color" },
+      "fish-coral": { "$value": "#F49A6E", "$type": "color" },
+      "fish-stripe": { "$value": "#FFF8EE", "$type": "color" },
+      "boss-blue-light": { "$value": "#A8DCFF", "$type": "color" },
+      "boss-blue": { "$value": "#67B4F5", "$type": "color" },
+      "boss-blue-deep": { "$value": "#3B86D4", "$type": "color" },
+      "boss-blue-ink": { "$value": "#184B8C", "$type": "color" },
+      "boss-track": { "$value": "rgba(38, 56, 86, 0.42)", "$type": "color" }
     },
     "font": {
       "display": { "$value": "'Patrick Hand', cursive, sans-serif", "$type": "fontFamily" },
@@ -63,9 +131,9 @@
       "12": { "$value": "3rem", "$type": "dimension" }
     },
     "radius": {
-      "voxel": { "$value": "3px", "$type": "dimension" },
-      "card": { "$value": "3px", "$type": "dimension" },
-      "modal": { "$value": "6px", "$type": "dimension" },
+      "voxel": { "$value": "4px", "$type": "dimension" },
+      "card": { "$value": "6px", "$type": "dimension" },
+      "modal": { "$value": "8px", "$type": "dimension" },
       "pill": { "$value": "9999px", "$type": "dimension" }
     },
     "border": {
@@ -73,42 +141,138 @@
       "chalk": { "$value": "1.5px", "$type": "dimension" },
       "focus": { "$value": "2px", "$type": "dimension" }
     },
+    "blur": {
+      "glass": { "$value": "14px", "$type": "dimension" },
+      "panel": { "$value": "18px", "$type": "dimension" },
+      "hotbar": { "$value": "16px", "$type": "dimension" }
+    },
     "opacity": {
       "chalk-dust": { "$value": "0.04", "$type": "number" },
       "torch-warmth": { "$value": "0.055", "$type": "number" }
     },
     "motion": {
-      "press": { "$value": "110ms", "$type": "duration" },
+      "press": { "$value": "120ms", "$type": "duration" },
       "portal": { "$value": "220ms", "$type": "duration" },
       "toast": { "$value": "260ms", "$type": "duration" },
+      "glint": { "$value": "620ms", "$type": "duration" },
       "stagger-step": { "$value": "30ms", "$type": "duration" },
       "ease-voxel": { "$value": "cubic-bezier(0.22, 1, 0.36, 1)", "$type": "cubicBezier" }
     }
   },
   "semantic": {
     "chalk": {
-      "board": { "$value": "{primitive.slate.overworld.board}", "$type": "color" },
-      "card": { "$value": "{primitive.slate.overworld.card}", "$type": "color" },
-      "card-elev": { "$value": "{primitive.slate.overworld.card-elev}", "$type": "color" },
-      "tile": { "$value": "{primitive.slate.overworld.tile}", "$type": "color" },
-      "tile-active": { "$value": "{primitive.slate.overworld.tile-active}", "$type": "color" },
-      "shadow-hard": { "$value": "{primitive.slate.overworld.shadow-hard}", "$type": "color" },
-      "line": { "$value": "{primitive.slate.overworld.line}", "$type": "color" },
-      "border": { "$value": "{primitive.slate.overworld.border}", "$type": "color" },
-      "white": { "$value": "{primitive.chalk.white}", "$type": "color" },
-      "dust": { "$value": "{primitive.chalk.dust}", "$type": "color" },
-      "faint": { "$value": "{primitive.chalk.faint}", "$type": "color" },
-      "on-accent": { "$value": "{primitive.chalk.on-accent}", "$type": "color" },
+      "canvas": { "$value": "{primitive.pale.overworld.canvas}", "$type": "color" },
+      "board": { "$value": "{primitive.pale.overworld.canvas}", "$type": "color" },
+      "card": { "$value": "{primitive.pale.overworld.card}", "$type": "color" },
+      "card-elev": { "$value": "{primitive.pale.overworld.card-elev}", "$type": "color" },
+      "tile": { "$value": "{primitive.pale.overworld.tile}", "$type": "color" },
+      "tile-active": { "$value": "{primitive.pale.overworld.tile-active}", "$type": "color" },
+      "shadow-hard": { "$value": "{primitive.pale.overworld.shadow-step}", "$type": "color" },
+      "shadow-step": { "$value": "{primitive.pale.overworld.shadow-step}", "$type": "color" },
+      "shadow-soft": { "$value": "{primitive.pale.overworld.shadow-soft}", "$type": "color" },
+      "line": { "$value": "{primitive.pale.overworld.line}", "$type": "color" },
+      "seam": { "$value": "{primitive.pale.overworld.line}", "$type": "color" },
+      "border": { "$value": "{primitive.pale.overworld.border}", "$type": "color" },
+      "white": { "$value": "{primitive.ink.primary}", "$type": "color" },
+      "dust": { "$value": "{primitive.ink.secondary}", "$type": "color" },
+      "faint": { "$value": "{primitive.ink.muted}", "$type": "color" },
+      "on-accent": { "$value": "{primitive.ink.on-accent}", "$type": "color" },
+      "dusk": { "$value": "{primitive.dusk.bark}", "$type": "color" },
+      "dusk-glass": { "$value": "{primitive.dusk.glass}", "$type": "color" },
       "dust-opacity": { "$value": "{primitive.opacity.chalk-dust}", "$type": "number" },
       "torch-warmth-opacity": { "$value": "{primitive.opacity.torch-warmth}", "$type": "number" }
     },
+    "ink": {
+      "primary": { "$value": "{primitive.ink.primary}", "$type": "color" },
+      "secondary": { "$value": "{primitive.ink.secondary}", "$type": "color" },
+      "muted": { "$value": "{primitive.ink.muted}", "$type": "color" },
+      "on-dusk": { "$value": "{primitive.ink.on-dusk}", "$type": "color" }
+    },
+    "glass": {
+      "stained-white": { "$value": "{primitive.glass.white}", "$type": "color" },
+      "stained-white-solid": { "$value": "{primitive.glass.white-solid}", "$type": "color" },
+      "stained-white-rim": { "$value": "{primitive.glass.white-rim}", "$type": "color" },
+      "stained-hover": { "$value": "{primitive.glass.hover}", "$type": "color" },
+      "stained-panel": { "$value": "{primitive.glass.panel}", "$type": "color" },
+      "stained-slot": { "$value": "{primitive.glass.slot}", "$type": "color" },
+      "stained-amber": { "$value": "{primitive.glass.amber}", "$type": "color" },
+      "stained-amber-rim": { "$value": "{primitive.glass.amber-rim}", "$type": "color" },
+      "stained-soul": { "$value": "{primitive.glass.soul}", "$type": "color" },
+      "stained-soul-rim": { "$value": "{primitive.glass.soul-rim}", "$type": "color" },
+      "stained-sky": { "$value": "{primitive.glass.sky}", "$type": "color" },
+      "stained-sky-rim": { "$value": "{primitive.glass.sky-rim}", "$type": "color" },
+      "stained-lilac": { "$value": "{primitive.glass.lilac}", "$type": "color" },
+      "stained-lilac-rim": { "$value": "{primitive.glass.lilac-rim}", "$type": "color" },
+      "stained-mint": { "$value": "{primitive.glass.mint}", "$type": "color" },
+      "stained-mint-rim": { "$value": "{primitive.glass.mint-rim}", "$type": "color" },
+      "stained-pink": { "$value": "{primitive.glass.pink}", "$type": "color" },
+      "stained-pink-rim": { "$value": "{primitive.glass.pink-rim}", "$type": "color" },
+      "stained-lime": { "$value": "{primitive.glass.lime}", "$type": "color" },
+      "stained-lime-rim": { "$value": "{primitive.glass.lime-rim}", "$type": "color" },
+      "stained-yellow": { "$value": "{primitive.glass.yellow}", "$type": "color" },
+      "stained-yellow-rim": { "$value": "{primitive.glass.yellow-rim}", "$type": "color" },
+      "highlight": { "$value": "{primitive.glass.highlight}", "$type": "color" }
+    },
+    "scenic": {
+      "veil-top": { "$value": "{primitive.glass.veil-top}", "$type": "color" },
+      "veil-mid": { "$value": "{primitive.glass.veil-mid}", "$type": "color" },
+      "vignette": { "$value": "{primitive.glass.vignette}", "$type": "color" },
+      "veil-work": { "$value": "{primitive.glass.veil-work}", "$type": "color" }
+    },
+    "hud": {
+      "hotbar-glass": { "$value": "{primitive.dusk.hotbar}", "$type": "color" },
+      "slot-inner": { "$value": "{primitive.dusk.slot-inner}", "$type": "color" },
+      "slot-border": { "$value": "{primitive.dusk.slot-border}", "$type": "color" }
+    },
+    "modal": {
+      "scrim": { "$value": "{primitive.dusk.scrim}", "$type": "color" }
+    },
+    "qr": {
+      "bg": { "$value": "{primitive.ink.qr-bg}", "$type": "color" },
+      "fg": { "$value": "{primitive.ink.qr-fg}", "$type": "color" }
+    },
+    "redaction": {
+      "fill": { "$value": "{primitive.ink.redaction}", "$type": "color" }
+    },
     "mc": {
-      "torch": { "$value": "{primitive.mc.torch}", "$type": "color" },
-      "diamond": { "$value": "{primitive.mc.diamond}", "$type": "color" },
-      "grass": { "$value": "{primitive.mc.grass}", "$type": "color" },
-      "emerald": { "$value": "{primitive.mc.emerald}", "$type": "color" },
-      "redstone": { "$value": "{primitive.mc.redstone}", "$type": "color" },
-      "portal": { "$value": "{primitive.mc.portal}", "$type": "color" }
+      "torch": { "$value": "{primitive.mc.creaking-ink}", "$type": "color" },
+      "diamond": { "$value": "{primitive.mc.soul-ink}", "$type": "color" },
+      "grass": { "$value": "{primitive.mc.xp-ink}", "$type": "color" },
+      "emerald": { "$value": "{primitive.mc.emerald-ink}", "$type": "color" },
+      "redstone": { "$value": "{primitive.mc.heart-ink}", "$type": "color" },
+      "portal": { "$value": "{primitive.mc.enchant-ink}", "$type": "color" },
+      "creaking-pastel": { "$value": "{primitive.mc.creaking-pastel}", "$type": "color" },
+      "creaking-ink": { "$value": "{primitive.mc.creaking-ink}", "$type": "color" },
+      "soul-pastel": { "$value": "{primitive.mc.soul-pastel}", "$type": "color" },
+      "soul-ink": { "$value": "{primitive.mc.soul-ink}", "$type": "color" },
+      "xp-pastel": { "$value": "{primitive.mc.xp-pastel}", "$type": "color" },
+      "xp-ink": { "$value": "{primitive.mc.xp-ink}", "$type": "color" },
+      "emerald-pastel": { "$value": "{primitive.mc.emerald-pastel}", "$type": "color" },
+      "emerald-ink": { "$value": "{primitive.mc.emerald-ink}", "$type": "color" },
+      "heart-pastel": { "$value": "{primitive.mc.heart-pastel}", "$type": "color" },
+      "heart-ink": { "$value": "{primitive.mc.heart-ink}", "$type": "color" },
+      "enchant-pastel": { "$value": "{primitive.mc.enchant-pastel}", "$type": "color" },
+      "enchant-ink": { "$value": "{primitive.mc.enchant-ink}", "$type": "color" },
+      "wood-pastel": { "$value": "{primitive.mc.wood-pastel}", "$type": "color" },
+      "wood-ink": { "$value": "{primitive.mc.wood-ink}", "$type": "color" },
+      "frame-wood-light": { "$value": "{primitive.mc.frame-wood-light}", "$type": "color" },
+      "frame-wood": { "$value": "{primitive.mc.frame-wood}", "$type": "color" },
+      "frame-wood-shadow": { "$value": "{primitive.mc.frame-wood-shadow}", "$type": "color" },
+      "frame-leather": { "$value": "{primitive.mc.frame-leather}", "$type": "color" },
+      "frame-leather-deep": { "$value": "{primitive.mc.frame-leather-deep}", "$type": "color" },
+      "armor-pastel": { "$value": "{primitive.mc.armor-pastel}", "$type": "color" },
+      "chainmail-pastel": { "$value": "{primitive.mc.chainmail-pastel}", "$type": "color" },
+      "chainmail-link": { "$value": "{primitive.mc.chainmail-link}", "$type": "color" },
+      "gold-heart-pastel": { "$value": "{primitive.mc.gold-heart-pastel}", "$type": "color" },
+      "gold-heart-shade": { "$value": "{primitive.mc.gold-heart-shade}", "$type": "color" },
+      "hunger-pastel": { "$value": "{primitive.mc.hunger-pastel}", "$type": "color" },
+      "fish-coral": { "$value": "{primitive.mc.fish-coral}", "$type": "color" },
+      "fish-stripe": { "$value": "{primitive.mc.fish-stripe}", "$type": "color" },
+      "boss-blue-light": { "$value": "{primitive.mc.boss-blue-light}", "$type": "color" },
+      "boss-blue": { "$value": "{primitive.mc.boss-blue}", "$type": "color" },
+      "boss-blue-deep": { "$value": "{primitive.mc.boss-blue-deep}", "$type": "color" },
+      "boss-blue-ink": { "$value": "{primitive.mc.boss-blue-ink}", "$type": "color" },
+      "boss-track": { "$value": "{primitive.mc.boss-track}", "$type": "color" }
     },
     "font": {
       "display": { "$value": "{primitive.font.display}", "$type": "fontFamily" },
@@ -121,17 +285,23 @@
       "modal": { "$value": "{primitive.radius.modal}", "$type": "dimension" },
       "pill": { "$value": "{primitive.radius.pill}", "$type": "dimension" }
     },
+    "blur": {
+      "glass": { "$value": "{primitive.blur.glass}", "$type": "dimension" },
+      "panel": { "$value": "{primitive.blur.panel}", "$type": "dimension" },
+      "hotbar": { "$value": "{primitive.blur.hotbar}", "$type": "dimension" }
+    },
     "motion": {
       "press": { "$value": "{primitive.motion.press}", "$type": "duration" },
       "portal": { "$value": "{primitive.motion.portal}", "$type": "duration" },
       "toast": { "$value": "{primitive.motion.toast}", "$type": "duration" },
+      "glint": { "$value": "{primitive.motion.glint}", "$type": "duration" },
       "stagger-step": { "$value": "{primitive.motion.stagger-step}", "$type": "duration" },
       "ease-voxel": { "$value": "{primitive.motion.ease-voxel}", "$type": "cubicBezier" }
     }
   },
   "component": {
     "card": {
-      "radius": { "$value": "{primitive.radius.voxel}", "$type": "dimension" },
+      "radius": { "$value": "{primitive.radius.card}", "$type": "dimension" },
       "border-width": { "$value": "{primitive.border.chalk}", "$type": "dimension" },
       "padding-x": { "$value": "{primitive.space.4}", "$type": "dimension" },
       "padding-y": { "$value": "{primitive.space.3}", "$type": "dimension" },
@@ -140,9 +310,9 @@
       "shadow-offset-active": { "$value": "2px", "$type": "dimension" }
     },
     "hotbar": {
-      "slot-size": { "$value": "48px", "$type": "dimension" },
-      "gap": { "$value": "{primitive.space.2}", "$type": "dimension" },
-      "frame-color": { "$value": "{primitive.mc.torch}", "$type": "color" }
+      "slot-size": { "$value": "44px", "$type": "dimension" },
+      "gap": { "$value": "{primitive.space.1}", "$type": "dimension" },
+      "frame-color": { "$value": "{primitive.mc.creaking-pastel}", "$type": "color" }
     },
     "touch": {
       "min": { "$value": "44px", "$type": "dimension" }
@@ -150,10 +320,11 @@
     "focus": {
       "width": { "$value": "{primitive.border.focus}", "$type": "dimension" },
       "offset": { "$value": "2px", "$type": "dimension" },
-      "color": { "$value": "{primitive.mc.torch}", "$type": "color" }
+      "color": { "$value": "{primitive.mc.creaking-ink}", "$type": "color" }
     },
     "layout": {
-      "scroll-padding-top": { "$value": "5rem", "$type": "dimension" },
+      "scroll-padding-top": { "$value": "5.5rem", "$type": "dimension" },
+      "scroll-padding-bottom": { "$value": "10.5rem", "$type": "dimension" },
       "feed-max-width": { "$value": "680px", "$type": "dimension" }
     }
   }

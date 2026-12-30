@@ -12,7 +12,6 @@ export type EmbedMediaKind = 'embed' | 'image' | 'audio' | 'video' | 'text';
 export const LOCALE_STORAGE_KEY = 'hwgh_locale';
 export const ADVANCEMENTS_STORAGE_KEY = 'hwgh_advancements_seen';
 
-const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|avif)$/i;
 const AUDIO_EXT_RE = /\.(mp3|wav|ogg|flac|m4a)$/i;
 const VIDEO_EXT_RE = /\.(mp4|webm|mov)$/i;
@@ -103,20 +102,55 @@ export function buildAdvancement(id: AdvancementId, dict: I18nDict): Advancement
     portal: {
       title: dict.advancement.portalUnlockedTitle,
       description: dict.advancement.portalUnlockedDesc,
-      motifId: 'compass',
+      motifId: 'nether-portal',
     },
     hotbar: {
       title: dict.advancement.hotbarUnlockedTitle,
       description: dict.advancement.hotbarUnlockedDesc,
-      motifId: 'torch-lantern',
+      motifId: 'creaking-heart',
     },
     qr: {
       title: dict.advancement.qrUnlockedTitle,
       description: dict.advancement.qrUnlockedDesc,
-      motifId: 'crafting-bench',
+      motifId: 'compass',
     },
   };
   return { id, tag: dict.advancement.eyebrow, ...map[id] };
+}
+
+export function buildActionToast(
+  kind: 'copyLink' | 'nowPlaying' | 'musicPaused',
+  dict: I18nDict,
+  trackTitle?: string,
+): AdvancementPayload {
+  if (kind === 'copyLink') {
+    return {
+      id: `copy-${Date.now()}`,
+      tag: dict.advancement.eyebrow,
+      title: dict.advancement.copyLinkTitle,
+      description: dict.advancement.copyLinkDesc,
+      motifId: 'name-tag',
+      repeatable: true,
+    };
+  }
+  if (kind === 'nowPlaying') {
+    return {
+      id: `music-on-${Date.now()}`,
+      tag: dict.advancement.eyebrow,
+      title: dict.advancement.nowPlayingTitle.replace('{track}', trackTitle || 'Pale Garden Dusk'),
+      description: dict.advancement.nowPlayingDesc,
+      motifId: 'jukebox-disc',
+      repeatable: true,
+    };
+  }
+  return {
+    id: `music-off-${Date.now()}`,
+    tag: dict.advancement.eyebrow,
+    title: dict.advancement.musicPausedTitle,
+    description: dict.advancement.musicPausedDesc,
+    motifId: 'jukebox-disc',
+    repeatable: true,
+  };
 }
 
 export function inferEmbedPayload(item: LinkItem): {
@@ -133,57 +167,4 @@ export function inferEmbedPayload(item: LinkItem): {
   if (AUDIO_EXT_RE.test(cleanPath)) return { url: rawUrl, mediaKind: 'audio' };
   if (VIDEO_EXT_RE.test(cleanPath)) return { url: rawUrl, mediaKind: 'video' };
   return { url: rawUrl, mediaKind: 'embed', textContent: item.body };
-}
-
-function hasUnsafePath(candidate: string): boolean {
-  const cleanPath = candidate.split('?')[0]?.split('#')[0] ?? candidate;
-  return (
-    candidate.includes('\\') ||
-    CONTROL_CHAR_RE.test(candidate) ||
-    cleanPath.split('/').some((seg) => seg === '..')
-  );
-}
-
-/**
- * Validates same-origin or relative `/api/vault/...` signed page URLs, rejecting
- * raw and percent-encoded path traversal, backslashes, and control characters.
- */
-export function validateVaultPageUrl(raw: string): string | null {
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/\\')) return null;
-
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(trimmed);
-  } catch {
-    return null;
-  }
-  if (hasUnsafePath(trimmed) || hasUnsafePath(decoded)) return null;
-
-  let twiceDecoded = decoded;
-  try {
-    twiceDecoded = decodeURIComponent(decoded);
-  } catch {
-    // Keep once-decoded value when not double-encoded.
-  }
-  if (hasUnsafePath(twiceDecoded)) return null;
-
-  if (trimmed.startsWith('/api/vault/')) {
-    return decoded.startsWith('/api/vault/') ? trimmed : null;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    const sameOrigin = typeof window !== 'undefined' ? parsed.origin === window.location.origin : false;
-    if (
-      sameOrigin &&
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      parsed.pathname.startsWith('/api/vault/')
-    ) {
-      return trimmed;
-    }
-  } catch {
-    return null;
-  }
-  return null;
 }

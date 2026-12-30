@@ -6,10 +6,10 @@ export function createSeedSiteConfig(): SiteConfig {
     profile: {
       displayName: 'Minh Đạt',
       handle: 'mdat.ths04',
-      bio: 'Chemistry student, independent builder, and late-night playlist curator. One hub for everything I make and follow.',
+      bio: 'Computer Science student, independent builder, and late-night playlist curator. One warm hub for everything I craft and follow.',
       bioTranslations: {
-        vi: 'Sinh viên hóa học, lập trình viên độc lập và người gom playlist đêm khuya.',
-        de: 'Chemiestudent, unabhängiger Entwickler und Kurator nächtlicher Playlists.',
+        vi: 'Sinh viên Khoa học máy tính, lập trình viên độc lập và người gom playlist đêm khuya.',
+        de: 'Informatikstudent, unabhängiger Entwickler und Kurator nächtlicher Playlists.',
       },
       avatarUrl: '/assets/media/avatar.gif',
       pageTitle: 'Minh Đạt (@mdat.ths04) · How Did We Get Here?',
@@ -70,6 +70,13 @@ export function createSeedSiteConfig(): SiteConfig {
         label: 'Email',
         audience: 'both',
       },
+      {
+        id: 'social-locket',
+        platform: 'locket',
+        url: 'https://locket.cam/mdat0409',
+        label: 'Locket',
+        audience: 'personal',
+      },
     ],
     statusEffects: [
       {
@@ -85,13 +92,13 @@ export function createSeedSiteConfig(): SiteConfig {
       },
       {
         id: 'chemist',
-        label: 'Chemist · Lab',
-        shortLabel: 'Chemist',
-        motifId: 'brewing-vial',
+        label: 'CS · Systems',
+        shortLabel: 'CS',
+        motifId: 'creaking-heart',
         tokenVar: '--mc-emerald',
         translations: {
-          vi: 'Hóa học · Lab',
-          de: 'Chemie · Labor',
+          vi: 'KHMT · Hệ thống',
+          de: 'Informatik · Systeme',
         },
       },
       {
@@ -121,12 +128,12 @@ export function createSeedSiteConfig(): SiteConfig {
       {
         id: 'section-social',
         biome: 'overworld',
-        title: 'Social Channels',
+        title: 'Ender Chest',
         titleTranslations: {
-          vi: 'Mạng xã hội',
-          de: 'Soziale Medien',
+          vi: 'Ender Chest',
+          de: 'Ender Chest',
         },
-        description: 'Where I share daily snapshots, thoughts, and clips.',
+        description: '',
         layout: 'list',
         audience: 'personal',
         enabled: true,
@@ -287,12 +294,12 @@ export function createSeedSiteConfig(): SiteConfig {
       {
         id: 'section-jukebox',
         biome: 'jukebox',
-        title: 'Jukebox & Playlists',
+        title: 'Jukebox',
         titleTranslations: {
-          vi: 'Âm nhạc & Playlist',
-          de: 'Jukebox & Playlists',
+          vi: 'Jukebox',
+          de: 'Jukebox',
         },
-        description: 'Late-night rotations across YouTube and Spotify.',
+        description: '',
         layout: 'list',
         audience: 'personal',
         enabled: true,
@@ -393,12 +400,12 @@ export function createSeedSiteConfig(): SiteConfig {
       {
         id: 'section-projects',
         biome: 'crafting-bench',
-        title: 'Selected Projects & Code',
+        title: 'Crafting Table',
         titleTranslations: {
-          vi: 'Dự án & Mã nguồn',
-          de: 'Projekte & Code',
+          vi: 'Crafting Table',
+          de: 'Crafting Table',
         },
-        description: 'Open-source Android, web, and AI software crafted in public.',
+        description: '',
         layout: 'list',
         audience: 'both',
         enabled: true,
@@ -495,12 +502,12 @@ export function createSeedSiteConfig(): SiteConfig {
       {
         id: 'section-credentials',
         biome: 'end-archive',
-        title: 'Credentials & Contact',
+        title: 'Enchanted Book',
         titleTranslations: {
-          vi: 'Thành tích & Liên hệ',
-          de: 'Zertifikate & Kontakt',
+          vi: 'Enchanted Book',
+          de: 'Enchanted Book',
         },
-        description: 'View-only redacted credential vault and direct contact.',
+        description: '',
         layout: 'list',
         audience: 'both',
         enabled: true,
@@ -546,7 +553,7 @@ export function createSeedSiteConfig(): SiteConfig {
             contactMeta: {
               fullName: 'Minh Đạt',
               email: 'contact@ths04.id.vn',
-              role: 'Chemistry Student & Independent Builder',
+              role: 'Computer Science Student & Independent Builder',
               location: 'Vietnam',
               website: 'https://ths04.id.vn',
               note: 'Available for collaborations, internships, and open-source software.',
@@ -558,7 +565,7 @@ export function createSeedSiteConfig(): SiteConfig {
     workOverrides: {
       displayName: 'Minh Đạt',
       handle: 'ths04mdat',
-      roleLine: 'Chemistry Student · Android & Full-Stack Builder',
+      roleLine: 'Computer Science Student · Android & Full-Stack Builder',
       bio: 'Building thoughtful native Android apps, Cloudflare edge hubs, and archival web experiences. Open to engineering collaborations and internships.',
       bioTranslations: {
         vi: 'Xây dựng ứng dụng Android native, nền tảng web trên Cloudflare và sản phẩm lưu trữ sáng tạo.',

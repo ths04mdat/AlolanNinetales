@@ -1,86 +1,65 @@
-# HowDidWeGetHere — Design Specification (*Nocturne Chalk*)
+# HowDidWeGetHere — Design Specification (*Pastel Chalk* v2 · *Pale Garden Sunset × Stained Glass*)
 
-> **Design Formula:** `Chalk & Pastel Slate` + **`Minecraft`** (*Torchlight Voxel* — 8/10 Overworld `/`, ~3/10 Recruiter `/work`)  
+> **Design Formula:** `Pastel Chalk v2 (Daylight Scenic)` + **`Minecraft`** (*Pale Garden Sunset × Stained Glass*)  
 > **Tech Stack:** `Vite 7, React 19, TypeScript, Tailwind CSS v4, Cloudflare Workers (Hono, D1, R2, KV)`  
 > **Target Domain:** `https://ths04.id.vn`  
-> **Reference:** `../_shared/nocturne-chalk/foundation.md` · `../_shared/nocturne-chalk/concepts.md` · `docs/superpowers/specs/2026-12-26-howdidwegethere-v3-design.md`
+> **Reference:** `../_shared/pastel-chalk/foundation.md` · `../_shared/pastel-chalk/concepts.md`
 
 ---
 
 ## 1. Product Spirit & 80/20 Rule
 
-* **Product Character:** A handcrafted, fast, personal Bio-Link Hub at `ths04.id.vn` named after Minecraft's secret Advancement (*"Have every effect applied at the same time"*). Warm, tactile pastel chalk on a living textured slate chalkboard — deeply personal on `/` while serene and recruiter-ready on `/work`.
-* **80% Familiar Utility:** Fast-scanning link cards, unmistakable external `<a href>` semantics, clear hierarchy, responsive mobile/desktop grids, 44×44px+ hit targets, crisp `Be Vietnam Pro` copy, and zero distracting clutter around small text.
-* **20% Storefront Storytelling (`Minecraft`):**
-  * **Overworld (`/` — 8/10):** Original powdery-chalk floating island diorama header, interactive 9-slot Chalk Hotbar (`1..9` keyboard shortcuts), clickable Status Effect filter chips, 12 assignable chalk-voxel item motifs, subtle torchlight warmth, and ephemeral *Advancement Made!* explorer toasts.
-  * **Crafting Bench (`/work` — ~3/10):** Runs on the same unified engine filtered to `work` / `both` with calm architectural slate, chalk-voxel stepped cards, restrained motif icons, zero noisy diorama clutter, and zero pop-up game toasts on direct recruiter entry.
+* **Product Character:** The flagship front-door Hub at `ths04.id.vn`, named after Minecraft's hardest secret Advancement (*"How Did We Get Here?"*). Set inside an original hand-drawn dry-pastel chalk **Pale Garden Biome at Golden Sunset** — cool silvery-gray Pale Oak canopies and draping pale moss frame warm golden-peach sky, glowing amber **Creaking Hearts**, mystical cyan **Soul Lanterns**, and sparse **Blue Orchids**.
+* **80% Familiar Linktree Utility:** Centered `680px` vertical rhythm, genuine `<a href>` external semantics, `>= 44×44px` hit targets, crisp `Be Vietnam Pro` typography, instant scanning, and zero clutter around copy.
+* **20% Living Minecraft Storytelling:**
+  * **Overworld (`/`):** Full-bleed Pale Garden Sunset scenic backdrop with gentle GPU parallax & ambient resin/chalk motes, **Minecraft Stained Glass** translucent link cards with diagonal corner reflections & Enchantment Glint hover, **Pale Oak Item Frame** avatar, inventory-slot collection headers (`Ender Chest`, `Jukebox`, `Crafting Table`, `Enchanted Book`), docked bottom **Full 9-Slot Minecraft HUD** (Armor + Hearts + Hunger + XP Bar + 9 slots), dual repeatable/one-time **Advancement Toasts**, and a legal **CC0 + Official Embed Ambient Jukebox**.
+  * **Crafting Bench (`/work`):** Same Pale Garden world veiled beneath serene Pale Mist Parchment (`78%`), muted audio by default, zero surprise pop-up game toasts on direct recruiter entry.
+  * **Chalk Studio (`/studio`):** Harmonized **Pale Birch & White Stained Glass** admin workspace (`[data-surface="studio"]`) with full live preview containment (`isPreview`-safe backdrop & HUD).
 
 ---
 
-## 2. Living Textured Chalkboard Surfaces (100% Opaque Matte)
+## 2. Scenic Surfaces, Minecraft Stained Glass & Polarity Isolates
 
-All surfaces are **100% opaque matte** (zero `backdrop-filter` / `backdrop-blur` glassmorphism). Organic chalkboard life comes from a tiled inline SVG chalk-dust overlay (`opacity: 0.035–0.045`, `pointer-events: none`) plus a subtle static torchlight radial warmth behind the top diorama.
-
-| Surface Role | Token | Overworld (`/`) | Crafting Bench (`/work`) | Nether / Portal Accent Surface |
-| :--- | :--- | :---: | :---: | :---: |
-| Primary Blackboard Canvas | `--chalk-board` | `#12151B` *(deep warm slate)* | `#101318` *(architectural dark slate)* | `#15121F` *(obsidian-plum slate)* |
-| Card Surface (Level 1) | `--chalk-card` | `#181C24` | `#161A21` | `#1C1829` |
-| Elevated Panel / Modal | `--chalk-card-elev` | `#1F242F` | `#1C212B` | `#241F35` |
-| Slot / Inset Tile | `--chalk-tile` | `#242A37` | `#212733` | `#2B2540` |
-| Active / Pressed Slot | `--chalk-tile-active` | `#2C3343` | `#282F3E` | `#342D4D` |
-| Isometric Hard Drop Shadow | `--chalk-shadow-hard` | `#080A0E` | `#07090C` | `#0A0812` |
-
----
-
-## 3. Hand-Rubbed Pastel Chalk Palette (`Minecraft` — WCAG 2.1 AAA Verified)
-
-Contrast ratios are measured against `#181C24` (`--chalk-card` on Overworld `/`):
-
-| Ink / Chalk Pastel | Token | Hex | Contrast on `#181C24` | Role in HowDidWeGetHere |
-| :--- | :--- | :---: | :---: | :--- |
-| Warm Chalk White | `--chalk-white` | `#F3EFE6` | **14.7 : 1 (AAA)** | Primary titles, card labels, main strokes |
-| Chalk Dust | `--chalk-dust` | `#BCB7AE` | **8.4 : 1 (AAA)** | Bio, subtitles, secondary labels |
-| Chalk Faint | `--chalk-faint` | `#928E86` | **5.2 : 1 (AA)** | Metadata, timestamps *(use `--chalk-dust` on `#2C3343`)* |
-| Ink on Pastel Fill | `--chalk-on-accent` | `#12151B` | **>= 8.5 : 1 (AAA)** | Text/icon on solid pastel chalk buttons |
-| **Torch Amber** | `--mc-torch` | `#F5C97B` | **10.9 : 1 (AAA)** | Primary CTA, active Hotbar frame, lantern glow, highlight |
-| **Diamond Chalk** | `--mc-diamond` | `#8BE3E8` | **11.5 : 1 (AAA)** | Music / Jukebox biome, featured embeds, links |
-| **Overworld Moss** | `--mc-grass` | `#A3DE94` | **10.8 : 1 (AAA)** | Social / Overworld biome, online status, live sync OK |
-| **Emerald Chalk** | `--mc-emerald` | `#82DBA8` | **10.2 : 1 (AAA)** | Achievements, completed projects, Recruiter verified badges |
-| **Redstone Pastel** | `--mc-redstone` | `#F29A9A` | **8.0 : 1 (AAA)** | Alerts, validation errors, live stream / urgent highlight |
-| **Nether Portal** | `--mc-portal` | `#CFAEF7` | **8.9 : 1 (AAA)** | Dimension switch (`/` ↔ `/work`), Advancement Toast, special modes |
+| Surface Role | Token | Value | Purpose |
+| :--- | :--- | :---: | :--- |
+| Pale Birch Mist Fallback | `--chalk-canvas` | `#F4F0EC` | Overscroll & pre-paint *(zero black)* |
+| Sunset Sky / Pale Mist Veil (`/`) | `--scenic-veil-top` / `--scenic-veil-mid` | `rgba(255,242,229,0.20)` / `rgba(247,243,238,0.26)` | Airy sunset haze + contrast floor |
+| Calm Recruiter Veil (`/work`) | `--scenic-veil-work` | `rgba(249, 246, 242, 0.78)` | Serene parchment with watercolor Pale Garden mist |
+| White Stained Glass Card | `--glass-stained-white` | `rgba(252, 249, 245, 0.80)` | `blur(14px) saturate(1.16)` *(solid `0.96` fallback)* |
+| Lit Hover / Elevated Panel Glass | `--glass-stained-hover` / `--glass-stained-panel` | `rgba(255,252,247,0.91)` / `rgba(253,250,246,0.94)` | Hover lift & dialog sheets |
+| Recessed Inventory Slot | `--glass-stained-slot` | `rgba(237, 231, 225, 0.88)` | `#EDE7E1` chalk-beveled item recess |
+| Biome Stained Glass Tints | `--glass-amber` / `--glass-sky` / `--glass-lilac` / `--glass-mint` | Soft `82%–84%` tinted glass | Subtle stained-glass accents per biome |
+| Dusk Pale-Bark HUD / Toast | `--chalk-dusk` / `--hud-hotbar-glass` | `#332E38` *(94%)* / `rgba(54,49,60,0.82)` | Translucent smoky-stone Hotbar & tooltips |
+| Polarity-Safe Isolates | `--modal-scrim` · `--qr-bg`/`--qr-fg` · `--redaction-fill` | `rgba(38,34,43,0.48)` · `#FFFDF8`/`#1F1B24` · `#1F1B24` | Preserves modal contrast, QR scannability & Vault redaction |
 
 ---
 
-## 4. Typography (English Day 1, Full Vietnamese & German Diacritic Support)
+## 3. Verified Pastel Chalk Ink & Accent Palette (WCAG 2.1 AA/AAA)
 
-* **Display / Storefront (`>= 18px`):** `Patrick Hand` — warm chalk-handwriting feel with full Latin, Vietnamese, and German umlaut/ß coverage.
-* **UI & Body (`12px–16px`):** `Be Vietnam Pro` — clean readability in EN/VI/DE; `tabular-nums` enabled for analytics, event countdowns, and Hotbar slot indices.
-* **Mono (Coordinates / Badges / Slugs):** `JetBrains Mono` — Hotbar slot numbers `1..9`, Advancement tags, biome coordinates, and `ths04.id.vn/*` shortlinks.
+Verified through **`0.80` White Stained Glass over `0.26` Pale Mist Veil**, even over `#000000`:
 
----
-
-## 5. UI/UX Metaphor & Motion Mapping (`Minecraft`)
-
-| UI Component | `Minecraft` Metaphor | Concrete Expression |
-| :--- | :--- | :--- |
-| Primary Social Dock | 9-slot Hotbar | Square `48×48px` chalk-framed slots with corner indices `1..9`, Torch Amber focus frame, desktop `1`–`9` keyboard select + `Enter` |
-| Audience / Mode Switch | Nether Portal Switch | Compact Portal Pill toggling `/` (Overworld) ↔ `/work` (Crafting Bench) with `220ms` crossfade |
-| Header Bio Filters | Status Effects Row | Clickable pastel chips representing facets of *How Did We Get Here?* that filter/highlight tagged links |
-| Explorer Feedback | Advancement Toast | Ephemeral `sessionStorage` chalk toast on `/` only (suppressed on direct `/work` recruiter entries) |
-| Item Motifs (12) | Chalk-Voxel Items | Torch Lantern, Crafting Bench, Nether Portal, Diamond Ore, Emerald Gem, Jukebox Disc, Enchanted Book, Redstone Spark, Compass, Brewing Vial, Treasure Chest, Wolf Companion |
-| Empty States | Minimal Chalk Sketch | Clean pastel-outlined voxel sketch on slate with clear action |
-| Motion Language | Block Placement | Crisp hover lift `translate(-1px, -1px)` / shadow `5px 5px 0`, firm press `translate(2px, 2px)` / shadow `2px 2px 0` (`110ms` ease-out); disabled under `prefers-reduced-motion: reduce` |
+| Role | Pastel Fill Token | Fill Hex | Readable Ink Token | Ink Hex | Solid / Worst-Case `#000` Glass |
+| :--- | :--- | :---: | :--- | :---: | :---: |
+| Primary Ink (Pale Bark) | — | — | `--ink-primary` | `#26222B` | **14.86 : 1** / **10.54 : 1 (AAA)** |
+| Secondary Ink (Ash Bark) | — | — | `--ink-secondary` | `#4E4754` | **8.50 : 1** / **6.03 : 1 (AA+)** |
+| Metadata Ink (Misty Lichen) | — | — | `--ink-muted` | `#5B5461` | **6.93 : 1** / **4.92 : 1 (AA)** |
+| Dry-Chalk Glass Lead Border | — | — | `--chalk-border` | `#776C66` | **4.85 : 1** / **3.44 : 1 (UI 1.4.11)** |
+| **Creaking Heart Amber *(Hero)*** | `--mc-creaking-pastel` | `#F7B963` | `--mc-creaking-ink` | `#7E4107` | **7.56 : 1** / **5.36 : 1** *(On Dusk: 8.00:1)* |
+| **Soul Lantern Cyan *(Mystic)*** | `--mc-soul-pastel` | `#6CE4F2` | `--mc-soul-ink` | `#0E5D6D` | **7.49 : 1** / **5.30 : 1** *(On Dusk: 9.72:1)* |
+| **XP Meadow Lime** | `--mc-xp-pastel` | `#A3DE7E` | `--mc-xp-ink` | `#265D28` | **7.47 : 1** / **5.30 : 1** |
+| **Emerald Moss** | `--mc-emerald-pastel` | `#82D8AA` | `--mc-emerald-ink` | `#155E3B` | **7.42 : 1** / **5.26 : 1** |
+| **Eyeblossom Heart** | `--mc-heart-pastel` | `#F598AC` | `--mc-heart-ink` | `#942B4F` | **7.36 : 1** / **5.22 : 1** |
+| **Enchanted Lilac** | `--mc-enchant-pastel` | `#C8A2F5` | `--mc-enchant-ink` | `#5D3792` | **8.24 : 1** / **5.85 : 1** |
 
 ---
 
-## 6. Design Acceptance Checklist
+## 4. Design Acceptance Checklist
 
-- [ ] 100% opaque matte slate surfaces; **0 occurrences** of `backdrop-filter` / `backdrop-blur`.
-- [ ] **0 hardcoded** `#hex` or `rgba(...)` color literals inside `src/components/` (100% `design-tokens.css` variables).
-- [ ] Primary text & pastel chalk accents `>= 7.0:1` (WCAG AAA); metadata `>= 4.5:1` (WCAG AA); non-text UI/borders `>= 3.0:1`.
-- [ ] All interactive controls `>= 44×44px` touch target; all external links use semantic `<a href="..." target="_blank" rel="noopener noreferrer me">`.
-- [ ] Small icons (`16–24px`) use clean vector geometry (`stroke-width: 1.75`, rounded caps/joins) with zero heavy SVG turbulence filters.
-- [ ] Chalk dust texture (`opacity <= 4.5%`) applied only on large blackboard surfaces; small-text zones stay crisp.
-- [ ] Full English Day-1 polish with seamless Vietnamese/German diacritic rendering when additional locales are enabled.
-- [ ] `prefers-reduced-motion: reduce` disables ambient drift, portal crossfade, and micro-bounces.
+- [ ] Zero `#000000` or `#12151B` dark blackboard surfaces anywhere in public CSS.
+- [ ] **0 hardcoded** `#hex` or `rgba(...)` literals inside `src/components/`.
+- [ ] All inks verified `>= 4.5:1` and borders `>= 3.0:1` through alpha-composited Stained Glass over worst-case dark pixels.
+- [ ] `@supports not (backdrop-filter)` and `@media (prefers-reduced-transparency: reduce)` solid-cream fallbacks active.
+- [ ] `prefers-reduced-motion: reduce` stops parallax, Enchantment Glint, spinning disc, and floating motes while keeping Advancement Toasts visible statically.
+- [ ] Floating 9-slot HUD fits `390px` mobile with `0px` horizontal overflow; tooltip renders cleanly above the Armor/Hearts/XP vitals bar; `scroll-padding-bottom` prevents Focus Not Obscured.
+- [ ] Public initial JS stays `<= 95 KiB` gzip / `<= 80 KiB` Brotli; every `.tsx` stays `<= 400` lines.
 - [ ] Footer displays Mojang disclaimer verbatim: *"Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft."*

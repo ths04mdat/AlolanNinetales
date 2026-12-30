@@ -1,11 +1,12 @@
 import { resolveLocalizedText } from '../../../shared/i18n';
-import en from '../../i18n/en.json';
+import { useI18n } from '../../lib/i18nContext';
 import {
   CardActionCue,
   CardPrimaryTrigger,
   CardVisualThumb,
   EventFooterMeta,
   ShareDotsButton,
+  resolveBiomeGlassClass,
   resolveEffectiveAction,
   resolveHighlightClass,
   type BaseCardProps,
@@ -16,7 +17,9 @@ export function SingleSpotlightCard({
   biome,
   locale = 'en',
   handlers,
+  index = 0,
 }: BaseCardProps) {
+  const dict = useI18n();
   const title = resolveLocalizedText(item.title, item.titleTranslations, locale);
   const subtitle = item.subtitle
     ? resolveLocalizedText(item.subtitle, item.subtitleTranslations, locale)
@@ -26,18 +29,19 @@ export function SingleSpotlightCard({
     : undefined;
   const effectiveAction = resolveEffectiveAction(item);
   const highlightClass = resolveHighlightClass(item.highlight);
+  const glassTint = resolveBiomeGlassClass(biome, index);
   const ctaText =
     item.ctaLabel ??
     (effectiveAction.kind === 'embed'
-      ? en.cards.playInline
+      ? dict.cards.playInline
       : effectiveAction.kind === 'vault'
-        ? en.cards.viewDocument
-        : en.cards.openExternal);
+        ? dict.cards.viewDocument
+        : dict.cards.openExternal);
 
   return (
     <article
       data-display-mode="single"
-      className={`mc-voxel-card relative overflow-hidden bg-[var(--chalk-card-elev)] ${highlightClass}`.trim()}
+      className={`mc-voxel-card relative overflow-hidden ${glassTint} ${highlightClass}`.trim()}
     >
       <CardPrimaryTrigger
         item={item}

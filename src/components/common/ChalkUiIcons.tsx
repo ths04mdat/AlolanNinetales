@@ -161,7 +161,7 @@ export const SealCheck = makeIcon((filled) => (
     />
     <path
       d="M8.8 12.2l2.2 2.2 4.4-4.4"
-      stroke={filled ? 'var(--chalk-board)' : 'currentColor'}
+      stroke={filled ? 'var(--chalk-on-accent)' : 'currentColor'}
     />
   </>
 ));

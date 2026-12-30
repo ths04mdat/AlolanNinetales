@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { WarningCircle } from './modalIcons';
 import { detectSmartEmbed } from '../../../shared/embedAndShare';
 import { sanitizeExternalUrl, sanitizeImageUrl } from '../../../shared/sanitize';
-import en from '../../i18n/en.json';
+import { useI18n } from '../../lib/i18nContext';
 import { ChalkExternalIcon } from '../common/ChalkIcons';
 import { ModalShell } from '../common/ModalShell';
 import { SafeImage } from '../common/SafeImage';
@@ -24,13 +24,6 @@ export interface MediaEmbedModalProps {
   textContent?: string;
   labels?: Partial<MediaEmbedModalLabels>;
 }
-
-const DEFAULT_LABELS: MediaEmbedModalLabels = {
-  close: en.modals.close,
-  mediaSandboxNote: en.modals.mediaSandboxNote,
-  openProvider: en.modals.openProvider,
-  blockedMessage: 'This media link could not be loaded safely.',
-};
 
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
 const TEXT_CONTROL_CHAR_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -108,7 +101,17 @@ export function MediaEmbedModal({
   textContent,
   labels,
 }: MediaEmbedModalProps) {
-  const copy = useMemo(() => ({ ...DEFAULT_LABELS, ...labels }), [labels]);
+  const dict = useI18n();
+  const copy = useMemo<MediaEmbedModalLabels>(
+    () => ({
+      close: dict.modals.close,
+      mediaSandboxNote: dict.modals.mediaSandboxNote,
+      openProvider: dict.modals.openProvider,
+      blockedMessage: dict.modals.unsafeMedia,
+      ...labels,
+    }),
+    [dict, labels],
+  );
   const safeFallbackUrl = useMemo(
     () => (fallbackUrl ? sanitizeExternalUrl(fallbackUrl) : null),
     [fallbackUrl],
@@ -157,7 +160,7 @@ export function MediaEmbedModal({
           rel="noopener noreferrer"
           className="min-h-11 px-4 inline-flex items-center gap-1.5 rounded-[var(--radius-voxel)] bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border border-[var(--mc-torch)] text-sm font-semibold"
         >
-          <span>Open link</span>
+          <span>{dict.cards.openExternal}</span>
           <ChalkExternalIcon className="w-4 h-4 shrink-0" aria-hidden={true} />
         </a>
       )}

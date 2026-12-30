@@ -253,11 +253,11 @@ describe('renderOgCardPngBase64', () => {
     expect(work).toBe('data:image/png;base64,iVBORw0KGgo=');
     expect(recorded[0].width).toBe(1200);
     expect(recorded[0].height).toBe(630);
-    expect(recorded[0].fillStyles).toContain('#12151B');
-    expect(recorded[0].fillStyles).toContain('#F5C97B');
+    expect(recorded[0].fillStyles).toContain('#F4F0EC');
+    expect(recorded[0].fillStyles).toContain('#7E4107');
     expect(recorded[0].texts).toContain('ths04.id.vn');
-    expect(recorded[1].fillStyles).toContain('#101318');
-    expect(recorded[1].fillStyles).toContain('#82DBA8');
+    expect(recorded[1].fillStyles).toContain('#F7F4F0');
+    expect(recorded[1].fillStyles).toContain('#155E3B');
     expect(recorded[1].texts).toContain('ths04.id.vn/work');
     expect(recorded[1].texts).toContain('Recruiter Minh Đạt');
 

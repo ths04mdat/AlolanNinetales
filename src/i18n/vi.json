@@ -12,8 +12,12 @@
     "label": "Chuyển chiều không gian",
     "overworld": "Overworld",
     "overworldShort": "Cá nhân",
+    "overworldBoss": "Quân Vương Rừng Bạc Hoàng Hôn",
+    "overworldBossShort": "Quân Vương Rừng Bạc",
     "work": "Crafting Bench",
     "workShort": "Công việc",
+    "workBoss": "Đại Nghệ Nhân Bàn Chế Tác",
+    "workBossShort": "Đại Nghệ Nhân",
     "switchToWork": "Chuyển sang chế độ Công việc",
     "switchToOverworld": "Chuyển sang chế độ Cá nhân",
     "dimensionHint": "Chuyển giữa trang cá nhân và trang tuyển dụng"
@@ -24,7 +28,12 @@
     "openLink": "Mở {label}",
     "keyboardHint": "Phím 1–9 để chọn · Enter để mở",
     "selectedAnnouncement": "Đã chọn ô {slot}: {label}",
-    "emptySlot": "Ô trống {slot}"
+    "emptySlot": "Ô trống {slot}",
+    "copyLink": "Sao chép liên kết trang",
+    "backToTop": "Lên đầu trang",
+    "musicPlay": "Giai Điệu Bất Tử",
+    "musicPause": "Tạm Dừng Nhạc",
+    "openOfficialOst": "Nhạc Minecraft OST chính chủ"
   },
   "statusEffects": {
     "label": "Lọc theo hiệu ứng trạng thái",
@@ -45,7 +54,13 @@
     "qrUnlockedTitle": "Map Unlocked",
     "qrUnlockedDesc": "Đã xem thẻ mã QR phấn vẽ.",
     "allUnlockedTitle": "How Did We Get Here?",
-    "allUnlockedDesc": "Đã mở khóa toàn bộ hiệu ứng khám phá trên bảng."
+    "allUnlockedDesc": "Đã mở khóa toàn bộ hiệu ứng khám phá trên bảng.",
+    "copyLinkTitle": "Đã gắn Name Tag",
+    "copyLinkDesc": "Đã sao chép liên kết vào bộ nhớ tạm.",
+    "nowPlayingTitle": "Đang phát: {track}",
+    "nowPlayingDesc": "Âm thanh không gian Pale Garden đã bật.",
+    "musicPausedTitle": "Jukebox tạm nghỉ",
+    "musicPausedDesc": "Đã tạm dừng nhạc nền."
   },
   "liveWidgets": {
     "spotifyLabel": "Jukebox",
@@ -84,14 +99,16 @@
     "slideIndicator": "Slide {current} / {total}",
     "priceNow": "Giá",
     "priceWas": "Giá gốc",
-    "dividerDefault": "Khu vực"
+    "dividerDefault": "Khu vực",
+    "dateUnavailable": "Chưa rõ ngày"
   },
   "modals": {
     "close": "Đóng hộp thoại",
     "dialogLabel": "Cửa sổ hộp thoại",
     "mediaSandboxNote": "Nhúng trong khung sandbox từ {provider}.",
     "openProvider": "Mở trên {provider}",
-    "loading": "Đang tải…"
+    "loading": "Đang tải…",
+    "unsafeMedia": "Không thể nhúng nội dung media này một cách an toàn."
   },
   "share": {
     "title": "Chia sẻ bảng này",
@@ -99,11 +116,14 @@
     "copyUrl": "Sao chép URL",
     "copiedUrl": "Đã sao chép liên kết",
     "qrLabel": "Mã QR cho {url}",
+    "qrTab": "Mã QR",
     "qrDownloadHint": "Quét bằng camera điện thoại để mở.",
     "shareVia": "Chia sẻ qua",
     "nativeShare": "Chia sẻ…",
     "shareItemTitle": "Chia sẻ {title}",
-    "shortlinkLabel": "Liên kết rút gọn"
+    "shortlinkLabel": "Liên kết rút gọn",
+    "messenger": "Messenger",
+    "messengerDesktop": "Messenger (Chép & Mở)"
   },
   "vault": {
     "title": "Kho chỉ xem",

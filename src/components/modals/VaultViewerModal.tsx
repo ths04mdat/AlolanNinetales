@@ -3,9 +3,63 @@ import { CaretLeft, CaretRight } from '../common/ChalkUiIcons';
 import { ShieldCheck, WarningCircle } from './modalIcons';
 import en from '../../i18n/en.json';
 import { fetchVaultMeta, type VaultMetaResponse } from '../../lib/apiClient';
-import { validateVaultPageUrl } from '../../lib/publicAppHelpers';
 import { ChalkLockIcon } from '../common/ChalkIcons';
 import { ModalShell } from '../common/ModalShell';
+
+const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
+
+function hasUnsafePath(candidate: string): boolean {
+  const cleanPath = candidate.split('?')[0]?.split('#')[0] ?? candidate;
+  return (
+    candidate.includes('\\') ||
+    CONTROL_CHAR_RE.test(candidate) ||
+    cleanPath.split('/').some((seg) => seg === '..')
+  );
+}
+
+/**
+ * Validates same-origin or relative `/api/vault/...` signed page URLs, rejecting
+ * raw and percent-encoded path traversal, backslashes, and control characters.
+ */
+export function validateVaultPageUrl(raw: string): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/\\')) return null;
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
+    return null;
+  }
+  if (hasUnsafePath(trimmed) || hasUnsafePath(decoded)) return null;
+
+  let twiceDecoded = decoded;
+  try {
+    twiceDecoded = decodeURIComponent(decoded);
+  } catch {
+    // Keep once-decoded value when not double-encoded.
+  }
+  if (hasUnsafePath(twiceDecoded)) return null;
+
+  if (trimmed.startsWith('/api/vault/')) {
+    return decoded.startsWith('/api/vault/') ? trimmed : null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    const sameOrigin = typeof window !== 'undefined' ? parsed.origin === window.location.origin : false;
+    if (
+      sameOrigin &&
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      parsed.pathname.startsWith('/api/vault/')
+    ) {
+      return trimmed;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 export interface VaultViewerModalLabels {
   viewOnlyBadge: string;

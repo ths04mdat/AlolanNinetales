@@ -65,7 +65,8 @@ export function LiveWidgetsStrip({
   const copy = mergeLabels(labels);
   const safeTrackUrl = spotify ? sanitizeExternalUrl(spotify.trackUrl) : null;
   const safeProfileUrl = github ? sanitizeExternalUrl(github.profileUrl) : null;
-  const cardSurfaceClass = surface === 'work' ? 'bg-[var(--chalk-card)]' : 'bg-[var(--chalk-card-elev)]';
+  const spotifyGlassClass = surface === 'work' ? 'mc-glass-sky' : 'mc-glass-soul';
+  const githubGlassClass = 'mc-glass-mint';
   const trackText = spotify ? (
     <>
       <span className="truncate">{spotify.trackName}</span>
@@ -79,14 +80,16 @@ export function LiveWidgetsStrip({
       className="flex flex-col gap-3 w-full"
     >
       {showSpotify && spotify && (
-        <div className={`mc-voxel-panel ${cardSurfaceClass} p-3 flex items-center gap-3`}>
-          <SafeImage
-            src={spotify.albumArtUrl}
-            alt=""
-            fallbackLabel={spotify.trackName}
-            fallbackIcon={<Disc className="w-5 h-5 text-[var(--mc-diamond)]" aria-hidden="true" />}
-            className="w-11 h-11 rounded-[var(--radius-voxel)] object-cover shrink-0 border border-[var(--chalk-line)]"
-          />
+        <div className={`mc-voxel-panel ${spotifyGlassClass} p-3 flex items-center gap-3`}>
+          <span className="mc-item-frame-mini w-12 h-12 shrink-0" data-size="sm">
+            <SafeImage
+              src={spotify.albumArtUrl}
+              alt=""
+              fallbackLabel={spotify.trackName}
+              fallbackIcon={<Disc className="w-5 h-5 text-[var(--ink-on-dusk)]" aria-hidden="true" />}
+              className="w-full h-full rounded-[2px] object-cover"
+            />
+          </span>
 
           <div className="min-w-0 flex-1">
             <p className="mc-mono m-0 flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[var(--mc-diamond)]">
@@ -116,10 +119,12 @@ export function LiveWidgetsStrip({
       )}
 
       {showGithub && github && (
-        <div className={`mc-voxel-panel ${cardSurfaceClass} p-3.5 flex flex-col gap-2.5`}>
+        <div className={`mc-voxel-panel ${githubGlassClass} p-3.5 flex flex-col gap-2.5`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <ChalkPlatformIcon name="github" className="w-4 h-4 text-[var(--mc-emerald)] shrink-0" />
+              <span aria-hidden="true" data-size="xs" className="mc-item-frame-mini w-8 h-8 text-[var(--ink-on-dusk)]">
+                <ChalkPlatformIcon name="github" className="w-4 h-4 shrink-0" />
+              </span>
               <span className="mc-mono text-xs uppercase tracking-wider text-[var(--mc-emerald)]">
                 {copy.githubLabel}
               </span>

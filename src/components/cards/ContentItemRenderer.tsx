@@ -1,14 +1,28 @@
-import { memo } from 'react';
+import { Suspense, lazy, memo } from 'react';
 import type { ContentType } from '../../../shared/schema';
-import { CarouselCard } from './CarouselCard';
-import { CardsFanCard } from './CardsFanCard';
 import { ClassicCard } from './ClassicCard';
 import { FeaturedCard } from './FeaturedCard';
-import { GridBentoCard } from './GridBentoCard';
-import { ProfileHighlightCard } from './ProfileHighlightCard';
-import { SingleSpotlightCard } from './SingleSpotlightCard';
-import { UniversalBlockCard } from './UniversalBlockCard';
 import type { BaseCardProps } from './cardShared';
+
+const CardsFanCard = lazy(() =>
+  import('./CardsFanCard').then((m) => ({ default: m.CardsFanCard })),
+);
+
+const GridBentoCard = lazy(() =>
+  import('./GridBentoCard').then((m) => ({ default: m.GridBentoCard })),
+);
+const CarouselCard = lazy(() =>
+  import('./CarouselCard').then((m) => ({ default: m.CarouselCard })),
+);
+const ProfileHighlightCard = lazy(() =>
+  import('./ProfileHighlightCard').then((m) => ({ default: m.ProfileHighlightCard })),
+);
+const SingleSpotlightCard = lazy(() =>
+  import('./SingleSpotlightCard').then((m) => ({ default: m.SingleSpotlightCard })),
+);
+const UniversalBlockCard = lazy(() =>
+  import('./UniversalBlockCard').then((m) => ({ default: m.UniversalBlockCard })),
+);
 
 const UNIVERSAL_BLOCK_TYPES: ReadonlySet<ContentType> = new Set([
   'divider',
@@ -23,22 +37,46 @@ function ContentItemRendererInner(props: BaseCardProps) {
   const { item } = props;
 
   if (UNIVERSAL_BLOCK_TYPES.has(item.contentType)) {
-    return <UniversalBlockCard {...props} />;
+    return (
+      <Suspense fallback={null}>
+        <UniversalBlockCard {...props} />
+      </Suspense>
+    );
   }
 
   switch (item.displayMode) {
     case 'featured':
       return <FeaturedCard {...props} />;
     case 'cards':
-      return <CardsFanCard {...props} />;
+      return (
+        <Suspense fallback={null}>
+          <CardsFanCard {...props} />
+        </Suspense>
+      );
     case 'grid':
-      return <GridBentoCard {...props} />;
+      return (
+        <Suspense fallback={null}>
+          <GridBentoCard {...props} />
+        </Suspense>
+      );
     case 'carousel':
-      return <CarouselCard {...props} />;
+      return (
+        <Suspense fallback={null}>
+          <CarouselCard {...props} />
+        </Suspense>
+      );
     case 'profile':
-      return <ProfileHighlightCard {...props} />;
+      return (
+        <Suspense fallback={null}>
+          <ProfileHighlightCard {...props} />
+        </Suspense>
+      );
     case 'single':
-      return <SingleSpotlightCard {...props} />;
+      return (
+        <Suspense fallback={null}>
+          <SingleSpotlightCard {...props} />
+        </Suspense>
+      );
     case 'classic':
     default:
       return <ClassicCard {...props} />;

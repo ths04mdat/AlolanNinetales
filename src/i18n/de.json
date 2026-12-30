@@ -12,8 +12,12 @@
     "label": "Dimension wechseln",
     "overworld": "Overworld",
     "overworldShort": "Privat",
+    "overworldBoss": "Souverän des Bleichen Horizonts",
+    "overworldBossShort": "Bleicher Souverän",
     "work": "Crafting Bench",
     "workShort": "Arbeit",
+    "workBoss": "Großmeister der Runenschmiede",
+    "workBossShort": "Großmeister",
     "switchToWork": "Zur Arbeitsansicht wechseln",
     "switchToOverworld": "Zur persönlichen Ansicht wechseln",
     "dimensionHint": "Zwischen privatem Hub und Recruiter-Ansicht wechseln"
@@ -24,7 +28,12 @@
     "openLink": "{label} öffnen",
     "keyboardHint": "Tasten 1–9 wählen · Enter öffnet",
     "selectedAnnouncement": "Slot {slot} ausgewählt: {label}",
-    "emptySlot": "Leerer Slot {slot}"
+    "emptySlot": "Leerer Slot {slot}",
+    "copyLink": "Profillink kopieren",
+    "backToTop": "Nach oben",
+    "musicPlay": "Unsterbliche Melodie",
+    "musicPause": "Melodie Pausieren",
+    "openOfficialOst": "Offizieller Minecraft-OST"
   },
   "statusEffects": {
     "label": "Nach Statuseffekt filtern",
@@ -45,7 +54,13 @@
     "qrUnlockedTitle": "Map Unlocked",
     "qrUnlockedDesc": "Die Kreide-QR-Karte angesehen.",
     "allUnlockedTitle": "How Did We Get Here?",
-    "allUnlockedDesc": "Alle Entdecker-Effekte auf dieser Tafel ausgelöst."
+    "allUnlockedDesc": "Alle Entdecker-Effekte auf dieser Tafel ausgelöst.",
+    "copyLinkTitle": "Namensschild geklippt",
+    "copyLinkDesc": "Link in die Zwischenablage kopiert.",
+    "nowPlayingTitle": "Läuft jetzt: {track}",
+    "nowPlayingDesc": "Pale-Garden-Klangwelt aktiv.",
+    "musicPausedTitle": "Jukebox pausiert",
+    "musicPausedDesc": "Hintergrundmusik pausiert."
   },
   "liveWidgets": {
     "spotifyLabel": "Jukebox",
@@ -84,14 +99,16 @@
     "slideIndicator": "Folie {current} von {total}",
     "priceNow": "Preis",
     "priceWas": "Vorher",
-    "dividerDefault": "Bereich"
+    "dividerDefault": "Bereich",
+    "dateUnavailable": "Datum nicht verfügbar"
   },
   "modals": {
     "close": "Dialog schließen",
     "dialogLabel": "Dialogfenster",
     "mediaSandboxNote": "In einer Sandbox von {provider} eingebettet.",
     "openProvider": "Auf {provider} öffnen",
-    "loading": "Wird geladen…"
+    "loading": "Wird geladen…",
+    "unsafeMedia": "Dieses Medium kann nicht sicher eingebettet werden."
   },
   "share": {
     "title": "Diese Tafel teilen",
@@ -99,11 +116,14 @@
     "copyUrl": "URL kopieren",
     "copiedUrl": "Link kopiert",
     "qrLabel": "QR-Code für {url}",
+    "qrTab": "QR-Code",
     "qrDownloadHint": "Mit der Handykamera scannen.",
     "shareVia": "Teilen über",
     "nativeShare": "Teilen…",
     "shareItemTitle": "{title} teilen",
-    "shortlinkLabel": "Direktlink"
+    "shortlinkLabel": "Direktlink",
+    "messenger": "Messenger",
+    "messengerDesktop": "Messenger (Kopieren & Öffnen)"
   },
   "vault": {
     "title": "Nur-Lese-Tresor",

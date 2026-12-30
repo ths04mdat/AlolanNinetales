@@ -1,11 +1,13 @@
+import { Suspense } from 'react';
 import { resolveLocalizedText } from '../../../shared/i18n';
-import en from '../../i18n/en.json';
+import { useI18n } from '../../lib/i18nContext';
 import {
   CardActionCue,
   CardPrimaryTrigger,
   CardVisualThumb,
-  EventFooterMeta,
+  LazyEventFooterMeta,
   ShareDotsButton,
+  resolveBiomeGlassClass,
   resolveEffectiveAction,
   resolveHighlightClass,
   type BaseCardProps,
@@ -16,24 +18,27 @@ export function ClassicCard({
   biome,
   locale = 'en',
   handlers,
+  index = 0,
 }: BaseCardProps) {
+  const dict = useI18n();
   const title = resolveLocalizedText(item.title, item.titleTranslations, locale);
   const subtitle = item.subtitle
     ? resolveLocalizedText(item.subtitle, item.subtitleTranslations, locale)
     : undefined;
   const effectiveAction = resolveEffectiveAction(item);
   const highlightClass = resolveHighlightClass(item.highlight);
+  const glassTint = resolveBiomeGlassClass(biome, index);
 
   return (
     <article
       data-display-mode="classic"
-      className={`mc-voxel-card flex items-center gap-1 pr-1.5 ${highlightClass}`.trim()}
+      className={`mc-voxel-card flex items-center gap-1 pr-1.5 ${glassTint} ${highlightClass}`.trim()}
     >
       <CardPrimaryTrigger
         item={item}
         effectiveAction={effectiveAction}
         handlers={handlers}
-        className="flex-1 min-w-0 min-h-14 flex items-center gap-3 px-3 py-2.5 text-[var(--chalk-white)] rounded-[var(--radius-voxel)]"
+        className="relative z-[2] flex-1 min-w-0 min-h-14 flex items-center gap-3 px-3 py-2.5 text-[var(--chalk-white)] rounded-[var(--radius-voxel)]"
       >
         <CardVisualThumb
           item={item}
@@ -59,13 +64,21 @@ export function ClassicCard({
             </span>
           )}
 
-          {item.actionType === 'embed' && (
-            <span className="text-[11px] text-[var(--mc-diamond)]">
-              {item.embedProvider ? `${item.embedProvider} · ${en.cards.playInline}` : en.cards.playInline}
+          {item.actionType === 'embed' &&
+            !(
+              subtitle?.toLowerCase().includes('play inline') ||
+              subtitle?.toLowerCase().includes(dict.cards.playInline.toLowerCase())
+            ) && (
+            <span className="text-[11px] font-semibold text-[var(--mc-diamond)]">
+              {item.embedProvider ? `${item.embedProvider} · ${dict.cards.playInline}` : dict.cards.playInline}
             </span>
           )}
 
-          {item.eventMeta && <EventFooterMeta eventMeta={item.eventMeta} className="mt-1" />}
+          {item.eventMeta && (
+            <Suspense fallback={null}>
+              <LazyEventFooterMeta eventMeta={item.eventMeta} className="mt-1" />
+            </Suspense>
+          )}
         </span>
 
         <CardActionCue action={effectiveAction} />

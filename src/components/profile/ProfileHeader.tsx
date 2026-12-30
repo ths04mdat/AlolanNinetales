@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { ArrowUpRight, MapPin } from '../common/ChalkUiIcons';
 import { resolveLocalizedText, type Locale } from '../../../shared/i18n';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
@@ -7,7 +8,10 @@ import type {
   WorkOverrides,
 } from '../../../shared/schema';
 import { SafeImage } from '../common/SafeImage';
-import { ChalkDioramaHeader } from '../minecraft/ChalkDioramaHeader';
+
+const ChalkDioramaHeader = lazy(() =>
+  import('../minecraft/ChalkDioramaHeader').then((m) => ({ default: m.ChalkDioramaHeader })),
+);
 
 export interface ProfileHeaderProps {
   profile: ProfileConfig;
@@ -49,44 +53,48 @@ export function ProfileHeader({
   const safeCtaUrl =
     isWork && workOverrides.ctaUrl ? sanitizeExternalUrl(workOverrides.ctaUrl) : null;
   const minecraftIntensity = isWork ? workOverrides.minecraftIntensity : 'full';
-  const showDiorama = isWork ? workOverrides.showDiorama : profile.dioramaEnabled;
+  const showBannerDiorama =
+    profile.headerStyle === 'banner' && (isWork ? workOverrides.showDiorama : profile.dioramaEnabled);
   const headerStyle = profile.headerStyle;
   const shapeClass = SHAPE_CLASS_MAP[profile.headerShape] ?? SHAPE_CLASS_MAP['voxel-oct'];
+  const panelGlassClass = isWork ? 'mc-glass-mint' : 'mc-glass-yellow';
 
   const renderIdentity = (align: 'center' | 'responsive') => (
     <div
-      className={`flex flex-col gap-1.5 ${
+      className={`flex flex-col gap-2 ${
         align === 'center'
           ? 'items-center text-center'
           : 'items-center text-center sm:items-start sm:text-left'
       }`}
     >
-      <h1 className="m-0 mc-display text-4xl sm:text-[42px] leading-[1.08] tracking-wide text-[var(--chalk-white)]">
+      <h1 className="m-0 mc-display text-4xl sm:text-[44px] leading-[1.05] tracking-wide text-[var(--chalk-white)]">
         {displayName}
       </h1>
 
       <div
-        className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm ${
+        className={`flex flex-wrap items-center gap-2 text-xs sm:text-sm ${
           align === 'center' ? 'justify-center' : 'justify-center sm:justify-start'
         }`}
       >
-        <span className="mc-mono text-[var(--mc-torch)]">@{handle}</span>
+        <span className="mc-mono font-semibold px-2.5 py-0.5 rounded-[var(--radius-voxel)] bg-[var(--glass-stained-amber)] border border-[var(--mc-torch)] text-[var(--mc-torch)]">
+          @{handle}
+        </span>
         {profile.location && (
-          <span className="inline-flex items-center gap-1 text-xs text-[var(--chalk-faint)]">
-            <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{profile.location}</span>
+          <span className="mc-mono inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--chalk-line)] text-xs text-[var(--chalk-dust)]">
+            <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--mc-diamond)]" aria-hidden="true" />
+            <span>{isWork ? profile.location : `Pale Garden · ${profile.location}`}</span>
           </span>
         )}
       </div>
 
       {roleLine && (
-        <span className="mc-mono text-xs px-2.5 py-0.5 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--chalk-line)] text-[var(--mc-emerald)]">
+        <span className="mc-mono text-xs px-2.5 py-0.5 rounded-[var(--radius-voxel)] bg-[var(--glass-stained-mint)] border border-[var(--mc-emerald)] text-[var(--mc-emerald)]">
           {roleLine}
         </span>
       )}
 
       {bio && (
-        <p className="m-0 mt-1 max-w-[54ch] text-sm sm:text-[15px] leading-relaxed text-[var(--chalk-dust)]">
+        <p className="m-0 mt-0.5 max-w-[54ch] text-sm sm:text-[15px] leading-relaxed text-[var(--chalk-dust)]">
           {bio}
         </p>
       )}
@@ -96,28 +104,48 @@ export function ProfileHeader({
           href={safeCtaUrl}
           target="_blank"
           rel="noopener noreferrer me"
-          className="mt-2 min-h-11 px-4 inline-flex items-center gap-1.5 text-sm font-semibold rounded-[var(--radius-voxel)] bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border border-[var(--mc-torch)] shadow-[3px_3px_0_var(--chalk-shadow-hard)]"
+          className="mc-stained-chip mc-glass-amber mt-2 min-h-11 px-4 inline-flex items-center gap-1.5 text-sm font-semibold rounded-[var(--radius-card)] text-[var(--mc-torch)] hover:border-[var(--mc-torch)] hover:bg-[var(--glass-stained-hover)] transition-colors"
         >
-          <span>{ctaLabel}</span>
-          <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="relative z-[1]">{ctaLabel}</span>
+          <ArrowUpRight className="relative z-[1] w-4 h-4 shrink-0" aria-hidden="true" />
         </a>
       )}
     </div>
   );
 
+  /**
+   * Hand-drawn Pale Oak Chalk Minecraft Item Frame around Avatar, preserving
+   * the 6 selectable headerShape silhouettes inside an unclipped drop-shadow wrapper.
+   */
   const renderAvatarFrame = (sizeClass: string) => (
-    <div
-      className={`relative shrink-0 [filter:drop-shadow(4px_4px_0_var(--chalk-shadow-hard))] ${sizeClass}`.trim()}
-    >
-      <div className={`w-full h-full p-[2px] bg-[var(--chalk-border)] ${shapeClass}`}>
-        <div className={`w-full h-full p-0.5 bg-[var(--chalk-card-elev)] ${shapeClass}`}>
-          <SafeImage
-            src={profile.avatarUrl}
-            alt={displayName}
-            fallbackLabel={displayName}
-            loading="eager"
-            className={`w-full h-full object-cover ${shapeClass}`}
-          />
+    <div className={`mc-item-frame shrink-0 ${sizeClass}`.trim()}>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-1 -left-1 w-2 h-2 rounded-[1px] bg-[var(--mc-creaking-pastel)] border border-[var(--mc-wood-ink)]"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-1 -right-1 w-2 h-2 rounded-[1px] bg-[var(--mc-soul-pastel)] border border-[var(--mc-wood-ink)]"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-1 -left-1 w-2 h-2 rounded-[1px] bg-[var(--mc-soul-pastel)] border border-[var(--mc-wood-ink)]"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-1 -right-1 w-2 h-2 rounded-[1px] bg-[var(--mc-creaking-pastel)] border border-[var(--mc-wood-ink)]"
+      />
+      <div className="mc-item-frame-inner">
+        <div className="w-full h-full [filter:drop-shadow(4px_4px_0_var(--chalk-shadow-hard))]">
+          <div className={`w-full h-full p-[1.5px] bg-[var(--chalk-border)] ${shapeClass}`}>
+            <SafeImage
+              src={profile.avatarUrl}
+              alt={displayName}
+              fallbackLabel={displayName}
+              loading="eager"
+              className={`w-full h-full object-cover ${shapeClass}`}
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -127,16 +155,18 @@ export function ProfileHeader({
     return (
       <section
         data-header-style="banner"
-        className={`flex flex-col items-center w-full ${className}`.trim()}
+        className={`mc-voxel-panel ${panelGlassClass} p-5 flex flex-col items-center w-full ${className}`.trim()}
       >
         <div className="w-full relative">
-          {showDiorama ? (
-            <ChalkDioramaHeader surface={surface} intensity={minecraftIntensity} />
+          {showBannerDiorama ? (
+            <Suspense fallback={<div className="w-full h-36 sm:h-44 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)]" />}>
+              <ChalkDioramaHeader surface={surface} intensity={minecraftIntensity} />
+            </Suspense>
           ) : (
-            <div className="w-full h-24 rounded-[var(--radius-voxel)] border-[1.5px] border-[var(--chalk-line)] bg-[var(--chalk-card-elev)] shadow-[4px_4px_0_var(--chalk-shadow-hard)]" />
+            <div className="w-full h-24 rounded-[var(--radius-voxel)] border-[1.5px] border-[var(--chalk-line)] bg-[var(--chalk-tile)]" />
           )}
           <div className="flex justify-center -mt-12 relative z-10">
-            {renderAvatarFrame('w-24 h-24 sm:w-28 sm:h-28')}
+            {renderAvatarFrame('w-28 h-28 sm:w-32 sm:h-32')}
           </div>
         </div>
         <div className="mt-3 w-full">{renderIdentity('center')}</div>
@@ -148,16 +178,9 @@ export function ProfileHeader({
     return (
       <section
         data-header-style="hero"
-        className={`mc-voxel-panel w-full p-5 sm:p-6 flex flex-col items-center gap-4 ${className}`.trim()}
+        className={`mc-voxel-panel ${panelGlassClass} w-full p-6 sm:p-7 flex flex-col items-center gap-4 ${className}`.trim()}
       >
-        {showDiorama && (
-          <ChalkDioramaHeader
-            surface={surface}
-            intensity={minecraftIntensity}
-            className="w-full"
-          />
-        )}
-        {renderAvatarFrame('w-28 h-28 sm:w-32 sm:h-32')}
+        {renderAvatarFrame('w-32 h-32 sm:w-36 sm:h-36')}
         {renderIdentity('center')}
       </section>
     );
@@ -167,13 +190,10 @@ export function ProfileHeader({
     return (
       <section
         data-header-style="cutout"
-        className={`mc-voxel-panel w-full p-5 sm:p-6 flex flex-col gap-4 ${className}`.trim()}
+        className={`mc-voxel-panel ${panelGlassClass} w-full p-5 sm:p-6 flex flex-col gap-4 ${className}`.trim()}
       >
-        {showDiorama && (
-          <ChalkDioramaHeader surface={surface} intensity={minecraftIntensity} />
-        )}
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-          {renderAvatarFrame('w-24 h-24 sm:w-28 sm:h-28')}
+          {renderAvatarFrame('w-28 h-28 sm:w-32 sm:h-32')}
           <div className="flex-1 min-w-0 w-full">{renderIdentity('responsive')}</div>
         </div>
       </section>
@@ -184,37 +204,23 @@ export function ProfileHeader({
     return (
       <section
         data-header-style="shape"
-        className={`flex flex-col items-center gap-4 w-full ${className}`.trim()}
+        className={`mc-voxel-panel ${panelGlassClass} w-full p-5 sm:p-6 flex flex-col items-center gap-4 ${className}`.trim()}
       >
-        {showDiorama && (
-          <ChalkDioramaHeader surface={surface} intensity={minecraftIntensity} />
-        )}
-        <div className="relative p-3">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-[var(--mc-torch)]"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-[var(--mc-portal)]"
-          />
-          {renderAvatarFrame('w-28 h-28 sm:w-32 sm:h-32')}
+        <div className="relative p-2">
+          {renderAvatarFrame('w-32 h-32 sm:w-36 sm:h-36')}
         </div>
         {renderIdentity('center')}
       </section>
     );
   }
 
-  // Default: 'classic'
+  // Default: 'classic' — Stained Glass Hero Card with Pale Oak Item Frame
   return (
     <section
       data-header-style="classic"
-      className={`flex flex-col items-center gap-3.5 w-full ${className}`.trim()}
+      className={`mc-voxel-panel ${panelGlassClass} w-full px-5 py-5 sm:px-7 sm:py-6 flex flex-col items-center gap-3.5 ${className}`.trim()}
     >
-      {showDiorama && (
-        <ChalkDioramaHeader surface={surface} intensity={minecraftIntensity} />
-      )}
-      {renderAvatarFrame('w-24 h-24 sm:w-28 sm:h-28')}
+      {renderAvatarFrame('w-28 h-28 sm:w-32 sm:h-32')}
       {renderIdentity('center')}
     </section>
   );

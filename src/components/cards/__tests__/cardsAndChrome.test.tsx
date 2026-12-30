@@ -201,7 +201,7 @@ describe('Card Display Modes & Semantic Link Invariants', () => {
         <ContentItemRenderer item={item} biome="overworld" handlers={handlers} />,
       );
 
-      const link = screen.getByRole('link', { name: /catalyst chronicles/i });
+      const link = await screen.findByRole('link', { name: /catalyst chronicles/i }, { timeout: 4000 });
       expect(link).toHaveAttribute('href', 'https://chronicles.ths04.id.vn');
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer me');
@@ -371,7 +371,8 @@ describe('CollectionSection — 4 Layouts & Scheduling Defense-in-Depth', () => 
       );
 
       expect(screen.getByRole('heading', { level: 2, name: 'Jukebox Shelf' })).toBeInTheDocument();
-      expect(screen.getByText('Jukebox')).toBeInTheDocument();
+      expect(screen.queryByText('Late-night rotations')).toBeNull();
+      expect(container.querySelector('.mc-item-frame-mini')).not.toBeNull();
       expect(container.querySelector(`[data-layout="${layout}"]`)).not.toBeNull();
 
       const links = screen.getAllByRole('link');
@@ -613,7 +614,7 @@ describe('ProfileHeader, TopBar & ProfileFooter', () => {
     expect(cta).toHaveAttribute('rel', 'noopener noreferrer me');
   });
 
-  it('renders TopBar with opaque board surface, PortalSwitch, and >= 44px Share button', async () => {
+  it('renders TopBar as a dedicated Blue Chalk Bossbar without duplicate Share/QR/Sound buttons', async () => {
     const user = userEvent.setup();
     const onSwitchSurface = vi.fn();
     const onShareProfile = vi.fn();
@@ -632,15 +633,14 @@ describe('ProfileHeader, TopBar & ProfileFooter', () => {
     );
 
     const header = container.querySelector('header');
-    expect(header?.className).toContain('bg-[var(--chalk-board)]');
+    expect(header?.querySelector('.mc-voxel-panel')).not.toBeNull();
+    expect(header?.querySelector('[data-bossbar="blue-chalk"]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /share profile/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /show qr code/i })).toBeNull();
 
-    const shareBtn = screen.getByRole('button', { name: /share profile/i });
-    expect(shareBtn.className).toContain('min-w-11');
-    expect(shareBtn.className).toContain('min-h-11');
-    await user.click(shareBtn);
-    expect(onShareProfile).toHaveBeenCalledTimes(1);
-
-    await user.click(screen.getByRole('button', { name: /crafting bench/i }));
+    const bossToggleBtn = screen.getByRole('button', { name: /sovereign of the pale horizon/i });
+    expect(bossToggleBtn.className).toContain('min-h-11');
+    await user.click(bossToggleBtn);
     expect(onSwitchSurface).toHaveBeenCalledWith('work');
   });
 

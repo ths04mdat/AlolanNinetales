@@ -187,7 +187,7 @@ export function VaultRedactionCanvas({
           <div
             key={`${safePageIndex}-${idx}`}
             aria-hidden={true}
-            className="pointer-events-none absolute bg-[var(--chalk-board)] border-[1.5px] border-[var(--mc-redstone)]"
+            className="pointer-events-none absolute bg-[var(--redaction-fill)] border-[1.5px] border-[var(--mc-redstone)]"
             style={{
               left: `${rect.x * 100}%`,
               top: `${rect.y * 100}%`,
@@ -200,7 +200,7 @@ export function VaultRedactionCanvas({
         {previewRect && (
           <div
             aria-hidden={true}
-            className="pointer-events-none absolute bg-[var(--chalk-board)] opacity-85 border-[1.5px] border-dashed border-[var(--mc-torch)]"
+            className="pointer-events-none absolute bg-[var(--redaction-fill)] opacity-85 border-[1.5px] border-dashed border-[var(--mc-torch)]"
             style={{
               left: `${previewRect.x * 100}%`,
               top: `${previewRect.y * 100}%`,
