@@ -10,8 +10,11 @@ import { MinecraftHudVitals } from './MinecraftHudVitals';
 export interface HotbarQuickActions {
   onCopyLink?: () => void;
   onToggleMusic?: () => void;
+  onToggleJukebox?: () => void;
   onOpenOfficialOst?: () => void;
   musicPlaying?: boolean;
+  jukeboxOpen?: boolean;
+  showMusicHint?: boolean;
   musicLabel?: string;
 }
 
@@ -210,7 +213,10 @@ export function ChalkHotbar({
     : 'relative z-20 flex flex-col items-center gap-1 w-full max-w-[568px] mx-auto px-2 pb-4 pt-1';
 
   const onPointerMoveSlot = (idx: number) => (e: MouseEvent) => {
-    setPreviewIndex(idx);
+    setPreviewIndex((prev) => {
+      if (prev !== idx && soundEnabled) playChalkTap('hover', true);
+      return idx;
+    });
     if (e.clientX || e.clientY) setPointerPos({ x: e.clientX, y: e.clientY });
   };
 
@@ -242,9 +248,14 @@ export function ChalkHotbar({
 
     const inner = (
       <>
-        <span aria-hidden="true" className={iconCls} />
+        <span aria-hidden="true" className={iconCls}>
+          {slot.spec.enchanted && <span className="mc-hotbar-glint" />}
+        </span>
         {slot.kind === 'music' && slot.playing && (
           <span aria-hidden="true" className="mc-note-pulse absolute top-0.5 right-1 z-[2] text-[10px] leading-none text-[var(--mc-soul-pastel)] font-bold">♪</span>
+        )}
+        {slot.kind === 'music' && !slot.playing && quickActions?.showMusicHint && (
+          <span aria-hidden="true" className="mc-music-hint-dot absolute top-1 right-1 z-[2]" />
         )}
         <span aria-hidden="true" className={`mc-mono absolute top-0.5 left-1 z-[2] text-[9px] leading-none font-medium ${selected ? 'text-[var(--mc-creaking-pastel)]' : 'text-[var(--ink-on-dusk)] opacity-70'}`}>
           {slot.spec.slotKey}
@@ -279,10 +290,12 @@ export function ChalkHotbar({
         data-showcase={slot.kind === 'showcase' ? 'true' : undefined}
         onClick={() => {
           setPreviewIndex(idx);
-          if (slot.kind === 'music') quickActions?.onToggleMusic?.();
-          else {
+          if (slot.kind === 'music') {
+            quickActions?.onToggleMusic?.();
+          } else if (slot.kind === 'copy') {
+            quickActions?.onCopyLink?.();
+          } else {
             playChalkTap('slot', soundEnabled);
-            if (slot.kind === 'copy') quickActions?.onCopyLink?.();
           }
         }}
         className={`mc-hotbar-slot relative inline-flex items-center justify-center ${sizeCls} text-[var(--ink-on-dusk)] cursor-pointer`}
@@ -325,8 +338,30 @@ export function ChalkHotbar({
 
       <div className="flex items-end gap-1 sm:gap-2.5 w-full">
         {slots[0] && (
-          <div data-offhand="left" className="mc-hud-frame mc-hud-offhand-frame shrink-0 p-[3px] sm:p-[5px]">
-            {renderSlot(slots[0], 0)}
+          <div className="shrink-0 flex flex-col items-center gap-1">
+            {quickActions?.onToggleJukebox && showVitals && (
+              <button
+                type="button"
+                data-jukebox-trigger="true"
+                aria-expanded={Boolean(quickActions.jukeboxOpen)}
+                aria-label={dict.jukebox.openMixer}
+                title={dict.jukebox.openMixer}
+                onClick={quickActions.onToggleJukebox}
+                className={`mc-hud-frame mc-hud-offhand-frame min-w-11 min-h-11 w-11 h-11 sm:w-[56px] sm:h-11 inline-flex items-center justify-center p-1.5 cursor-pointer transition-transform hover:-translate-y-0.5 ${
+                  quickActions.jukeboxOpen ? 'border-[var(--mc-creaking-pastel)]' : ''
+                }`.trim()}
+              >
+                <img
+                  src="/assets/chalk/motifs/jukebox-disc.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className={`w-7 h-7 object-contain select-none ${quickActions.musicPlaying ? 'mc-disc-spinning' : ''}`.trim()}
+                />
+              </button>
+            )}
+            <div data-offhand="left" className="mc-hud-frame mc-hud-offhand-frame shrink-0 p-[3px] sm:p-[5px]">
+              {renderSlot(slots[0], 0)}
+            </div>
           </div>
         )}
         <div className="flex-1 min-w-0 flex flex-col gap-1">

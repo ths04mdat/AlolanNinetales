@@ -50,175 +50,52 @@ export interface BiomeStyle {
   defaultMotif: ChalkMotifId;
 }
 
-export const CHALK_MOTIFS: readonly ChalkMotifSpec[] = [
-  {
-    id: 'torch-lantern',
-    label: 'Torch Lantern',
-    assetPath: '/assets/chalk/motifs/torch-lantern.webp',
-    tokenVar: '--mc-torch',
-    defaultBiome: 'overworld',
-  },
-  {
-    id: 'crafting-bench',
-    label: 'Crafting Bench',
-    assetPath: '/assets/chalk/motifs/crafting-bench.webp',
-    tokenVar: '--mc-torch',
-    defaultBiome: 'crafting-bench',
-  },
-  {
-    id: 'nether-portal',
-    label: 'Nether Portal',
-    assetPath: '/assets/chalk/motifs/nether-portal.webp',
-    tokenVar: '--mc-portal',
-    defaultBiome: 'nether-portal',
-  },
-  {
-    id: 'diamond-ore',
-    label: 'Diamond Ore',
-    assetPath: '/assets/chalk/motifs/diamond-ore.webp',
-    tokenVar: '--mc-diamond',
-    defaultBiome: 'jukebox',
-  },
-  {
-    id: 'emerald-gem',
-    label: 'Emerald Gem',
-    assetPath: '/assets/chalk/motifs/emerald-gem.webp',
-    tokenVar: '--mc-emerald',
-    defaultBiome: 'crafting-bench',
-  },
-  {
-    id: 'jukebox-disc',
-    label: 'Jukebox Disc',
-    assetPath: '/assets/chalk/motifs/jukebox-disc.webp',
-    tokenVar: '--mc-diamond',
-    defaultBiome: 'jukebox',
-  },
-  {
-    id: 'enchanted-book',
-    label: 'Enchanted Book',
-    assetPath: '/assets/chalk/motifs/enchanted-book.webp',
-    tokenVar: '--mc-portal',
-    defaultBiome: 'end-archive',
-  },
-  {
-    id: 'redstone-spark',
-    label: 'Redstone Spark',
-    assetPath: '/assets/chalk/motifs/redstone-spark.webp',
-    tokenVar: '--mc-redstone',
-    defaultBiome: 'redstone-lab',
-  },
-  {
-    id: 'compass',
-    label: 'Compass',
-    assetPath: '/assets/chalk/motifs/compass.webp',
-    tokenVar: '--mc-grass',
-    defaultBiome: 'overworld',
-  },
-  {
-    id: 'brewing-vial',
-    label: 'Brewing Vial',
-    assetPath: '/assets/chalk/motifs/brewing-vial.webp',
-    tokenVar: '--mc-emerald',
-    defaultBiome: 'end-archive',
-  },
-  {
-    id: 'treasure-chest',
-    label: 'Treasure Chest',
-    assetPath: '/assets/chalk/motifs/treasure-chest.webp',
-    tokenVar: '--mc-torch',
-    defaultBiome: 'crafting-bench',
-  },
-  {
-    id: 'wolf-companion',
-    label: 'Wolf Companion',
-    assetPath: '/assets/chalk/motifs/wolf-companion.webp',
-    tokenVar: '--chalk-white',
-    defaultBiome: 'overworld',
-  },
-  {
-    id: 'ender-chest',
-    label: 'Ender Chest',
-    assetPath: '/assets/chalk/motifs/ender-chest.webp',
-    tokenVar: '--mc-portal',
-    defaultBiome: 'overworld',
-  },
-  {
-    id: 'creaking-heart',
-    label: 'Creaking Heart',
-    assetPath: '/assets/chalk/motifs/creaking-heart.webp',
-    tokenVar: '--mc-torch',
-    defaultBiome: 'overworld',
-  },
-  {
-    id: 'name-tag',
-    label: 'Name Tag',
-    assetPath: '/assets/chalk/motifs/name-tag.webp',
-    tokenVar: '--mc-torch',
-    defaultBiome: 'crafting-bench',
-  },
-  {
-    id: 'feather-wind',
-    label: 'Wind Feather',
-    assetPath: '/assets/chalk/motifs/feather-wind.webp',
-    tokenVar: '--mc-diamond',
-    defaultBiome: 'overworld',
-  },
-] as const;
+const RAW_MOTIFS: ReadonlyArray<readonly [ChalkMotifId, string, string, BiomeId]> = [
+  ['torch-lantern', 'Torch Lantern', '--mc-torch', 'overworld'],
+  ['crafting-bench', 'Crafting Bench', '--mc-torch', 'crafting-bench'],
+  ['nether-portal', 'Nether Portal', '--mc-portal', 'nether-portal'],
+  ['diamond-ore', 'Diamond Ore', '--mc-diamond', 'jukebox'],
+  ['emerald-gem', 'Emerald Gem', '--mc-emerald', 'crafting-bench'],
+  ['jukebox-disc', 'Jukebox Disc', '--mc-diamond', 'jukebox'],
+  ['enchanted-book', 'Enchanted Book', '--mc-portal', 'end-archive'],
+  ['redstone-spark', 'Redstone Spark', '--mc-redstone', 'redstone-lab'],
+  ['compass', 'Compass', '--mc-grass', 'overworld'],
+  ['brewing-vial', 'Brewing Vial', '--mc-emerald', 'end-archive'],
+  ['treasure-chest', 'Treasure Chest', '--mc-torch', 'crafting-bench'],
+  ['wolf-companion', 'Wolf Companion', '--chalk-white', 'overworld'],
+  ['ender-chest', 'Ender Chest', '--mc-portal', 'overworld'],
+  ['creaking-heart', 'Creaking Heart', '--mc-torch', 'overworld'],
+  ['name-tag', 'Name Tag', '--mc-torch', 'crafting-bench'],
+  ['feather-wind', 'Wind Feather', '--mc-diamond', 'overworld'],
+];
+
+export const CHALK_MOTIFS: readonly ChalkMotifSpec[] = RAW_MOTIFS.map(([id, label, tokenVar, defaultBiome]) => ({
+  id,
+  label,
+  assetPath: `/assets/chalk/motifs/${id}.webp`,
+  tokenVar,
+  defaultBiome,
+}));
 
 const MOTIF_MAP: ReadonlyMap<ChalkMotifId, ChalkMotifSpec> = new Map(
   CHALK_MOTIFS.map((spec) => [spec.id, spec]),
 );
 
-export const BIOME_META: Record<BiomeId, BiomeStyle> = {
-  overworld: {
-    id: 'overworld',
-    label: 'Pale Garden',
-    tokenVar: '--mc-portal',
-    accentBorderVar: '--mc-portal',
-    surfaceVar: '--chalk-card',
-    defaultMotif: 'ender-chest',
-  },
-  jukebox: {
-    id: 'jukebox',
-    label: 'Jukebox',
-    tokenVar: '--mc-diamond',
-    accentBorderVar: '--mc-diamond',
-    surfaceVar: '--chalk-card',
-    defaultMotif: 'jukebox-disc',
-  },
-  'crafting-bench': {
-    id: 'crafting-bench',
-    label: 'Crafting Bench',
-    tokenVar: '--mc-torch',
-    accentBorderVar: '--mc-torch',
-    surfaceVar: '--chalk-card',
-    defaultMotif: 'crafting-bench',
-  },
-  'nether-portal': {
-    id: 'nether-portal',
-    label: 'Nether Portal',
-    tokenVar: '--mc-portal',
-    accentBorderVar: '--mc-portal',
-    surfaceVar: '--chalk-card-elev',
-    defaultMotif: 'nether-portal',
-  },
-  'redstone-lab': {
-    id: 'redstone-lab',
-    label: 'Redstone Lab',
-    tokenVar: '--mc-redstone',
-    accentBorderVar: '--mc-redstone',
-    surfaceVar: '--chalk-card',
-    defaultMotif: 'redstone-spark',
-  },
-  'end-archive': {
-    id: 'end-archive',
-    label: 'End Archive',
-    tokenVar: '--mc-emerald',
-    accentBorderVar: '--mc-emerald',
-    surfaceVar: '--chalk-card-elev',
-    defaultMotif: 'enchanted-book',
-  },
-};
+const RAW_BIOMES: ReadonlyArray<readonly [BiomeId, string, string, string, ChalkMotifId]> = [
+  ['overworld', 'Pale Garden', '--mc-portal', '--chalk-card', 'ender-chest'],
+  ['jukebox', 'Jukebox', '--mc-diamond', '--chalk-card', 'jukebox-disc'],
+  ['crafting-bench', 'Crafting Bench', '--mc-torch', '--chalk-card', 'crafting-bench'],
+  ['nether-portal', 'Nether Portal', '--mc-portal', '--chalk-card-elev', 'nether-portal'],
+  ['redstone-lab', 'Redstone Lab', '--mc-redstone', '--chalk-card', 'redstone-spark'],
+  ['end-archive', 'End Archive', '--mc-emerald', '--chalk-card-elev', 'enchanted-book'],
+];
+
+export const BIOME_META: Record<BiomeId, BiomeStyle> = Object.fromEntries(
+  RAW_BIOMES.map(([id, label, tokenVar, surfaceVar, defaultMotif]) => [
+    id,
+    { id, label, tokenVar, accentBorderVar: tokenVar, surfaceVar, defaultMotif },
+  ]),
+) as Record<BiomeId, BiomeStyle>;
 
 export function getChalkMotifSpec(id: ChalkMotifId): ChalkMotifSpec {
   return MOTIF_MAP.get(id) ?? CHALK_MOTIFS[0];

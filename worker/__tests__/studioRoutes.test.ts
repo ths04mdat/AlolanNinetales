@@ -649,6 +649,79 @@ describe('Studio media upload (POST /api/studio/media)', () => {
     );
     expect(emptyRes.status).toBe(400);
   });
+
+  it('accepts valid MP3/OGG/WAV audio uploads via kind=audio, supports HTTP Range streaming on /media/*, and rejects forged audio', async () => {
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
+    const prodEnv = makeTestEnv({ ENVIRONMENT: 'production' });
+
+    const mp3Bytes = new Uint8Array(64);
+    mp3Bytes.set([0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10], 0);
+    const oggBytes = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0x00, 0x02, 0x00, 0x00]);
+    const wavBytes = new Uint8Array([
+      0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45,
+    ]);
+
+    let uploadedMp3Url = '';
+    for (const [bytes, name, mime, expectedMime, expectedExt] of [
+      [mp3Bytes, 'dusk.mp3', 'audio/mpeg', 'audio/mpeg', 'mp3'],
+      [oggBytes, 'rain.ogg', 'audio/ogg', 'audio/ogg', 'ogg'],
+      [wavBytes, 'chime.wav', 'audio/wav', 'audio/wav', 'wav'],
+    ] as const) {
+      const form = new FormData();
+      form.append('file', new File([bytes], name, { type: mime }));
+      form.append('kind', 'audio');
+      const res = await app.fetch(
+        new Request('https://ths04.id.vn/api/studio/media', {
+          method: 'POST',
+          headers: { 'Cf-Access-Jwt-Assertion': validAdminJwt },
+          body: form,
+        }),
+        prodEnv,
+      );
+      expect(res.status).toBe(201);
+      const body = (await res.json()) as { key: string; url: string; contentType: string };
+      expect(body.key).toMatch(new RegExp(`^uploads/audio-[a-f0-9-]+\\.${expectedExt}$`));
+      expect(body.contentType).toBe(expectedMime);
+      if (expectedExt === 'mp3') uploadedMp3Url = body.url;
+    }
+
+    // Verify Range streaming returns 206 Partial Content with Accept-Ranges + Content-Range
+    const fullRes = await app.fetch(new Request(`https://ths04.id.vn${uploadedMp3Url}`), prodEnv);
+    expect(fullRes.status).toBe(200);
+    expect(fullRes.headers.get('Accept-Ranges')).toBe('bytes');
+
+    const rangeRes = await app.fetch(
+      new Request(`https://ths04.id.vn${uploadedMp3Url}`, {
+        headers: { Range: 'bytes=0-15' },
+      }),
+      prodEnv,
+    );
+    expect(rangeRes.status).toBe(206);
+    expect(rangeRes.headers.get('Accept-Ranges')).toBe('bytes');
+    expect(rangeRes.headers.get('Content-Range')).toBe('bytes 0-15/64');
+    expect((await rangeRes.arrayBuffer()).byteLength).toBe(16);
+
+    // Reject forged HTML/SVG disguised as audio/mpeg
+    const forgedForm = new FormData();
+    forgedForm.append(
+      'file',
+      new File([new TextEncoder().encode('<html>evil</html>')], 'fake.mp3', { type: 'audio/mpeg' }),
+    );
+    forgedForm.append('kind', 'audio');
+    const forgedRes = await app.fetch(
+      new Request('https://ths04.id.vn/api/studio/media', {
+        method: 'POST',
+        headers: { 'Cf-Access-Jwt-Assertion': validAdminJwt },
+        body: forgedForm,
+      }),
+      prodEnv,
+    );
+    expect(forgedRes.status).toBe(400);
+  });
 });
 
 describe('Studio vault, shortlinks, analytics, and avatar sync routes', () => {

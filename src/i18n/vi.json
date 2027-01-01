@@ -35,6 +35,23 @@
     "musicPause": "Tạm Dừng Nhạc",
     "openOfficialOst": "Nhạc Minecraft OST chính chủ"
   },
+  "jukebox": {
+    "title": "Jukebox Rừng Bạc",
+    "openMixer": "Mở bảng trộn âm thanh Jukebox",
+    "playingNow": "Đang phát · {track}",
+    "play": "Phát",
+    "pause": "Tạm dừng",
+    "moodsLabel": "Không gian âm thanh",
+    "presetDusk": "Hoàng Hôn Rừng Bạc",
+    "presetSoul": "Đêm Đèn Lồng Linh Hồn",
+    "presetRain": "Mưa Bụi Bạch Dương",
+    "presetCc0": "Piano CC0 Cổ Điển",
+    "melodyVolume": "Giai điệu",
+    "natureVolume": "Thiên nhiên Rừng Bạc",
+    "sfxVolume": "Hiệu ứng tương tác",
+    "testSfx": "Thử",
+    "copyrightNote": "100% tổng hợp Web Audio nguyên bản & CC0 · An toàn bản quyền"
+  },
   "statusEffects": {
     "label": "Lọc theo hiệu ứng trạng thái",
     "all": "Tất cả",

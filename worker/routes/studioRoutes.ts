@@ -35,6 +35,7 @@ export interface StudioRoutesOptions {
 
 const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const MAX_OG_PNG_BYTES = 2 * 1024 * 1024;
 const MAX_VAULT_PAGE_BYTES = 4 * 1024 * 1024;
 
@@ -42,6 +43,11 @@ const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
 const JPEG_MAGIC = [0xff, 0xd8, 0xff] as const;
 const RIFF_MAGIC = [0x52, 0x49, 0x46, 0x46] as const;
 const WEBP_MAGIC = [0x57, 0x45, 0x42, 0x50] as const;
+const WAVE_MAGIC = [0x57, 0x41, 0x56, 0x45] as const;
+const ID3_MAGIC = [0x49, 0x44, 0x33] as const;
+const OGG_MAGIC = [0x4f, 0x67, 0x67, 0x53] as const;
+const FTYP_MAGIC = [0x66, 0x74, 0x79, 0x70] as const;
+const M4A_BRANDS = new Set(['M4A ', 'M4B ', 'mp42', 'isom', 'dash']);
 const GIF87_MAGIC = [0x47, 0x49, 0x46, 0x38, 0x37, 0x61] as const;
 const GIF89_MAGIC = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61] as const;
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] as const;
@@ -146,14 +152,42 @@ function isSafeUtf8PlainText(bytes: Uint8Array): boolean {
   return true;
 }
 
+function detectAudioFile(
+  bytes: Uint8Array,
+): { contentType: 'audio/mpeg' | 'audio/ogg' | 'audio/wav' | 'audio/mp4'; ext: string } | null {
+  if (
+    matchesBytes(bytes, 0, ID3_MAGIC) ||
+    (bytes.byteLength >= 2 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0 && (bytes[1] & 0x06) !== 0x00)
+  ) {
+    return { contentType: 'audio/mpeg', ext: 'mp3' };
+  }
+  if (matchesBytes(bytes, 0, OGG_MAGIC)) {
+    return { contentType: 'audio/ogg', ext: 'ogg' };
+  }
+  if (bytes.byteLength >= 12 && matchesBytes(bytes, 0, RIFF_MAGIC) && matchesBytes(bytes, 8, WAVE_MAGIC)) {
+    return { contentType: 'audio/wav', ext: 'wav' };
+  }
+  if (bytes.byteLength >= 12 && matchesBytes(bytes, 4, FTYP_MAGIC)) {
+    const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+    if (M4A_BRANDS.has(brand)) {
+      return { contentType: 'audio/mp4', ext: 'm4a' };
+    }
+  }
+  return null;
+}
+
 function detectUploadedFile(
   bytes: Uint8Array,
-  kind: 'thumbnail' | 'file',
+  kind: 'thumbnail' | 'file' | 'audio',
   declaredMime: string,
 ): { contentType: string; ext: string } | null {
   const normalizedDeclared = declaredMime.split(';')[0]?.trim().toLowerCase() ?? '';
   if (normalizedDeclared && DISALLOWED_DECLARED_MIMES.has(normalizedDeclared)) {
     return null;
+  }
+
+  if (kind === 'audio') {
+    return detectAudioFile(bytes);
   }
 
   const raster = detectRasterImage(bytes);
@@ -400,13 +434,13 @@ export function createStudioRoutes(options: StudioRoutesOptions = {}) {
     }
 
     const rawKind = formData.get('kind');
-    let kind: 'thumbnail' | 'file';
+    let kind: 'thumbnail' | 'file' | 'audio';
     if (rawKind === null) {
       kind = 'thumbnail';
-    } else if (rawKind === 'thumbnail' || rawKind === 'file') {
+    } else if (rawKind === 'thumbnail' || rawKind === 'file' || rawKind === 'audio') {
       kind = rawKind;
     } else {
-      return c.json({ error: 'Invalid upload kind; expected "thumbnail" or "file"' }, 400);
+      return c.json({ error: 'Invalid upload kind; expected "thumbnail", "file", or "audio"' }, 400);
     }
 
     const fileEntry = formData.get('file');
@@ -414,7 +448,12 @@ export function createStudioRoutes(options: StudioRoutesOptions = {}) {
       return c.json({ error: 'Missing multipart file field' }, 400);
     }
 
-    const maxBytes = kind === 'thumbnail' ? MAX_THUMBNAIL_BYTES : MAX_FILE_BYTES;
+    const maxBytes =
+      kind === 'thumbnail'
+        ? MAX_THUMBNAIL_BYTES
+        : kind === 'audio'
+          ? MAX_AUDIO_BYTES
+          : MAX_FILE_BYTES;
     if (typeof fileEntry.size === 'number' && (fileEntry.size < 1 || fileEntry.size > maxBytes)) {
       return c.json(
         { error: `File size must be between 1 byte and ${maxBytes} bytes` },
@@ -435,7 +474,8 @@ export function createStudioRoutes(options: StudioRoutesOptions = {}) {
       return c.json({ error: 'Unsupported or disallowed file format' }, 400);
     }
 
-    const key = `uploads/${crypto.randomUUID()}.${detected.ext}`;
+    const prefix = kind === 'audio' ? 'uploads/audio-' : 'uploads/';
+    const key = `${prefix}${crypto.randomUUID()}.${detected.ext}`;
     await c.env.MEDIA.put(key, bytes, {
       httpMetadata: { contentType: detected.contentType },
     });

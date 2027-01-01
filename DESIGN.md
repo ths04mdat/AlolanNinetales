@@ -62,4 +62,5 @@ Verified through **`0.80` White Stained Glass over `0.26` Pale Mist Veil**, even
 - [ ] `prefers-reduced-motion: reduce` stops parallax, Enchantment Glint, spinning disc, and floating motes while keeping Advancement Toasts visible statically.
 - [ ] Floating 9-slot HUD fits `390px` mobile with `0px` horizontal overflow; tooltip renders cleanly above the Armor/Hearts/XP vitals bar; `scroll-padding-bottom` prevents Focus Not Obscured.
 - [ ] Public initial JS stays `<= 95 KiB` gzip / `<= 80 KiB` Brotli; every `.tsx` stays `<= 400` lines.
+- [ ] **Firefox / Gecko 60fps Parity:** Zero `background-position`/`box-shadow`/`filter` keyframe animations, zero tiled `<feTurbulence>` SVG filters on cards, GPU `translate3d` enchantment glint, and `@supports (-moz-appearance: none)` scroll fast-path active.
 - [ ] Footer displays Mojang disclaimer verbatim: *"Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft."*

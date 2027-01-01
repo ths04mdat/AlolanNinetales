@@ -31,7 +31,7 @@
 /* === PRE-BAKED 9-SLICE DRY-CHALK FRAME, STAINED GLASS GLINTS, ITEM FRAME & HUD CHALK ICONS === */
 :root {
   --chalk-frame-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M4.5 6.5 C19 4.2, 45 6.8, 59.5 5.2 C61.2 19, 58.3 46, 59.8 59 C45 61, 19 58.2, 5.2 59.5 C3.8 45, 6.2 19, 4.5 6.5 Z' fill='none' stroke='%23776C66' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M8 4.2 C25 6.4, 43 3.9, 57 6.8' fill='none' stroke='%23776C66' stroke-width='1.35' stroke-dasharray='11 4 6 5' stroke-linecap='round' opacity='0.72'/%3E%3Cpath d='M7 58.1 C22 60.2, 44 57.6, 57.5 59.4' fill='none' stroke='%23776C66' stroke-width='1.35' stroke-dasharray='13 5 5 4' stroke-linecap='round' opacity='0.66'/%3E%3C/svg%3E");
-  --chalk-grain-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='dust'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23dust)' opacity='0.055'/%3E%3C/svg%3E");
+  --chalk-grain-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='%23776C66' opacity='0.055'%3E%3Ccircle cx='11' cy='14' r='1.1'/%3E%3Ccircle cx='39' cy='8' r='0.9'/%3E%3Ccircle cx='71' cy='21' r='1.2'/%3E%3Ccircle cx='86' cy='43' r='0.9'/%3E%3Ccircle cx='24' cy='49' r='1.1'/%3E%3Ccircle cx='56' cy='38' r='0.8'/%3E%3Ccircle cx='14' cy='79' r='1'/%3E%3Ccircle cx='46' cy='72' r='1.2'/%3E%3Ccircle cx='79' cy='82' r='1'/%3E%3Ccircle cx='63' cy='61' r='0.8'/%3E%3C/g%3E%3C/svg%3E");
   /* Hand-drawn dry-chalk Stained Glass Pane corner glints: 3 stepped diagonal strokes (top-left) & 2 stepped strokes (bottom-right) */
   --chalk-glint-tl-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23FFFDF9' stroke-linecap='round'%3E%3Cpath d='M23 9.2 C21.2 10.6, 19.6 12.1, 18.2 13.7' stroke-width='3.6' opacity='0.92'/%3E%3Cpath d='M17.2 15.2 C15.4 16.8, 13.8 18.4, 12.4 20.1' stroke-width='3.4' opacity='0.86'/%3E%3Cpath d='M11.6 21.6 C10.4 22.9, 9.4 24.1, 8.4 25.3' stroke-width='3.1' opacity='0.78'/%3E%3Cpath d='M24.5 13.8 C20.5 17.5, 16.8 21.2, 13.2 25.1' stroke-width='1.4' stroke-dasharray='4 4 3 5' opacity='0.52'/%3E%3C/g%3E%3C/svg%3E");
   --chalk-glint-br-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23FFFDF9' stroke-linecap='round'%3E%3Cpath d='M27.6 18.8 C26 20.5, 24.4 22.1, 22.8 23.8' stroke-width='3.3' opacity='0.86'/%3E%3Cpath d='M21.8 24.8 C20.4 26.2, 19.1 27.4, 17.8 28.6' stroke-width='3.0' opacity='0.78'/%3E%3C/g%3E%3C/svg%3E");
@@ -144,7 +144,7 @@ body {
   object-fit: cover;
   object-position: center;
   display: block;
-  transform: translate3d(0, calc(var(--scenic-shift, 0px) * -1), 0) scale(1.035);
+  transform: translate3d(0, 0, 0) scale(1.035);
   will-change: transform;
 }
 
@@ -182,12 +182,13 @@ body {
   );
 }
 
-/* Floating glowing Creaking resin, pale chalk dust & XP motes */
+/* Floating glowing Creaking resin, pale chalk dust & XP motes (zero box-shadow blur for WebRender 60fps) */
 .mc-ambient-motes {
   inset: 0;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
 }
 
 [data-surface="work"] .mc-ambient-motes,
@@ -197,33 +198,47 @@ body {
 
 .mc-mote {
   position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 2px;
-  background-color: var(--mc-creaking-pastel);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--mc-creaking-pastel) 82%, transparent);
-  opacity: 0.52;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    var(--mc-creaking-pastel) 0%,
+    color-mix(in srgb, var(--mc-creaking-pastel) 55%, transparent) 44%,
+    transparent 74%
+  );
+  opacity: 0.62;
+  will-change: transform, opacity;
   animation: mc-mote-drift 11s ease-in-out infinite;
 }
 
 .mc-mote-soul {
-  width: 5px;
-  height: 5px;
-  background-color: var(--mc-soul-pastel);
-  box-shadow: 0 0 9px color-mix(in srgb, var(--mc-soul-pastel) 82%, transparent);
+  width: 11px;
+  height: 11px;
+  background: radial-gradient(
+    circle,
+    var(--mc-soul-pastel) 0%,
+    color-mix(in srgb, var(--mc-soul-pastel) 55%, transparent) 44%,
+    transparent 74%
+  );
 }
 
 .mc-mote-pale {
-  width: 5px;
-  height: 5px;
-  background-color: var(--chalk-card-elev);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--chalk-card-elev) 85%, transparent);
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(
+    circle,
+    var(--chalk-card-elev) 0%,
+    color-mix(in srgb, var(--chalk-card-elev) 60%, transparent) 45%,
+    transparent 74%
+  );
 }
 
 /* === COLORFUL MINECRAFT STAINED GLASS PANE CARDS & CHALK BORDERS === */
 .mc-voxel-card {
   position: relative;
   overflow: hidden;
+  contain: layout style;
   background-color: var(--card-glass-bg, var(--glass-stained-white));
   backdrop-filter: blur(var(--blur-glass, 14px)) saturate(1.22);
   -webkit-backdrop-filter: blur(var(--blur-glass, 14px)) saturate(1.22);
@@ -254,13 +269,13 @@ body {
     var(--chalk-glint-tl-uri),
     var(--chalk-glint-br-uri),
     var(--chalk-grain-uri);
-  background-size: 44px 44px, 36px 36px, 180px 180px;
+  background-size: 44px 44px, 36px 36px, 96px 96px;
   background-repeat: no-repeat, no-repeat, repeat;
   background-position: 3px 3px, calc(100% - 3px) calc(100% - 3px), 0 0;
   opacity: 0.72;
 }
 
-/* Pastel Enchantment Glint iridescent sweep on hover */
+/* Pastel Enchantment Glint iridescent sweep on hover (GPU translate3d) */
 .mc-voxel-card::after {
   content: "";
   position: absolute;
@@ -275,12 +290,13 @@ body {
     color-mix(in srgb, var(--mc-soul-pastel) 26%, transparent) 62%,
     transparent 84%
   );
-  transform: translateX(-118%);
+  transform: translate3d(-118%, 0, 0);
+  will-change: transform;
   transition: transform var(--motion-glint, 620ms) var(--motion-ease-voxel, ease-out);
 }
 
 .mc-voxel-card:hover {
-  transform: translate(-1px, -2px);
+  transform: translate3d(-1px, -2px, 0);
   background-color: color-mix(in srgb, var(--card-glass-bg, var(--glass-stained-white)) 88%, var(--chalk-card-elev));
   box-shadow:
     inset 0 0 0 4px color-mix(in srgb, var(--card-glass-rim, var(--mc-creaking-pastel)) 72%, transparent),
@@ -291,11 +307,11 @@ body {
 }
 
 .mc-voxel-card:hover::after {
-  transform: translateX(118%);
+  transform: translate3d(118%, 0, 0);
 }
 
 .mc-voxel-card:active {
-  transform: translate(1px, 1px);
+  transform: translate3d(1px, 1px, 0);
   box-shadow:
     inset 0 0 0 4px color-mix(in srgb, var(--card-glass-rim, var(--glass-stained-white-rim)) 58%, transparent),
     2px 2px 0 var(--chalk-shadow-step);
@@ -338,6 +354,7 @@ body {
 .mc-voxel-panel {
   position: relative;
   overflow: hidden;
+  contain: layout style;
   background-color: var(--card-glass-bg, var(--glass-stained-panel));
   backdrop-filter: blur(var(--blur-panel, 18px)) saturate(1.2);
   -webkit-backdrop-filter: blur(var(--blur-panel, 18px)) saturate(1.2);
@@ -593,6 +610,7 @@ body {
     color-mix(in srgb, var(--chalk-card-elev) 48%, transparent) 48%,
     transparent 78%
   );
+  will-change: transform, opacity;
   animation: mc-bossbar-sheen 4.6s ease-in-out infinite;
 }
 
@@ -684,7 +702,11 @@ body {
 .enchant-border {
   --card-glass-bg: var(--glass-stained-lilac);
   --card-glass-rim: var(--glass-stained-lilac-rim);
-  animation: mc-enchant-pulse 3.6s ease-in-out infinite;
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--glass-stained-lilac-rim) 58%, transparent),
+    inset 0 0 0 5.5px var(--glass-highlight),
+    0 0 0 1.5px color-mix(in srgb, var(--mc-enchant-pastel) 80%, transparent),
+    4px 4px 0 var(--chalk-shadow-step);
 }
 
 .mc-highlight-redstone-dot,
@@ -785,17 +807,15 @@ body {
 .mc-hotbar-item-firework { --hotbar-item-uri: var(--hotbar-item-firework); }
 .mc-hotbar-item-totem { --hotbar-item-uri: var(--hotbar-item-totem); }
 
-/* Enchantment Glint masked STRICTLY to the item silhouette (fast continuous pastel-violet shimmer) */
+/* Enchantment Glint masked STRICTLY to the item silhouette (pure GPU transform sweep — zero CPU repaints on Firefox & Chromium) */
 .mc-hotbar-item-enchanted {
-  filter:
-    drop-shadow(0 0 3px color-mix(in srgb, var(--mc-enchant-pastel) 78%, transparent))
-    drop-shadow(0 1.5px 1.5px color-mix(in srgb, var(--ink-primary) 50%, transparent));
+  filter: drop-shadow(0 1.5px 1.5px color-mix(in srgb, var(--ink-primary) 48%, transparent));
 }
 
-.mc-hotbar-item-enchanted::after {
-  content: "";
+.mc-hotbar-glint {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
   -webkit-mask-image: var(--hotbar-item-uri);
   mask-image: var(--hotbar-item-uri);
@@ -805,17 +825,24 @@ body {
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
   mask-position: center;
+}
+
+.mc-hotbar-glint::before {
+  content: "";
+  position: absolute;
+  inset: -65%;
+  pointer-events: none;
   background: repeating-linear-gradient(
-    -50deg,
-    color-mix(in srgb, var(--mc-enchant-ink) 42%, transparent) 0px,
-    color-mix(in srgb, var(--mc-enchant-pastel) 88%, transparent) 5px,
-    color-mix(in srgb, var(--ink-on-dusk) 82%, transparent) 8px,
-    color-mix(in srgb, var(--mc-enchant-pastel) 72%, transparent) 12px,
-    color-mix(in srgb, var(--mc-enchant-ink) 28%, transparent) 22px
+    -48deg,
+    color-mix(in srgb, var(--mc-enchant-ink) 28%, transparent) 0px,
+    color-mix(in srgb, var(--mc-enchant-pastel) 74%, transparent) 5px,
+    color-mix(in srgb, var(--ink-on-dusk) 68%, transparent) 8px,
+    color-mix(in srgb, var(--mc-enchant-pastel) 62%, transparent) 12px,
+    color-mix(in srgb, var(--mc-enchant-ink) 18%, transparent) 22px
   );
-  background-size: 220% 220%;
-  mix-blend-mode: screen;
-  animation: mc-item-enchant-glint 1.6s linear infinite;
+  opacity: 0.72;
+  will-change: transform;
+  animation: mc-item-enchant-glint 2.2s linear infinite;
 }
 
 /* Authentic Minecraft Item Hover Tooltip (Pastel Dusk × Enchanted Violet Frame) */
@@ -856,7 +883,8 @@ body {
 
 .mc-hud-gold-heart {
   background-image: var(--hud-icon-gold-heart);
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--mc-gold-heart-pastel) 72%, transparent));
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--mc-gold-heart-pastel) 68%, transparent));
+  will-change: opacity;
   animation: mc-gold-heart-glow 3.2s ease-in-out infinite;
 }
 
@@ -953,47 +981,53 @@ body {
 .mc-note-pulse {
   animation: mc-note-bob 1.8s ease-in-out infinite;
 }
-
-/* === KEYFRAMES === */
-@keyframes mc-enchant-pulse {
-  0%,
-  100% {
-    box-shadow:
-      inset 0 0 0 1.5px var(--glass-highlight),
-      0 0 0 1.5px color-mix(in srgb, var(--mc-enchant-pastel) 75%, transparent),
-      4px 4px 0 var(--chalk-shadow-step);
-  }
-  50% {
-    box-shadow:
-      inset 0 0 0 1.5px var(--glass-highlight),
-      0 0 0 1.5px color-mix(in srgb, var(--mc-soul-pastel) 82%, transparent),
-      4px 4px 0 var(--chalk-shadow-step);
-  }
+.mc-music-hint-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: var(--mc-creaking-pastel);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chalk-dusk) 80%, transparent);
+  animation: mc-redstone-blink 2.4s ease-in-out infinite;
+}
+.mc-jukebox-popover {
+  background-color: var(--glass-stained-panel);
+  backdrop-filter: blur(var(--blur-panel, 18px)) saturate(1.18);
+  -webkit-backdrop-filter: blur(var(--blur-panel, 18px)) saturate(1.18);
+  border: 1.5px solid var(--chalk-border);
+  border-radius: var(--radius-modal, 8px);
+  box-shadow:
+    inset 0 0 0 1.5px var(--glass-highlight),
+    4px 4px 0 var(--chalk-shadow-step),
+    0 14px 28px color-mix(in srgb, var(--ink-primary) 22%, transparent);
+}
+.mc-audio-slider {
+  accent-color: var(--mc-torch);
 }
 
+/* === KEYFRAMES (STRICTLY GPU-COMPOSITED transform / opacity ONLY — FIREFOX & CHROMIUM 60FPS) === */
 @keyframes mc-redstone-blink {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.52; transform: scale(0.86); }
 }
 
 @keyframes mc-portal-crossfade {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes mc-toast-slide {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes mc-block-rise {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes mc-mote-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0.24; }
-  50% { transform: translate3d(8px, -26px, 0) rotate(12deg); opacity: 0.68; }
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.28; }
+  50% { transform: translate3d(8px, -24px, 0); opacity: 0.72; }
 }
 
 @keyframes mc-disc-spin {
@@ -1002,24 +1036,46 @@ body {
 }
 
 @keyframes mc-note-bob {
-  0%, 100% { transform: translateY(0); opacity: 0.72; }
-  50% { transform: translateY(-3px); opacity: 1; }
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.72; }
+  50% { transform: translate3d(0, -3px, 0); opacity: 1; }
 }
 
 @keyframes mc-gold-heart-glow {
-  0%, 100% { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--mc-gold-heart-pastel) 60%, transparent)); }
-  50% { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--mc-gold-heart-pastel) 95%, transparent)); }
+  0%, 100% { opacity: 0.84; }
+  50% { opacity: 1; }
 }
 
 @keyframes mc-bossbar-sheen {
-  0%, 100% { transform: translateX(-120%); opacity: 0; }
+  0%, 100% { transform: translate3d(-120%, 0, 0); opacity: 0; }
   22% { opacity: 0.8; }
-  55% { transform: translateX(120%); opacity: 0; }
+  55% { transform: translate3d(120%, 0, 0); opacity: 0; }
 }
 
 @keyframes mc-item-enchant-glint {
-  from { background-position: 0% 0%; }
-  to { background-position: 100% 100%; }
+  from { transform: translate3d(-24%, -24%, 0); }
+  to { transform: translate3d(24%, 24%, 0); }
+}
+
+/* === FIREFOX (GECKO / WEBRENDER) 60FPS SCROLL & SHIMMER FAST PATH === */
+@supports (-moz-appearance: none) {
+  /* Avoid 25+ stacked scrolling backdrop-filter readbacks over the fixed scenic canvas while preserving full Stained Glass tints, corner glints, and chalk borders */
+  .mc-voxel-card,
+  .mc-voxel-panel,
+  .mc-collection-pill,
+  .mc-stained-chip {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: color-mix(in srgb, var(--card-glass-bg, var(--glass-stained-white-solid)) 91%, var(--chalk-card-elev));
+  }
+  .mc-hud-frame,
+  .mc-dusk-pill,
+  .mc-jukebox-popover {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .mc-scenic-img {
+    will-change: auto;
+  }
 }
 
 /* === FALLBACKS: NO BACKDROP-FILTER / REDUCED TRANSPARENCY === */
@@ -1027,7 +1083,8 @@ body {
   .mc-voxel-card,
   .mc-voxel-panel,
   .mc-collection-pill,
-  .mc-stained-chip {
+  .mc-stained-chip,
+  .mc-jukebox-popover {
     background-color: color-mix(in srgb, var(--card-glass-bg, var(--glass-stained-white-solid)) 88%, var(--chalk-card-elev));
   }
 }
@@ -1036,7 +1093,8 @@ body {
   .mc-voxel-card,
   .mc-voxel-panel,
   .mc-collection-pill,
-  .mc-stained-chip {
+  .mc-stained-chip,
+  .mc-jukebox-popover {
     background-color: color-mix(in srgb, var(--card-glass-bg, var(--glass-stained-white-solid)) 92%, var(--chalk-card-elev));
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -1075,7 +1133,8 @@ body {
   }
   .mc-voxel-card::after,
   .mc-bossbar-fill::after,
-  .mc-hotbar-item-enchanted::after {
+  .mc-hotbar-glint,
+  .mc-hotbar-glint::before {
     display: none !important;
   }
   .mc-highlight-enchant-border,
@@ -1087,6 +1146,7 @@ body {
   .mc-stagger-item,
   .mc-disc-spinning,
   .mc-note-pulse,
+  .mc-music-hint-dot,
   .mc-hud-gold-heart {
     animation: none !important;
   }

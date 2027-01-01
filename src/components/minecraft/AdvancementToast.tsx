@@ -1,4 +1,4 @@
-import { Trophy } from '../common/ChalkUiIcons';
+import { Trophy } from '../modals/modalIcons';
 import { getChalkMotifSpec, type ChalkMotifId } from '../../../shared/motifs';
 import { useI18n } from '../../lib/i18nContext';
 import { ChalkCloseIcon } from '../common/ChalkIcons';
@@ -58,7 +58,7 @@ export function AdvancementToast({
       aria-atomic="true"
       className={`mc-dusk-pill ${
         reducedMotion ? '' : 'mc-toast-enter'
-      } fixed top-[5.25rem] left-1/2 -translate-x-1/2 sm:top-4 sm:right-4 sm:left-auto sm:translate-x-0 z-50 flex items-center gap-3 max-w-[calc(100vw-1.5rem)] sm:max-w-[320px] w-[calc(100vw-1.5rem)] p-3`.trim()}
+      } fixed top-[5.25rem] left-1/2 -translate-x-1/2 sm:top-4 sm:right-5 sm:left-auto sm:translate-x-0 z-50 flex items-center gap-3.5 w-[calc(100vw-1.5rem)] sm:w-auto sm:min-w-[340px] sm:max-w-[min(460px,calc(100vw-2rem))] px-3.5 py-3`.trim()}
     >
       <span
         aria-hidden="true"
@@ -80,10 +80,10 @@ export function AdvancementToast({
         <p className="mc-mono m-0 text-[11px] font-semibold uppercase tracking-wider text-[var(--mc-creaking-pastel)]">
           {advancement.tag ?? dict.advancement.eyebrow}
         </p>
-        <p className="m-0 text-sm font-semibold text-[var(--ink-on-dusk)] truncate">
+        <p className="m-0 text-sm sm:text-[15px] font-semibold leading-snug text-[var(--ink-on-dusk)]">
           {advancement.title}
         </p>
-        <p className="m-0 text-xs text-[var(--ink-on-dusk)] opacity-85 leading-snug">
+        <p className="m-0 mt-0.5 text-xs text-[var(--ink-on-dusk)] opacity-85 leading-snug">
           {advancement.description}
         </p>
       </div>

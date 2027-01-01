@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import type { Locale } from '../../../shared/i18n';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
+import { playChalkTap } from '../../lib/chalkAudio';
 import { useI18n } from '../../lib/i18nContext';
 import {
   ChalkArrowUpIcon,
@@ -47,6 +48,7 @@ export function ProfileFooter({
     sanitizeExternalUrl(`mailto:${contactEmail}`) ?? `mailto:${DEFAULT_CONTACT_EMAIL}`;
 
   const handleBackToTop = () => {
+    playChalkTap('pageFlip', soundEnabled);
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }

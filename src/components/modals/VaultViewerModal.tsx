@@ -3,6 +3,7 @@ import { CaretLeft, CaretRight } from '../common/ChalkUiIcons';
 import { ShieldCheck, WarningCircle } from './modalIcons';
 import en from '../../i18n/en.json';
 import { fetchVaultMeta, type VaultMetaResponse } from '../../lib/apiClient';
+import { playChalkTap } from '../../lib/chalkAudio';
 import { ChalkLockIcon } from '../common/ChalkIcons';
 import { ModalShell } from '../common/ModalShell';
 
@@ -81,6 +82,7 @@ export interface VaultViewerModalProps {
   docId: string;
   title: string;
   surface: 'overworld' | 'work';
+  soundEnabled?: boolean;
   labels?: Partial<VaultViewerModalLabels>;
 }
 
@@ -108,6 +110,7 @@ export function VaultViewerModal({
   docId,
   title,
   surface,
+  soundEnabled = false,
   labels,
 }: VaultViewerModalProps) {
   const copy = useMemo(() => ({ ...DEFAULT_LABELS, ...labels }), [labels]);
@@ -263,7 +266,7 @@ export function VaultViewerModal({
       : '';
 
   return (
-    <ModalShell isOpen={isOpen} onClose={onClose} title={displayTitle} closeLabel={copy.close} maxWidthClass="max-w-3xl">
+    <ModalShell isOpen={isOpen} onClose={onClose} title={displayTitle} closeLabel={copy.close} soundEnabled={soundEnabled} maxWidthClass="max-w-3xl">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="mc-mono inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--mc-emerald)] text-[var(--mc-emerald)]">
@@ -333,7 +336,7 @@ export function VaultViewerModal({
             <button
               type="button"
               disabled={pageIndex === 0}
-              onClick={() => setPageIndex((prev) => Math.max(0, prev - 1))}
+              onClick={() => { playChalkTap('pageFlip', soundEnabled); setPageIndex((prev) => Math.max(0, prev - 1)); }}
               className="min-w-11 min-h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-voxel)] border-[1.5px] border-[var(--chalk-line)] bg-[var(--chalk-tile)] text-xs sm:text-sm font-medium text-[var(--chalk-white)] hover:border-[var(--mc-torch)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               <CaretLeft className="w-4 h-4 shrink-0" aria-hidden={true} />
@@ -347,7 +350,7 @@ export function VaultViewerModal({
             <button
               type="button"
               disabled={pageIndex >= totalPages - 1}
-              onClick={() => setPageIndex((prev) => Math.min(totalPages - 1, prev + 1))}
+              onClick={() => { playChalkTap('pageFlip', soundEnabled); setPageIndex((prev) => Math.min(totalPages - 1, prev + 1)); }}
               className="min-w-11 min-h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-voxel)] border-[1.5px] border-[var(--chalk-line)] bg-[var(--chalk-tile)] text-xs sm:text-sm font-medium text-[var(--chalk-white)] hover:border-[var(--mc-torch)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               <span>{copy.nextPage}</span>

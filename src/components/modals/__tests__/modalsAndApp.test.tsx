@@ -439,4 +439,30 @@ describe('PublicBioLinkApp & App', () => {
     fireEvent.click(screen.getByRole('link', { name: /open instagram/i }));
     expect(sendBeacon).not.toHaveBeenCalled();
   });
+
+  it('unlocks secret "How Did We Get Here?" advancement after completing all 4 core advancements on /', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const payload = makeBootstrap();
+      (window as Window & { __HOWDIDWEGETHERE_BOOTSTRAP__?: unknown })
+        .__HOWDIDWEGETHERE_BOOTSTRAP__ = payload;
+
+      // Pre-seed 3 of 4 core advancements, then trigger the 4th ('hotbar') on /.
+      window.sessionStorage.setItem(
+        'hwgh_advancements_seen',
+        JSON.stringify(['music', 'portal', 'qr']),
+      );
+
+      render(<App />);
+      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+
+      fireEvent.keyDown(window, { key: '1' });
+      expect(await screen.findByText(/quick draw/i)).toBeInTheDocument();
+
+      await vi.advanceTimersByTimeAsync(1900);
+      expect(await screen.findByText(/how did we get here\?/i)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

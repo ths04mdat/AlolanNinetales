@@ -316,7 +316,7 @@ export function rollbackStudioRevision(
 }
 
 export function uploadStudioMedia(
-  kind: 'thumbnail' | 'file',
+  kind: 'thumbnail' | 'file' | 'audio',
   file: Blob,
   signal?: AbortSignal,
 ): Promise<UploadMediaResponse> {

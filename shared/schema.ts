@@ -224,12 +224,23 @@ export const LiveWidgetsConfigSchema = z.object({
   githubUsername: z.string().trim().min(1).max(60).default('ths04mdat'),
 });
 
+export const AmbientPresetIdSchema = z.enum([
+  'pale-garden-dusk',
+  'soul-lantern-night',
+  'pale-rain-study',
+  'cc0-piano-track',
+]);
+
 export const ThemeConfigSchema = z.object({
   chalkDustOpacity: z.number().min(0).max(0.08).default(0.04),
   torchWarmthEnabled: z.boolean().default(true),
   showPortalSwitch: z.boolean().default(true),
   soundDefaultOn: z.boolean().default(false),
   showQrWidget: z.boolean().default(false),
+  ambientPreset: AmbientPresetIdSchema.default('pale-garden-dusk'),
+  ambientMusicVolume: z.number().min(0).max(1).default(0.45),
+  ambientNatureVolume: z.number().min(0).max(1).default(0.35),
+  sfxVolume: z.number().min(0).max(1).default(0.55),
   ambientAudioUrl: z.string().max(512).optional(),
   ambientAudioTitle: z.string().max(80).optional(),
 });

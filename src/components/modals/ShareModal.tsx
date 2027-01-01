@@ -3,6 +3,7 @@ import { LinkedinLogo, WhatsappLogo } from './modalIcons';
 import { buildShareTargets, type SharePlatform } from '../../../shared/embedAndShare';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
 import { useI18n } from '../../lib/i18nContext';
+import { playChalkTap } from '../../lib/chalkAudio';
 import { copyToClipboard } from '../../lib/clipboard';
 import {
   ChalkCheckIcon,
@@ -36,6 +37,7 @@ export interface ShareModalProps {
   subtitle?: string;
   mode: 'profile' | 'link';
   initialTab?: 'share' | 'qr';
+  soundEnabled?: boolean;
   onQrOpened?: () => void;
   onCopySuccess?: (url: string) => void;
   labels?: Partial<ShareModalLabels>;
@@ -80,6 +82,7 @@ export function ShareModal({
   subtitle,
   mode,
   initialTab = 'share',
+  soundEnabled = false,
   onQrOpened,
   onCopySuccess,
   labels,
@@ -181,6 +184,7 @@ export function ShareModal({
       onClose={onClose}
       title={modalTitle}
       closeLabel={copy.close}
+      soundEnabled={soundEnabled}
       maxWidthClass="max-w-md"
     >
       <div className="flex flex-col gap-4">
@@ -249,7 +253,7 @@ export function ShareModal({
                 role="tab"
                 aria-selected={activeTab === 'share'}
                 aria-controls={sharePanelId}
-                onClick={() => setActiveTab('share')}
+                onClick={() => { if (activeTab !== 'share') playChalkTap('pageFlip', soundEnabled); setActiveTab('share'); }}
                 className={`min-h-11 px-3 inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium rounded-[var(--radius-voxel)] border cursor-pointer transition-colors ${
                   activeTab === 'share'
                     ? 'bg-[var(--chalk-tile-active)] border-[var(--mc-torch)] text-[var(--mc-torch)]'
@@ -266,7 +270,7 @@ export function ShareModal({
                 role="tab"
                 aria-selected={activeTab === 'qr'}
                 aria-controls={qrPanelId}
-                onClick={() => setActiveTab('qr')}
+                onClick={() => { if (activeTab !== 'qr') playChalkTap('pageFlip', soundEnabled); setActiveTab('qr'); }}
                 className={`min-h-11 px-3 inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium rounded-[var(--radius-voxel)] border cursor-pointer transition-colors ${
                   activeTab === 'qr'
                     ? 'bg-[var(--chalk-tile-active)] border-[var(--mc-torch)] text-[var(--mc-torch)]'

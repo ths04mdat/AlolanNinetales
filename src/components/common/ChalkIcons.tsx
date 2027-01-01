@@ -35,36 +35,25 @@ type PlatformKey =
   | 'spotify'
   | 'globe';
 
+const KNOWN_PLATFORMS = new Set<PlatformKey>([
+  'instagram', 'facebook', 'tiktok', 'youtube', 'threads', 'github',
+  'email', 'telegram', 'reddit', 'x', 'locket', 'spotify', 'globe',
+]);
+
 const PLATFORM_ALIASES: Record<string, PlatformKey> = {
-  instagram: 'instagram',
   ig: 'instagram',
-  facebook: 'facebook',
   fb: 'facebook',
-  tiktok: 'tiktok',
-  youtube: 'youtube',
   yt: 'youtube',
-  threads: 'threads',
-  github: 'github',
   gh: 'github',
-  email: 'email',
   mail: 'email',
   mailto: 'email',
-  telegram: 'telegram',
   tg: 'telegram',
-  reddit: 'reddit',
-  x: 'x',
   twitter: 'x',
-  locket: 'locket',
-  spotify: 'spotify',
-  globe: 'globe',
-  web: 'globe',
-  website: 'globe',
-  default: 'globe',
 };
 
 function normalizePlatform(raw: string): PlatformKey {
   const key = raw.trim().toLowerCase();
-  return PLATFORM_ALIASES[key] ?? 'globe';
+  return PLATFORM_ALIASES[key] ?? (KNOWN_PLATFORMS.has(key as PlatformKey) ? (key as PlatformKey) : 'globe');
 }
 
 const BASE_SVG_PROPS: SVGProps<SVGSVGElement> = {

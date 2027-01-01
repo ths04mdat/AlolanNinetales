@@ -25,48 +25,43 @@ const AMBIENT_MOTES: ReadonlyArray<{
 ];
 
 /**
- * Full-bleed Pale Garden Sunset pastel-chalk backdrop with gentle GPU parallax,
- * surface-aware sunlit mist veil, bottom HUD scrim, and lightweight CSS motes.
- * Uses `absolute` inside Studio preview so it never escapes the preview viewport.
+ * Full-bleed Pale Garden Sunset pastel-chalk backdrop with direct GPU parallax
+ * (disabled on Gecko/Firefox so WebRender keeps its static backdrop cache hot during scroll),
+ * surface-aware sunlit mist veil, bottom HUD scrim, and lightweight compositor-only motes.
  */
 export function ScenicChalkBackdrop({
   surface,
   intensity,
   isPreview = false,
 }: ScenicChalkBackdropProps) {
-  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    if (isPreview || typeof window === 'undefined') {
-      return;
-    }
+    if (isPreview || typeof window === 'undefined') return;
     const reducedMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
-      return;
-    }
+    const isGecko = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('-moz-appearance', 'none');
+    if (reducedMotion || isGecko) return;
 
     let rafId = 0;
     const syncScroll = () => {
       rafId = 0;
       const shift = Math.min(28, Math.max(0, window.scrollY * 0.032));
-      backdropRef.current?.style.setProperty('--scenic-shift', `${shift.toFixed(1)}px`);
+      if (imgRef.current) {
+        imgRef.current.style.transform = `translate3d(0, -${shift.toFixed(1)}px, 0) scale(1.035)`;
+      }
     };
 
     const onScroll = () => {
-      if (rafId === 0) {
-        rafId = window.requestAnimationFrame(syncScroll);
-      }
+      if (rafId === 0) rafId = window.requestAnimationFrame(syncScroll);
     };
 
     syncScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
-      if (rafId !== 0) {
-        window.cancelAnimationFrame(rafId);
-      }
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
     };
   }, [isPreview]);
 
@@ -75,17 +70,11 @@ export function ScenicChalkBackdrop({
 
   return (
     <>
-      <div
-        ref={backdropRef}
-        aria-hidden="true"
-        className={`mc-scenic-backdrop ${posClass}`}
-      >
+      <div aria-hidden="true" className={`mc-scenic-backdrop ${posClass}`}>
         <picture>
-          <source
-            media="(max-width: 768px)"
-            srcSet="/assets/chalk/scenic-pale-garden-mobile.webp"
-          />
+          <source media="(max-width: 768px)" srcSet="/assets/chalk/scenic-pale-garden-mobile.webp" />
           <img
+            ref={imgRef}
             src="/assets/chalk/scenic-pale-garden-desktop.webp"
             alt=""
             loading="eager"
@@ -115,9 +104,7 @@ export function ScenicChalkBackdrop({
         </div>
       )}
 
-      {!isPreview && (
-        <div aria-hidden="true" className="mc-hud-bottom-scrim fixed" />
-      )}
+      {!isPreview && <div aria-hidden="true" className="mc-hud-bottom-scrim fixed" />}
     </>
   );
 }

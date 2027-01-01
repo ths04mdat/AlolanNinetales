@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
+import { playChalkTap } from '../../lib/chalkAudio';
 import { ChalkCloseIcon } from './ChalkIcons';
 
 interface ModalStackEntry {
@@ -81,6 +82,7 @@ export interface ModalShellProps {
   hideHeader?: boolean;
   maxWidthClass?: string;
   closeLabel?: string;
+  soundEnabled?: boolean;
   initialFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
@@ -96,6 +98,7 @@ export function ModalShell({
   hideHeader = false,
   maxWidthClass = 'max-w-lg',
   closeLabel = 'Close dialog',
+  soundEnabled = false,
   initialFocusRef,
   children,
 }: ModalShellProps) {
@@ -104,11 +107,20 @@ export function ModalShell({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
+
+  const closeWithSound = () => {
+    playChalkTap('modalClose', soundEnabledRef.current);
+    onCloseRef.current();
+  };
 
   useEffect(() => {
     if (!isOpen) {
       return;
     }
+
+    playChalkTap('modalOpen', soundEnabledRef.current);
 
     const activeBefore =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -136,7 +148,7 @@ export function ModalShell({
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        onCloseRef.current();
+        closeWithSound();
         return;
       }
 
@@ -197,7 +209,7 @@ export function ModalShell({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-scrim)]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && isTopmostModal(modalId)) {
-          onCloseRef.current();
+          closeWithSound();
         }
       }}
     >
@@ -228,7 +240,7 @@ export function ModalShell({
           </h2>
           <button
             type="button"
-            onClick={() => onCloseRef.current()}
+            onClick={closeWithSound}
             aria-label={closeLabel}
             className="min-w-11 min-h-11 inline-flex items-center justify-center shrink-0 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] hover:bg-[var(--chalk-tile-active)] text-[var(--chalk-white)] border-[1.5px] border-[var(--chalk-line)] hover:border-[var(--mc-torch)] transition-colors cursor-pointer"
           >

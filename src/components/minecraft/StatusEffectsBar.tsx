@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { resolveLocalizedText, type Locale } from '../../../shared/i18n';
 import { getChalkMotifSpec } from '../../../shared/motifs';
 import type { StatusEffect } from '../../../shared/schema';
+import { playChalkTap } from '../../lib/chalkAudio';
 import { useI18n } from '../../lib/i18nContext';
 
 export interface StatusEffectsBarProps {
@@ -9,6 +10,7 @@ export interface StatusEffectsBarProps {
   activeEffectId: string | null;
   locale?: Locale;
   label?: string;
+  soundEnabled?: boolean;
   onToggleEffect: (effectId: string | null) => void;
 }
 
@@ -36,6 +38,7 @@ export function StatusEffectsBar({
   activeEffectId,
   locale = 'en',
   label,
+  soundEnabled = false,
   onToggleEffect,
 }: StatusEffectsBarProps) {
   const dict = useI18n();
@@ -44,11 +47,13 @@ export function StatusEffectsBar({
     return null;
   }
 
+  const singleRowClass = effects.length <= 4 ? 'sm:flex-nowrap' : '';
+
   return (
     <div
       role="group"
       aria-label={label ?? dict.statusEffects.label}
-      className="flex flex-wrap items-center justify-center gap-2 w-full"
+      className={`flex flex-wrap ${singleRowClass} items-center justify-center gap-1.5 sm:gap-2 w-full`.trim()}
     >
       {effects.map((effect) => {
         const isActive = activeEffectId === effect.id;
@@ -66,8 +71,11 @@ export function StatusEffectsBar({
             type="button"
             aria-pressed={isActive}
             style={chipStyle}
-            onClick={() => onToggleEffect(isActive ? null : effect.id)}
-            className={`mc-stained-chip ${glassClass} inline-flex items-center gap-2 min-h-11 min-w-11 pl-1.5 pr-3 py-1 text-sm font-semibold rounded-[var(--radius-card)] cursor-pointer select-none transition-colors ${
+            onClick={() => {
+              playChalkTap(isActive ? 'potionOff' : 'potion', soundEnabled);
+              onToggleEffect(isActive ? null : effect.id);
+            }}
+            className={`mc-stained-chip ${glassClass} inline-flex items-center gap-1.5 min-h-11 min-w-11 pl-1.5 pr-2.5 py-1 text-xs sm:text-[13px] font-semibold rounded-[var(--radius-card)] cursor-pointer select-none whitespace-nowrap transition-colors ${
               isActive
                 ? 'border-[var(--effect-color)] text-[var(--effect-color)] shadow-[3px_3px_0_var(--chalk-shadow-hard)]'
                 : 'text-[var(--chalk-white)] hover:border-[var(--effect-color)]'
@@ -76,7 +84,7 @@ export function StatusEffectsBar({
             <span
               aria-hidden="true"
               data-size="xs"
-              className="mc-item-frame-mini w-8 h-8"
+              className="mc-item-frame-mini w-7 h-7"
             >
               <img
                 src={motif.assetPath}

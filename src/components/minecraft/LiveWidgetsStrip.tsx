@@ -1,4 +1,4 @@
-import { Disc, Star } from '../common/ChalkUiIcons';
+import { Disc, Star } from '../modals/modalIcons';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
 import en from '../../i18n/en.json';
 import type { GitHubSnapshot, SpotifyLiveState } from '../../lib/apiClient';

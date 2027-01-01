@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Clock, MapPin } from '../common/ChalkUiIcons';
+import { MapPin } from '../common/ChalkUiIcons';
+import { Clock } from '../modals/modalIcons';
 import { formatCountdown } from '../../../shared/cardFormatters';
 import type { EventMeta } from '../../../shared/schema';
 import { useI18n } from '../../lib/i18nContext';

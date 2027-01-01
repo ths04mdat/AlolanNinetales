@@ -4,6 +4,7 @@ import { SUPPORTED_LOCALES, type Locale } from '../../../shared/i18n';
 import { CHALK_MOTIFS, type ChalkMotifId } from '../../../shared/motifs';
 import type { AudienceScope, HeaderShape, HeaderStyle, SiteConfig, SocialLink, StatusEffect } from '../../../shared/schema';
 import { uploadStudioMedia } from '../../lib/studioApiClient';
+import { SoundscapeStudioSection } from './SoundscapeStudioSection';
 
 export interface AppearanceTabProps {
   config: SiteConfig;
@@ -212,6 +213,8 @@ export function AppearanceTab({ config, onChangeConfig }: AppearanceTabProps) {
           <input id="app-chalk-dust" type="range" min={0} max={0.045} step={0.005} value={Math.min(0.045, config.theme.chalkDustOpacity)} onChange={(e) => patchTheme({ chalkDustOpacity: Math.min(0.045, Number(e.target.value)) })} className="min-h-11 w-full accent-[var(--mc-torch)] cursor-pointer" />
         </div>
       </section>
+
+      <SoundscapeStudioSection config={config} onChangeConfig={onChangeConfig} />
 
       <section className={SECTION}>
         <div className="flex flex-wrap items-center justify-between gap-2">

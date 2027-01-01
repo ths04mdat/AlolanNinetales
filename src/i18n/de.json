@@ -35,6 +35,23 @@
     "musicPause": "Melodie Pausieren",
     "openOfficialOst": "Offizieller Minecraft-OST"
   },
+  "jukebox": {
+    "title": "Pale-Garden-Jukebox",
+    "openMixer": "Jukebox-Klangwelt öffnen",
+    "playingNow": "Läuft · {track}",
+    "play": "Start",
+    "pause": "Pause",
+    "moodsLabel": "Klangwelt",
+    "presetDusk": "Pale-Garden-Abend",
+    "presetSoul": "Seelenlaternen-Nacht",
+    "presetRain": "Sanfter Regen",
+    "presetCc0": "Klassisches CC0-Klavier",
+    "melodyVolume": "Melodie",
+    "natureVolume": "Naturkulisse",
+    "sfxVolume": "Interaktions-SFX",
+    "testSfx": "Test",
+    "copyrightNote": "100% eigene Web-Audio-Synthese & CC0 · Urheberrechtssicher"
+  },
   "statusEffects": {
     "label": "Nach Statuseffekt filtern",
     "all": "Alle",

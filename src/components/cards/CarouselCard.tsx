@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CaretLeft, CaretRight } from '../common/ChalkUiIcons';
 import { resolveLocalizedText } from '../../../shared/i18n';
+import { playChalkTap } from '../../lib/chalkAudio';
 import { useI18n } from '../../lib/i18nContext';
 import { SafeImage } from '../common/SafeImage';
 import {
@@ -36,13 +37,17 @@ export function CarouselCard({
   const activeIndex = totalSlides > 0 ? slideIndex % totalSlides : 0;
   const activeSlide = totalSlides > 0 ? slides[activeIndex] : null;
 
+  const soundEnabled = Boolean(handlers.soundEnabled);
+
   const goPrev = () => {
     if (totalSlides <= 1) return;
+    playChalkTap('pageFlip', soundEnabled);
     setSlideIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
   };
 
   const goNext = () => {
     if (totalSlides <= 1) return;
+    playChalkTap('pageFlip', soundEnabled);
     setSlideIndex((prev) => (prev + 1) % totalSlides);
   };
 
@@ -105,7 +110,10 @@ export function CarouselCard({
                     .replace('{current}', String(idx + 1))
                     .replace('{total}', String(totalSlides))}
                   aria-pressed={isCurrent}
-                  onClick={() => setSlideIndex(idx)}
+                  onClick={() => {
+                    if (idx !== activeIndex) playChalkTap('pageFlip', soundEnabled);
+                    setSlideIndex(idx);
+                  }}
                   className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-[var(--radius-voxel)] cursor-pointer"
                 >
                   <span

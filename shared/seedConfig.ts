@@ -585,6 +585,10 @@ export function createSeedSiteConfig(): SiteConfig {
       showPortalSwitch: true,
       soundDefaultOn: false,
       showQrWidget: false,
+      ambientPreset: 'pale-garden-dusk',
+      ambientMusicVolume: 0.45,
+      ambientNatureVolume: 0.35,
+      sfxVolume: 0.55,
     },
     seo: {
       title: 'Minh Đạt (@mdat.ths04) · ths04.id.vn',

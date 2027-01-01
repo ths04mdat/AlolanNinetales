@@ -290,6 +290,21 @@ describe('Pale Garden Stained Glass stylesheet invariants', () => {
       expect(css).toContain(hl);
     }
   });
+
+  it('enforces Firefox/Gecko WebRender 60fps invariants (no feTurbulence card tiles, no repaint keyframes, Gecko fast path)', () => {
+    const css = readText('src/styles/chalk-theme.css');
+    expect(css).not.toContain('feTurbulence');
+    expect(css).toContain('@supports (-moz-appearance: none)');
+    expect(css).toContain('.mc-hotbar-glint');
+
+    const keyframeBlocks = Array.from(css.matchAll(/@keyframes\s+[^{]+\{([\s\S]*?\n\})/g)).map((m) => m[1]);
+    expect(keyframeBlocks.length).toBeGreaterThan(0);
+    for (const block of keyframeBlocks) {
+      expect(block).not.toMatch(/\bbackground-position\s*:/i);
+      expect(block).not.toMatch(/\bbox-shadow\s*:/i);
+      expect(block).not.toMatch(/\bfilter\s*:/i);
+    }
+  });
 });
 
 describe('i18n dictionaries', () => {
@@ -337,18 +352,22 @@ describe('Original Pale Garden chalk & CC0 audio assets', () => {
     expect(isTransparentWebp(dioramaPath)).toBe(true);
   });
 
-  it('hosts verified CC0 audio cues under public/assets/audio/', () => {
-    for (const audio of [
-      'ambient-pale-garden.mp3',
-      'sfx-slot.wav',
-      'sfx-press.wav',
-      'sfx-portal.wav',
-      'sfx-advancement.wav',
-      'sfx-copy.wav',
+  it('hosts verified CC0 ambient audio and original procedural Web Audio engine modules', () => {
+    const ambientPath = path.join(ROOT, 'public/assets/audio/ambient-pale-garden.mp3');
+    expect(fs.existsSync(ambientPath), 'Missing CC0 audio ambient-pale-garden.mp3').toBe(true);
+    expect(fs.statSync(ambientPath).size).toBeGreaterThan(1024);
+
+    const creditsPath = path.join(ROOT, 'public/assets/audio/CREDITS.md');
+    expect(fs.existsSync(creditsPath), 'Missing audio CREDITS.md').toBe(true);
+
+    for (const modFile of [
+      'src/lib/audio/audioEngine.ts',
+      'src/lib/audio/sfxSynthesizer.ts',
+      'src/lib/audio/ambientGenerator.ts',
+      'src/lib/audio/natureSynth.ts',
+      'src/lib/audio/reverbImpulse.ts',
     ]) {
-      const audioPath = path.join(ROOT, 'public/assets/audio', audio);
-      expect(fs.existsSync(audioPath), `Missing CC0 audio ${audio}`).toBe(true);
-      expect(fs.statSync(audioPath).size).toBeGreaterThan(1024);
+      expect(fs.existsSync(path.join(ROOT, modFile)), `Missing audio module ${modFile}`).toBe(true);
     }
   });
 

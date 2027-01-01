@@ -6,6 +6,7 @@ import type { GitHubSnapshot, SpotifyLiveState } from '../../../lib/apiClient';
 import * as chalkAudio from '../../../lib/chalkAudio';
 import { ChalkDioramaHeader } from '../ChalkDioramaHeader';
 import { ChalkHotbar } from '../ChalkHotbar';
+import { JukeboxPopover } from '../JukeboxPopover';
 import { MinecraftHudVitals, computeYearXpProgress } from '../MinecraftHudVitals';
 import { StatusEffectsBar } from '../StatusEffectsBar';
 import { AdvancementToast } from '../AdvancementToast';
@@ -577,5 +578,88 @@ describe('LiveWidgetsStrip', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(screen.getByText('Sweden')).toBeInTheDocument();
     expect(screen.getByText('howdidwegethere')).toBeInTheDocument();
+  });
+});
+
+describe('JukeboxPopover, Hotbar copy deduplication, and StatusEffectsBar SFX', () => {
+  it('renders Jukebox mixer trigger above [F], avoids double-fire on slot [9] copy, and fires potion SFX on StatusEffectsBar', () => {
+    const playSpy = vi.spyOn(chalkAudio, 'playChalkTap').mockImplementation(() => {});
+    const onCopyLink = vi.fn();
+    const onToggleJukebox = vi.fn();
+
+    render(
+      <>
+        <StatusEffectsBar
+          effects={SAMPLE_EFFECTS}
+          activeEffectId={null}
+          soundEnabled
+          onToggleEffect={vi.fn()}
+        />
+        <ChalkHotbar
+          socials={SAMPLE_SOCIALS}
+          soundEnabled
+          quickActions={{
+            onCopyLink,
+            onToggleMusic: vi.fn(),
+            onToggleJukebox,
+            showMusicHint: true,
+          }}
+        />
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /builds/i }));
+    expect(playSpy).toHaveBeenCalledWith('potion', true);
+
+    playSpy.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /copy profile link/i }));
+    expect(onCopyLink).toHaveBeenCalledTimes(1);
+    expect(playSpy).not.toHaveBeenCalledWith('slot', true);
+
+    fireEvent.click(screen.getByRole('button', { name: /open jukebox soundscape mixer/i }));
+    expect(onToggleJukebox).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows switching all 4 presets, adjusting 3 mixer sliders, and closing via Escape in JukeboxPopover', () => {
+    const onClose = vi.fn();
+    const onTogglePlay = vi.fn();
+    const onToggleSound = vi.fn();
+    const onOpenOfficialOst = vi.fn();
+
+    render(
+      <JukeboxPopover
+        isOpen
+        onClose={onClose}
+        playing={false}
+        soundEnabled
+        activeSurface="overworld"
+        embedModalOpen={false}
+        onTogglePlay={onTogglePlay}
+        onToggleSound={onToggleSound}
+        onPlaybackSync={vi.fn()}
+        onOpenOfficialOst={onOpenOfficialOst}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: /pale garden jukebox/i });
+    expect(dialog).toBeInTheDocument();
+
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(4);
+    fireEvent.click(screen.getByRole('radio', { name: /soul lantern night/i }));
+    expect(screen.getByRole('radio', { name: /soul lantern night/i })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    const melodySlider = screen.getByLabelText(/^melody$/i);
+    fireEvent.change(melodySlider, { target: { value: '0.75' } });
+    expect(melodySlider).toHaveValue('0.75');
+
+    fireEvent.click(screen.getByRole('button', { name: /official minecraft ost/i }));
+    expect(onOpenOfficialOst).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

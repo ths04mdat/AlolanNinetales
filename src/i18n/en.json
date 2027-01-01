@@ -35,6 +35,23 @@
     "musicPause": "Pause Melody",
     "openOfficialOst": "Official Minecraft OST"
   },
+  "jukebox": {
+    "title": "Pale Garden Jukebox",
+    "openMixer": "Open Jukebox soundscape mixer",
+    "playingNow": "Playing · {track}",
+    "play": "Play",
+    "pause": "Pause",
+    "moodsLabel": "Soundscape mood",
+    "presetDusk": "Pale Garden Dusk",
+    "presetSoul": "Soul Lantern Night",
+    "presetRain": "Pale Rain Study",
+    "presetCc0": "Classic CC0 Piano",
+    "melodyVolume": "Melody",
+    "natureVolume": "Pale Garden Nature",
+    "sfxVolume": "Interactive SFX",
+    "testSfx": "Test",
+    "copyrightNote": "100% original Web Audio synth & CC0 · Zero copyright risk"
+  },
   "statusEffects": {
     "label": "Filter by status effect",
     "all": "All",

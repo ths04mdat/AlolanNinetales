@@ -263,6 +263,49 @@ describe('Studio AppearanceTab', () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect((init.body as FormData).get('kind')).toBe('thumbnail');
   });
+
+  it('configures default soundscape preset, mix volumes, and uploads custom audio via kind="audio"', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      jsonResponse({
+        ok: true,
+        key: 'uploads/audio-custom.mp3',
+        url: '/media/uploads/audio-custom.mp3',
+        contentType: 'audio/mpeg',
+        size: 16384,
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getConfig } = renderAppearanceHarness();
+
+    const presetGroup = screen.getByRole('group', { name: /default ambient preset/i });
+    const soulBtn = within(presetGroup).getByRole('button', { name: /soul lantern night/i });
+    fireEvent.click(soulBtn);
+    expect(soulBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(getConfig().theme.ambientPreset).toBe('soul-lantern-night');
+
+    fireEvent.change(screen.getByLabelText(/default music volume/i), { target: { value: '0.7' } });
+    fireEvent.change(screen.getByLabelText(/default nature volume/i), { target: { value: '0.5' } });
+    fireEvent.change(screen.getByLabelText(/default sfx volume/i), { target: { value: '0.8' } });
+    expect(getConfig().theme.ambientMusicVolume).toBe(0.7);
+    expect(getConfig().theme.ambientNatureVolume).toBe(0.5);
+    expect(getConfig().theme.sfxVolume).toBe(0.8);
+
+    const audioInput = screen.getByLabelText(/upload audio/i);
+    const mp3File = new File([new Uint8Array([0x49, 0x44, 0x33, 0x04, 0x00])], 'pale_dusk.mp3', {
+      type: 'audio/mpeg',
+    });
+    fireEvent.change(audioInput, { target: { files: [mp3File] } });
+
+    await waitFor(() => {
+      expect(getConfig().theme.ambientAudioUrl).toBe('/media/uploads/audio-custom.mp3');
+    });
+    expect(getConfig().theme.ambientAudioTitle).toBe('pale dusk');
+    expect(getConfig().theme.ambientPreset).toBe('cc0-piano-track');
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect((init.body as FormData).get('kind')).toBe('audio');
+    expect(SiteConfigSchema.safeParse(getConfig()).success).toBe(true);
+  });
 });
 
 describe('vaultPdfBaker flattenRedactedWebpPages', () => {

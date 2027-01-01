@@ -116,3 +116,35 @@ export function generateIcsCalendar(event: EventMeta, title: string): string {
   lines.push('END:VEVENT', 'END:VCALENDAR');
   return `${lines.join('\r\n')}\r\n`;
 }
+
+export function toDownloadSlug(value: string): string {
+  const slug = value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+  return slug || 'item';
+}
+
+export function triggerBlobDownload(content: string, fileName: string, mimeType: string): void {
+  if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return;
+  try {
+    const objectUrl = URL.createObjectURL(new Blob([content], { type: mimeType }));
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = fileName;
+    anchor.rel = 'noopener';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => { try { URL.revokeObjectURL(objectUrl); } catch { /* ignore */ } }, 1000);
+  } catch { /* ignore */ }
+}
+
+export function downloadVCardBlob(contact: ContactMeta, title: string): void {
+  triggerBlobDownload(generateVCard(contact, title), `${toDownloadSlug(contact.fullName)}.vcf`, 'text/vcard;charset=utf-8');
+}
+
+export function downloadIcsBlob(eventMeta: EventMeta, title: string): void {
+  try {
+    triggerBlobDownload(generateIcsCalendar(eventMeta, title), `${toDownloadSlug(title)}.ics`, 'text/calendar;charset=utf-8');
+  } catch {
+    // Ignore malformed dates safely.
+  }
+}

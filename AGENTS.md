@@ -12,6 +12,11 @@
 - **Cloudflare Free Tier (`10ms` CPU):** Không chạy WASM OG rasterizer hay WASM transcoding trong Worker/Cron; `/og.png` và `/og/work.png` bake trên Canvas ở `/studio` khi Publish và serve từ R2.
 - **Security & Semantics:** Mọi external link dùng `<a href="..." target="_blank" rel="noopener noreferrer me">`; mọi touch target `>= 44×44px`; iframe media phải có `sandbox` + provider allowlist; xác thực `/studio` và `/api/studio/*` bằng Cloudflare Access JWT (fail closed); Vault PDF chỉ lưu trang WebP đã redact + watermark (không lưu PDF gốc trên cloud).
 - **Language & Modularity:** Ngôn ngữ mặc định là English (`en`) Day 1 qua `src/i18n/en.json` (`vi.json`, `de.json` đồng bộ toàn bộ public UI). Không file `.tsx` nào vượt quá `400` dòng.
+- **Firefox / Gecko (WebRender) 60fps Performance Standard *(Bắt buộc cho mọi kế hoạch sau này)*:**
+  - Mọi `@keyframes` chỉ được phép animate thuộc tính GPU-composited (`transform`, `opacity`); **tuyệt đối cấm** animate `background-position`, `box-shadow`, hoặc `filter` trên các hiệu ứng lấp lánh / glow lặp vô hạn (dùng lớp mặt nạ cố định + phần tử con `translate3d(...)` thay cho `background-position`).
+  - Không dùng bộ lọc SVG `<feTurbulence>` lát nền lặp trên từng thẻ nội dung (dùng họa tiết chấm phấn SVG nhẹ).
+  - Không tạo bão invalidation `backdrop-filter` khi cuộn trên Firefox: duy trì khối `@supports (-moz-appearance: none)` bỏ `backdrop-filter` trên các thẻ cuộn (giữ bề mặt kính màu pastel độ mờ `~91%` và chỉ giữ `backdrop-filter` nhẹ cho thanh HUD/Toast/Jukebox cố định), đồng thời bỏ scroll-parallax dịch chuyển nền cố định trên Gecko.
+  - Luôn kiểm thử trực tiếp cuộn trang & hiệu ứng lấp lánh trên **cả Chromium lẫn Firefox** trong mọi kế hoạch tính năng giao diện mới.
 
 ## Tài liệu tham chiếu
 - Đặc tả thiết kế của dự án: `DESIGN.md`

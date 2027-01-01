@@ -463,7 +463,10 @@ export function createPublicRoutes(options: PublicRoutesOptions = {}) {
       return c.text('Forbidden', 403);
     }
 
-    const object = await c.env.MEDIA.get(decodedKey);
+    const rangeHeader = c.req.header('Range');
+    const object = rangeHeader
+      ? await c.env.MEDIA.get(decodedKey, { range: c.req.raw.headers })
+      : await c.env.MEDIA.get(decodedKey);
     if (!object) {
       return c.text('Not Found', 404);
     }
@@ -471,10 +474,39 @@ export function createPublicRoutes(options: PublicRoutesOptions = {}) {
     const headers = new Headers();
     headers.set('Content-Type', object.httpMetadata?.contentType || 'application/octet-stream');
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    headers.set('Accept-Ranges', 'bytes');
     if (object.httpEtag) {
       headers.set('ETag', object.httpEtag);
     }
 
+    const r2Range = object.range;
+    const totalSize = typeof object.size === 'number' ? object.size : undefined;
+    if (rangeHeader && r2Range && totalSize && totalSize > 0) {
+      let start = 0;
+      let end = totalSize - 1;
+      if ('offset' in r2Range && typeof r2Range.offset === 'number') {
+        start = r2Range.offset;
+        const length = typeof r2Range.length === 'number' ? r2Range.length : totalSize - start;
+        end = Math.min(totalSize - 1, start + Math.max(1, length) - 1);
+      } else if ('suffix' in r2Range && typeof r2Range.suffix === 'number') {
+        const length = Math.min(totalSize, Math.max(1, r2Range.suffix));
+        start = totalSize - length;
+        end = totalSize - 1;
+      }
+      if (start < 0 || start >= totalSize || end < start) {
+        return new Response(null, {
+          status: 416,
+          headers: { 'Content-Range': `bytes */${totalSize}` },
+        });
+      }
+      headers.set('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+      headers.set('Content-Length', String(end - start + 1));
+      return new Response(object.body, { status: 206, headers });
+    }
+
+    if (totalSize !== undefined) {
+      headers.set('Content-Length', String(totalSize));
+    }
     return new Response(object.body, { status: 200, headers });
   });
 

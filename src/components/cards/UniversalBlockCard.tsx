@@ -5,12 +5,11 @@ import {
   Check,
   Copy,
   DownloadSimple,
-  EnvelopeSimple,
   IdentificationCard,
   Lock,
   MapPin,
-  Tag,
 } from '../common/ChalkUiIcons';
+import { EnvelopeSimple, Tag } from '../modals/modalIcons';
 import { inspectFileUrl } from '../../../shared/contentUtils';
 import { resolveLocalizedText } from '../../../shared/i18n';
 import { sanitizeExternalUrl } from '../../../shared/sanitize';
@@ -73,8 +72,8 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers, index
   const highlightClass = resolveHighlightClass(item.highlight);
   const glassTint = resolveBiomeGlassClass(biome, index);
   const soundEnabled = Boolean(handlers.soundEnabled);
-  const track = () => {
-    playChalkTap('press', soundEnabled);
+  const track = (cue: 'press' | 'craft' | 'none' = 'press') => {
+    if (cue !== 'none') playChalkTap(cue, soundEnabled);
     handlers.onTrackClick?.(item);
   };
   const shareButton = (
@@ -147,7 +146,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers, index
             </div>
           )}
           {safeCheckout && (
-            <a href={safeCheckout} target="_blank" rel="noopener noreferrer me" onClick={track} className={PRIMARY_BTN}>
+            <a href={safeCheckout} target="_blank" rel="noopener noreferrer me" onClick={() => track('press')} className={PRIMARY_BTN}>
               <span>{ctaLabel}</span>
               <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </a>
@@ -164,7 +163,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers, index
     const safeMailto = email ? sanitizeExternalUrl(`mailto:${email}`) : null;
     const handleCopyEmail = async () => {
       if (!email) return;
-      playChalkTap('press', soundEnabled);
+      playChalkTap('copy', soundEnabled);
       handlers.onCopyText?.(email, item);
       if (await copyToClipboard(email)) {
         setCopiedEmail(true);
@@ -173,7 +172,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers, index
     };
     const handleDownloadVCard = () => {
       if (!contact) return;
-      track();
+      track('craft');
       downloadItemVCard(item, title, handlers);
     };
 
@@ -223,7 +222,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers, index
     const safeRsvp = eventMeta?.rsvpUrl ? sanitizeExternalUrl(eventMeta.rsvpUrl) : null;
     const handleDownloadIcs = () => {
       if (!eventMeta) return;
-      track();
+      track('craft');
       downloadItemIcs(item, title, handlers);
     };
 
@@ -245,7 +244,7 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers, index
             </button>
           )}
           {safeRsvp && (
-            <a href={safeRsvp} target="_blank" rel="noopener noreferrer me" onClick={track} className={PRIMARY_BTN}>
+            <a href={safeRsvp} target="_blank" rel="noopener noreferrer me" onClick={() => track('press')} className={PRIMARY_BTN}>
               <span>{eventMeta?.ctaLabel ?? dict.cards.rsvp}</span>
               <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </a>
@@ -280,9 +279,9 @@ export function UniversalBlockCard({ item, biome, locale = 'en', handlers, index
   return (
     <article data-content-type="file" className={`mc-voxel-card flex items-center gap-1 pr-1.5 ${glassTint} ${highlightClass}`.trim()}>
       {isVault ? (
-        <button type="button" onClick={() => { track(); handlers.onOpenVault?.(item); }} className={`${rowClass} text-left cursor-pointer`}>{fileBody}</button>
+        <button type="button" onClick={() => { track('none'); handlers.onOpenVault?.(item); }} className={`${rowClass} text-left cursor-pointer`}>{fileBody}</button>
       ) : fileInfo.isValid && fileInfo.safeUrl ? (
-        <a href={fileInfo.safeUrl} target="_blank" rel="noopener noreferrer me" download={fileInfo.fileName || undefined} onClick={() => { track(); handlers.onDownloadFile?.(item); }} className={rowClass}>{fileBody}</a>
+        <a href={fileInfo.safeUrl} target="_blank" rel="noopener noreferrer me" download={fileInfo.fileName || undefined} onClick={() => { track('craft'); handlers.onDownloadFile?.(item); }} className={rowClass}>{fileBody}</a>
       ) : (
         <div className={rowClass}>{fileBody}</div>
       )}

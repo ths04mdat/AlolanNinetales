@@ -6,7 +6,9 @@ import type { PublicSurface } from './apiClient';
 import type { AdvancementPayload } from '../components/minecraft/AdvancementToast';
 
 export type I18nDict = typeof en;
-export type AdvancementId = 'music' | 'portal' | 'hotbar' | 'qr';
+export type AdvancementId = 'music' | 'portal' | 'hotbar' | 'qr' | 'all';
+export type CoreAdvancementId = Exclude<AdvancementId, 'all'>;
+export const CORE_ADVANCEMENT_IDS: readonly CoreAdvancementId[] = ['music', 'portal', 'hotbar', 'qr'];
 export type EmbedMediaKind = 'embed' | 'image' | 'audio' | 'video' | 'text';
 
 export const LOCALE_STORAGE_KEY = 'hwgh_locale';
@@ -113,6 +115,11 @@ export function buildAdvancement(id: AdvancementId, dict: I18nDict): Advancement
       title: dict.advancement.qrUnlockedTitle,
       description: dict.advancement.qrUnlockedDesc,
       motifId: 'compass',
+    },
+    all: {
+      title: dict.advancement.allUnlockedTitle,
+      description: dict.advancement.allUnlockedDesc,
+      motifId: 'creaking-heart',
     },
   };
   return { id, tag: dict.advancement.eyebrow, ...map[id] };

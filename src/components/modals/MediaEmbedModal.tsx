@@ -22,6 +22,7 @@ export interface MediaEmbedModalProps {
   fallbackUrl?: string;
   mediaKind?: 'embed' | 'image' | 'audio' | 'video' | 'text';
   textContent?: string;
+  soundEnabled?: boolean;
   labels?: Partial<MediaEmbedModalLabels>;
 }
 
@@ -99,6 +100,7 @@ export function MediaEmbedModal({
   fallbackUrl,
   mediaKind = 'embed',
   textContent,
+  soundEnabled = false,
   labels,
 }: MediaEmbedModalProps) {
   const dict = useI18n();
@@ -173,6 +175,7 @@ export function MediaEmbedModal({
       onClose={onClose}
       title={title}
       closeLabel={copy.close}
+      soundEnabled={soundEnabled}
       maxWidthClass="max-w-2xl"
     >
       {isOpen && (

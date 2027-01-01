@@ -99,34 +99,11 @@ export function resolveHighlightClass(highlight: HighlightStyle): string {
   return HIGHLIGHT_CLASSES[highlight] ?? '';
 }
 
-export function toDownloadSlug(value: string): string {
-  const slug = value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
-  return slug || 'item';
-}
-
-export function triggerBlobDownload(content: string, fileName: string, mimeType: string): void {
-  if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return;
-  try {
-    const objectUrl = URL.createObjectURL(new Blob([content], { type: mimeType }));
-    const anchor = document.createElement('a');
-    anchor.href = objectUrl;
-    anchor.download = fileName;
-    anchor.rel = 'noopener';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => { try { URL.revokeObjectURL(objectUrl); } catch { /* ignore */ } }, 1000);
-  } catch { /* ignore */ }
-}
-
 export function downloadItemVCard(item: LinkItem, title: string, handlers: CardActionHandlers): boolean {
   if (!item.contactMeta) return false;
   const contact = item.contactMeta;
   void import('../../../shared/downloadGenerators')
-    .then(({ generateVCard }) => {
-      const vcf = generateVCard(contact, title);
-      triggerBlobDownload(vcf, `${toDownloadSlug(contact.fullName)}.vcf`, 'text/vcard;charset=utf-8');
-    })
+    .then(({ downloadVCardBlob }) => downloadVCardBlob(contact, title))
     .catch(() => {});
   handlers.onDownloadVCard?.(item);
   return true;
@@ -136,14 +113,7 @@ export function downloadItemIcs(item: LinkItem, title: string, handlers: CardAct
   if (!item.eventMeta) return false;
   const eventMeta = item.eventMeta;
   void import('../../../shared/downloadGenerators')
-    .then(({ generateIcsCalendar }) => {
-      try {
-        const ics = generateIcsCalendar(eventMeta, title);
-        triggerBlobDownload(ics, `${toDownloadSlug(title)}.ics`, 'text/calendar;charset=utf-8');
-      } catch {
-        // Ignore malformed dates safely.
-      }
-    })
+    .then(({ downloadIcsBlob }) => downloadIcsBlob(eventMeta, title))
     .catch(() => {});
   handlers.onDownloadIcs?.(item);
   return true;
@@ -238,14 +208,14 @@ export function CardPrimaryTrigger({
   children,
 }: CardPrimaryTriggerProps) {
   const soundEnabled = Boolean(handlers.soundEnabled);
-  const track = () => {
-    playChalkTap('press', soundEnabled);
+  const track = (cue: 'press' | 'craft' | 'none' = 'press') => {
+    if (cue !== 'none') playChalkTap(cue, soundEnabled);
     handlers.onTrackClick?.(item);
   };
 
   if (effectiveAction.kind === 'link') {
     return (
-      <a href={effectiveAction.url} target="_blank" rel="noopener noreferrer me" aria-label={ariaLabel} onClick={track} className={className}>
+      <a href={effectiveAction.url} target="_blank" rel="noopener noreferrer me" aria-label={ariaLabel} onClick={() => track('press')} className={className}>
         {children}
       </a>
     );
@@ -260,7 +230,7 @@ export function CardPrimaryTrigger({
         download={effectiveAction.fileName || undefined}
         aria-label={ariaLabel}
         onClick={() => {
-          track();
+          track('craft');
           handlers.onDownloadFile?.(item);
         }}
         className={className}
@@ -275,11 +245,19 @@ export function CardPrimaryTrigger({
   }
 
   const handleAction = () => {
-    track();
-    if (effectiveAction.kind === 'embed') handlers.onOpenEmbed?.(item);
-    else if (effectiveAction.kind === 'vault') handlers.onOpenVault?.(item);
-    else if (effectiveAction.kind === 'vcard') downloadItemVCard(item, item.title, handlers);
-    else if (effectiveAction.kind === 'event') downloadItemIcs(item, item.title, handlers);
+    if (effectiveAction.kind === 'embed') {
+      track('none');
+      handlers.onOpenEmbed?.(item);
+    } else if (effectiveAction.kind === 'vault') {
+      track('none');
+      handlers.onOpenVault?.(item);
+    } else if (effectiveAction.kind === 'vcard') {
+      track('craft');
+      downloadItemVCard(item, item.title, handlers);
+    } else if (effectiveAction.kind === 'event') {
+      track('craft');
+      downloadItemIcs(item, item.title, handlers);
+    }
   };
 
   return (
