@@ -15,10 +15,8 @@ import {
 import { useSoundscape } from './lib/useSoundscape';
 import type { AdvancementPayload } from './components/minecraft/AdvancementToast';
 import { ChalkHotbar } from './components/minecraft/ChalkHotbar';
-import { ScenicChalkBackdrop } from './components/minecraft/ScenicChalkBackdrop';
 import { StatusEffectsBar } from './components/minecraft/StatusEffectsBar';
 import { CollectionSection } from './components/profile/CollectionSection';
-import { ProfileFooter } from './components/profile/ProfileFooter';
 import { ProfileHeader } from './components/profile/ProfileHeader';
 import { TopBar } from './components/profile/TopBar';
 import type { CardActionHandlers } from './components/cards/cardShared';
@@ -26,6 +24,8 @@ import type { CardActionHandlers } from './components/cards/cardShared';
 const AdvancementToast = lazy(() => import('./components/minecraft/AdvancementToast').then((m) => ({ default: m.AdvancementToast })));
 const JukeboxPopover = lazy(() => import('./components/minecraft/JukeboxPopover').then((m) => ({ default: m.JukeboxPopover })));
 const LiveWidgetsStrip = lazy(() => import('./components/minecraft/LiveWidgetsStrip').then((m) => ({ default: m.LiveWidgetsStrip })));
+const ProfileFooter = lazy(() => import('./components/profile/ProfileFooter').then((m) => ({ default: m.ProfileFooter })));
+const ScenicChalkBackdrop = lazy(() => import('./components/minecraft/ScenicChalkBackdrop').then((m) => ({ default: m.ScenicChalkBackdrop })));
 const ShareModal = lazy(() => import('./components/modals/ShareModal').then((m) => ({ default: m.ShareModal })));
 const MediaEmbedModal = lazy(() => import('./components/modals/MediaEmbedModal').then((m) => ({ default: m.MediaEmbedModal })));
 const VaultViewerModal = lazy(() => import('./components/modals/VaultViewerModal').then((m) => ({ default: m.VaultViewerModal })));
@@ -344,7 +344,9 @@ export function PublicBioLinkApp({
   return (
     <I18nContext.Provider value={dict}>
       <div data-surface={activeSurface} data-intensity={surfaceIntensity} style={rootStyle} className="mc-chalkboard-surface relative min-h-screen flex flex-col text-[var(--chalk-white)]">
-        <ScenicChalkBackdrop surface={activeSurface} intensity={surfaceIntensity} isPreview={isPreview} />
+        <Suspense fallback={null}>
+          <ScenicChalkBackdrop surface={activeSurface} intensity={surfaceIntensity} isPreview={isPreview} />
+        </Suspense>
         {!isPreview && (
           <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:min-h-11 focus:px-4 focus:inline-flex focus:items-center focus:rounded-[var(--radius-voxel)] focus:bg-[var(--mc-torch)] focus:text-[var(--chalk-on-accent)] focus:font-semibold">
             {dict.topbar.skipToContent}
@@ -378,7 +380,9 @@ export function PublicBioLinkApp({
               )}
             </div>
           )}
-          <ProfileFooter onShare={() => openProfileShare('share')} onOpenQr={() => openProfileShare('qr')} soundEnabled={soundEnabled} onToggleSound={audio.toggleSound} onOpenOfficialOst={activeSurface === 'overworld' ? handleOpenOfficialOst : undefined} contactEmail={config.workOverrides.contactEmail} locale={activeLocale} availableLocales={availableLocales} onChangeLocale={handleLocaleChange} />
+          <Suspense fallback={null}>
+            <ProfileFooter onShare={() => openProfileShare('share')} onOpenQr={() => openProfileShare('qr')} soundEnabled={soundEnabled} onToggleSound={audio.toggleSound} onOpenOfficialOst={activeSurface === 'overworld' ? handleOpenOfficialOst : undefined} contactEmail={config.workOverrides.contactEmail} locale={activeLocale} availableLocales={availableLocales} onChangeLocale={handleLocaleChange} />
+          </Suspense>
         </MainTag>
         <ChalkHotbar socials={visibleSocials} soundEnabled={soundEnabled} onTrackClick={handleHotbarClick} onHotkeyUsed={() => unlockAdvancement('hotbar')} quickActions={{ onCopyLink: handleCopyProfileLink, onToggleMusic: audio.toggleMusic, onToggleJukebox: !isPreview && activeSurface === 'overworld' ? audio.toggleJukebox : undefined, musicPlaying: audio.musicPlaying, jukeboxOpen: audio.jukeboxOpen, showMusicHint: audio.showMusicHint }} floating={!isPreview} isPreview={isPreview} showVitals={activeSurface === 'overworld'} />
         {audio.jukeboxOpen && !isPreview && (
