@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "howdidwegethere-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d1d6bf38-6d77-4d6b-832e-fdaecf2b8a8a",
       "migrations_dir": "migrations"
     }
   ],
@@ -25,14 +25,16 @@
   "kv_namespaces": [
     {
       "binding": "CACHE",
-      "id": "00000000000000000000000000000000"
+      "id": "ebd184522dc147688aa78ebde0d573ef"
     }
   ],
   "triggers": {
     "crons": ["0 */6 * * *"]
   },
   "vars": {
-    "ENVIRONMENT": "development",
-    "SITE_URL": "https://ths04.id.vn"
+    "ENVIRONMENT": "production",
+    "SITE_URL": "https://ths04.id.vn",
+    "CF_ACCESS_TEAM_DOMAIN": "summer-recipe-1f48.cloudflareaccess.com",
+    "CF_ACCESS_AUD": "e9046021603f777cf35efdf895a83087d244289bf5ee5308277f0be29abe3834"
   }
 }
