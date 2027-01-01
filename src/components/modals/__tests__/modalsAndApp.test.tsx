@@ -276,7 +276,7 @@ describe('VaultViewerModal & validateVaultPageUrl', () => {
         return Promise.resolve(new Response('Temporary error', { status: 500 }));
       }
       return Promise.resolve(
-        new Response(new Blob(['RIFF0000WEBP'], { type: 'image/webp' }), {
+        new Response('RIFF0000WEBP', {
           status: 200,
           headers: { 'Content-Type': 'image/webp' },
         }),
