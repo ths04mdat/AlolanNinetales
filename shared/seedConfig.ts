@@ -517,7 +517,7 @@ export function createSeedSiteConfig(): SiteConfig {
             title: 'Achievement Certificate (W16)',
             subtitle: 'View-Only Vault · Redacted & watermarked preview',
             badge: 'Vault',
-            enabled: true,
+            enabled: false,
             audience: 'both',
             displayMode: 'classic',
             contentType: 'file',
