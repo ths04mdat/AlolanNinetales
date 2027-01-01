@@ -7,6 +7,7 @@ export default defineConfig({
     entrypoint: './worker/index.ts',
     assets: {
       notFoundHandling: 'none',
+      runWorkerFirst: ['/'],
     },
     env: {
       DB: bindings.d1({
