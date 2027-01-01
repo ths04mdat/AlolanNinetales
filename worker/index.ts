@@ -19,6 +19,19 @@ export function createApp(options: AppOptions = {}) {
 
   app.use('*', securityHeadersMiddleware);
 
+  app.use('*', async (c, next) => {
+    const reqUrl = new URL(c.req.url);
+    if (reqUrl.hostname.toLowerCase() === 'www.ths04.id.vn') {
+      const target = new URL(c.req.url);
+      target.protocol = 'https:';
+      target.hostname = 'ths04.id.vn';
+      target.port = '';
+      target.pathname = target.pathname.replace(/^\/+/, '/');
+      return c.redirect(target.toString(), 301);
+    }
+    await next();
+  });
+
   const studioAuth = createRequireStudioAuth(options);
   app.use('/api/studio', studioAuth);
   app.use('/api/studio/*', studioAuth);

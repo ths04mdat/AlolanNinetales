@@ -726,4 +726,18 @@ describe('Edge HTML injection and public bootstrap filtering', () => {
     expect(data.etag).toMatch(/^[a-f0-9]{16}$/);
     expect(data.updatedAt).toBeTruthy();
   });
+
+  it('redirects www.ths04.id.vn permanently (301) to apex https://ths04.id.vn preserving path and query', async () => {
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
+    const res = await app.fetch(
+      new Request('https://www.ths04.id.vn/work?ref=cv'),
+      makeTestEnv(),
+    );
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe('https://ths04.id.vn/work?ref=cv');
+  });
 });

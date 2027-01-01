@@ -9,6 +9,7 @@ export default defineConfig({
       notFoundHandling: 'none',
       runWorkerFirst: ['/'],
     },
+    domains: ['ths04.id.vn', 'www.ths04.id.vn'],
     env: {
       DB: bindings.d1({
         name: 'howdidwegethere-db',
