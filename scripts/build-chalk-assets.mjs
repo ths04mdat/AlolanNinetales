@@ -427,14 +427,27 @@ function buildFaviconSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
     ${chalkDefs()}
     <rect x="10" y="10" width="236" height="236" rx="44" fill="${PALETTE.canvas}" stroke="${PALETTE.ink}" stroke-width="10" />
-    <rect x="26" y="26" width="204" height="204" rx="34" fill="none" stroke="${PALETTE.creaking}" stroke-width="5" stroke-dasharray="18 12" />
+    <rect x="26" y="26" width="204" height="204" rx="34" fill="none" stroke="${PALETTE.soulDeep}" stroke-width="5" stroke-dasharray="18 12" opacity="0.88" />
     <g filter="url(#chalk-grain)" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="128" cy="130" r="80" fill="url(#creaking-halo)" />
-      ${chalkPoly([[70, 58], [186, 58], [186, 198], [70, 198]], PALETTE.paleBark, PALETTE.ink, 8)}
-      <path d="M128 74 C150 100 156 138 128 180 C100 138 106 100 128 74 Z" fill="${PALETTE.creakingDeep}" stroke="${PALETTE.ink}" stroke-width="5" />
-      <path d="M128 96 C142 114 144 138 128 160 C112 138 114 114 128 96 Z" fill="${PALETTE.creaking}" />
-      <circle cx="128" cy="128" r="10" fill="${PALETTE.cream}" />
-      ${sparkleStar(192, 68, 12, PALETTE.soul, 0.95)}
+      <circle cx="128" cy="144" r="82" fill="url(#soul-halo)" />
+      <!-- Hanging iron ring & link -->
+      <circle cx="128" cy="48" r="13" fill="none" stroke="${PALETTE.ink}" stroke-width="8.5" />
+      <line x1="128" y1="61" x2="128" y2="74" stroke="${PALETTE.ink}" stroke-width="8" />
+      <!-- Stepped lantern iron roof -->
+      ${chalkPoly([[86, 78], [128, 64], [170, 78], [128, 90]], PALETTE.stoneLeft, PALETTE.ink, 6.5)}
+      ${chalkPoly([[68, 86], [128, 72], [188, 86], [188, 102], [68, 102]], PALETTE.stoneRight, PALETTE.ink, 6.5)}
+      <!-- Lantern glass body with luminous Soul Fire cyan core -->
+      <rect x="78" y="102" width="100" height="94" rx="8" fill="#21424E" stroke="${PALETTE.ink}" stroke-width="7.5" />
+      <rect x="88" y="112" width="80" height="74" rx="5" fill="${PALETTE.soul}" fill-opacity="0.62" stroke="${PALETTE.cream}" stroke-width="3.5" stroke-dasharray="12 7" />
+      <path d="M128 114 C150 132 154 160 128 184 C102 160 106 132 128 114 Z" fill="${PALETTE.soul}" stroke="${PALETTE.cream}" stroke-width="3.8" filter="url(#chalk-soft-glow)" />
+      <path d="M128 133 C140 145 141 162 128 173 C115 162 116 145 128 133 Z" fill="${PALETTE.cream}" />
+      <!-- Side iron cage bars framing the soul flame -->
+      <line x1="104" y1="102" x2="104" y2="196" stroke="${PALETTE.ink}" stroke-width="5.5" />
+      <line x1="152" y1="102" x2="152" y2="196" stroke="${PALETTE.ink}" stroke-width="5.5" />
+      <!-- Tapered lantern iron base -->
+      ${chalkPoly([[68, 196], [188, 196], [178, 218], [78, 218]], PALETTE.stoneRight, PALETTE.ink, 6.5)}
+      ${sparkleStar(54, 108, 10, PALETTE.soul, 0.95)}
+      ${sparkleStar(202, 126, 8, PALETTE.creaking, 0.92)}
     </g>
   </svg>`;
 }
