@@ -116,16 +116,17 @@ export const WORK_LINKS = Object.freeze([
 ]);
 
 // Modeled after public/favicon-64x64.png: hanging iron ring, tapered slate cap,
-// vertical bars, glowing cyan flame with bright core, iron pedestal,
-// left cyan sparkle and right amber sparkle (9x9 @ 5px = 45x45px).
+// iron brim, vertical bars, glowing soul cyan flame with white core,
+// left cyan & right amber sparkles, and 3-tier pedestal (9x10 @ 5px = 45x50px).
 const SOUL_LANTERN_MATRIX = [
   '...DDD...',
   '...D.D...',
   '..SSSSS..',
   '.DDDDDDD.',
   'C.BMMMB..',
-  '..BCWCB.A',
-  '..BMMMB..',
+  '..BWWWB.A',
+  '..BCCCB..',
+  '.DDDDDDD.',
   '.SSSSSSS.',
   '..DDDDD..',
 ];
@@ -141,16 +142,17 @@ const SOUL_LANTERN_COLORS = Object.freeze({
 });
 
 // Modeled after crafting-bench.webp + emerald-gem.webp: warm oak 3x3 crafting grid
-// with amber center square and faceted octagonal Emerald at bottom-right (8x8 @ 6px = 48x48px).
+// with amber center square and faceted octagonal Emerald at bottom-right (9x9 @ 5px = 45x45px).
 const CRAFTING_EMERALD_MATRIX = [
-  'LKLKL...',
-  'KKKKK...',
-  'LKAKO...',
-  'KKKKDDD.',
-  'OKODWGED',
-  '...DGGED',
-  '...DEEED',
-  '....DDD.',
+  'LKLKL....',
+  'KKKKK....',
+  'LKAKO....',
+  'KKKKKDDD.',
+  'OKOKDWGGD',
+  '....DGGED',
+  '....DEEED',
+  '.....DDD.',
+  '.........',
 ];
 
 const CRAFTING_EMERALD_COLORS = Object.freeze({
@@ -164,7 +166,7 @@ const CRAFTING_EMERALD_COLORS = Object.freeze({
   W: PALETTE.recessedHighlight,
 });
 
-const FONT_SANS = "'Segoe UI',Arial,sans-serif";
+const FONT_SANS = 'Arial,sans-serif';
 const FONT_MONO = 'Consolas,monospace';
 
 function minifyHtml(html) {
@@ -259,7 +261,7 @@ export function buildOverworldSignature() {
 
   const legendItems = OVERWORLD_SLOTS.filter((s) => !s.empty)
     .map((s) => renderLink(s.url, `${s.slot} ${s.label}`, s.ink, '', true))
-    .join(' &middot; ');
+    .join(' · ');
 
   const hotbarCells = OVERWORLD_SLOTS.map((s) => {
     if (s.empty) {
@@ -277,7 +279,10 @@ export function buildOverworldSignature() {
     PALETTE.xpLime,
     PALETTE.recessedSlot,
   ]
-    .map((hex, i) => `<td width="20%"${i === 0 ? ' height="5"' : ''} bgcolor="${hex}">&nbsp;</td>`)
+    .map(
+      (hex, i) =>
+        `<td width="20%"${i === 0 ? ' height="5"' : ''} bgcolor="${hex}" style="background-color:${hex}">&nbsp;</td>`,
+    )
     .join('');
 
   const html = `
@@ -289,10 +294,10 @@ export function buildOverworldSignature() {
   </tr>
   <tr>
     <td width="5" style="border-left:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
-    <td style="padding:8px 9px 9px">
+    <td style="padding:8px">
       <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse">
         <tr>
-          <td width="63" valign="middle" bgcolor="${PALETTE.oakFrame}" style="border:2px solid ${PALETTE.oakBark};padding:3px">
+          <td width="63" bgcolor="${PALETTE.oakFrame}" style="border:2px solid ${PALETTE.oakBark};padding:3px">
             <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;border:2px solid ${PALETTE.oakLeather}">
               <tr>
                 <td bgcolor="${PALETTE.overworldSurface}" style="padding:2px">${lantern.html}</td>
@@ -300,22 +305,26 @@ export function buildOverworldSignature() {
             </table>
           </td>
           <td width="10">&nbsp;</td>
-          <td valign="middle">
-            <div style="margin:0 0 2px"><span style="background-color:${PALETTE.amberSoft};border:1px solid ${PALETTE.amber};padding:1px 5px;font:700 9px ${FONT_MONO};color:${PALETTE.amberInk};letter-spacing:0.05em">ADVANCEMENT</span></div>
-            <div style="font-size:18px;line-height:1.15"><b>Minh Đạt</b></div>
-            <div style="font-size:11px;font-weight:600;color:${PALETTE.inkSecondary};line-height:1.3">@mdat.ths04 &middot; CS Student &amp; Builder</div>
-            <div style="font-size:10px;color:${PALETTE.inkMuted};line-height:1.3">${renderLink('mailto:contact@ths04.id.vn', 'contact@ths04.id.vn', PALETTE.soulInk, 'font-weight:600', false)} &middot; Vietnam (UTC+7)</div>
+          <td style="line-height:1.3">
+            <span style="background-color:${PALETTE.amberSoft};border:1px solid ${PALETTE.amber};padding:1px 4px;font:700 8px ${FONT_MONO};color:${PALETTE.amberInk}">ADVANCEMENT · HOW DID WE GET HERE?</span><br>
+            <b style="font-size:18px;line-height:1.25">Minh Đạt</b><br>
+            <span style="font-size:11px;font-weight:600;color:${PALETTE.inkSecondary}">@mdat.ths04 · CS Student &amp; Builder</span><br>
+            <span style="font-size:10px;color:${PALETTE.inkMuted}">${renderLink('mailto:contact@ths04.id.vn', 'contact@ths04.id.vn', PALETTE.soulInk, '', false)} · Vietnam (UTC+7)</span>
           </td>
         </tr>
       </table>
-      <div style="font-size:10px;font-weight:600;color:${PALETTE.chalkBorder};margin:7px 0 3px;line-height:1.3">${legendItems}</div>
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:separate;border-spacing:2px 0;margin-bottom:3px;font-size:1px;line-height:5px">
+      <div style="font:600 10px/1.3 Arial,sans-serif;color:${PALETTE.chalkBorder};margin:7px 0 3px">${legendItems}</div>
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;margin-bottom:3px">
         <tr>
           <td width="19" style="font:700 10px/1 ${FONT_MONO};color:${PALETTE.xpInk}">04</td>
-          ${xpSegments}
+          <td>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:separate;border-spacing:2px 0;font-size:1px;line-height:5px">
+              <tr>${xpSegments}</tr>
+            </table>
+          </td>
         </tr>
       </table>
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="width:100%;border-collapse:separate;border-spacing:2px 0;table-layout:fixed;text-align:center;font:9px/1.1 ${FONT_MONO}">
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:separate;border-spacing:2px 0;table-layout:fixed;text-align:center;font:9px/1.1 ${FONT_MONO}">
         <tr>${hotbarCells}</tr>
       </table>
     </td>
@@ -332,51 +341,45 @@ export function buildOverworldSignature() {
 }
 
 export function buildWorkSignature() {
-  const emblem = compressPixelGrid(CRAFTING_EMERALD_MATRIX, CRAFTING_EMERALD_COLORS, 6);
+  const emblem = compressPixelGrid(CRAFTING_EMERALD_MATRIX, CRAFTING_EMERALD_COLORS, 5);
 
   const linkRow = WORK_LINKS.map((item) =>
     renderLink(item.href, item.label, item.color, '', item.external),
-  ).join(' &middot; ');
-
-  const footerBar = [
-    ['38%', PALETTE.emerald],
-    ['18%', PALETTE.emeraldMid],
-    ['14%', PALETTE.amber],
-    ['30%', PALETTE.chalkBorder],
-  ]
-    .map(([w, hex], i) => `<td width="${w}"${i === 0 ? ' height="3"' : ''} bgcolor="${hex}">&nbsp;</td>`)
-    .join('');
+  ).join(' · ');
 
   const html = `
 <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="width:100%;max-width:480px;border-collapse:collapse;font-family:${FONT_SANS};color:${PALETTE.inkPrimary}">
   <tr style="font-size:1px;line-height:4px">
     <td width="4" height="4" bgcolor="${PALETTE.emerald}">&nbsp;</td>
-    <td style="border-top:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
+    <td colspan="3" style="border-top:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
     <td width="4" height="4" bgcolor="${PALETTE.amber}">&nbsp;</td>
   </tr>
   <tr>
-    <td colspan="3" style="padding:9px 2px 7px">
+    <td colspan="5" style="padding:8px 2px">
       <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse">
         <tr>
-          <td width="54" valign="middle" style="border:1px dashed ${PALETTE.chalkBorder};padding:3px">${emblem.html}</td>
+          <td width="51" style="border:1px dashed ${PALETTE.chalkBorder};padding:3px">${emblem.html}</td>
           <td width="11">&nbsp;</td>
-          <td valign="middle">
-            <div style="font:700 9px/1.2 ${FONT_MONO};color:${PALETTE.emeraldInk};letter-spacing:0.06em;margin:0 0 2px">CRAFTING BENCH &middot; PORTFOLIO</div>
-            <div style="font-size:18px;line-height:1.15;margin:0 0 2px"><b>Minh Đạt</b></div>
-            <div style="font-size:11px;font-weight:600;color:${PALETTE.inkSecondary};line-height:1.3">Computer Science Student &middot; Android &amp; Full-Stack Builder</div>
-            <div style="font-size:10px;color:${PALETTE.inkMuted};line-height:1.3">Vietnam (UTC+7)</div>
+          <td style="line-height:1.3">
+            <span style="font:700 9px ${FONT_MONO};color:${PALETTE.emeraldInk}">CRAFTING BENCH · PORTFOLIO</span><br>
+            <b style="font-size:18px;line-height:1.25">Minh Đạt</b><br>
+            <span style="font-size:11px;font-weight:600;color:${PALETTE.inkSecondary}">Computer Science Student · Android &amp; Full-Stack Builder</span><br>
+            <span style="font-size:10px;color:${PALETTE.inkMuted}">Vietnam (UTC+7)</span>
           </td>
         </tr>
       </table>
       <div style="border-top:1px dashed ${PALETTE.chalkBorder};margin-top:8px;padding:6px 0 2px;font-size:11px;font-weight:600;color:${PALETTE.chalkBorder};line-height:1.4">${linkRow}</div>
     </td>
   </tr>
-  <tr>
-    <td colspan="3">
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;font-size:1px;line-height:3px">
-        <tr>${footerBar}</tr>
-      </table>
-    </td>
+  <tr style="font-size:1px;line-height:4px">
+    <td width="4" height="4" bgcolor="${PALETTE.amber}">&nbsp;</td>
+    <td colspan="3" style="border-bottom:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
+    <td width="4" height="4" bgcolor="${PALETTE.emerald}">&nbsp;</td>
+  </tr>
+  <tr style="font-size:1px;line-height:3px">
+    <td colspan="2" width="38%" height="3" bgcolor="${PALETTE.emerald}">&nbsp;</td>
+    <td width="22%" bgcolor="${PALETTE.emeraldMid}">&nbsp;</td>
+    <td colspan="2" width="40%" bgcolor="${PALETTE.amber}">&nbsp;</td>
   </tr>
 </table>`;
 

@@ -161,13 +161,38 @@ describe('Overworld Email Signature', () => {
     expect(html).toContain('#FFFDF9');
     expect(html).toContain('max-width:480px');
     expect(html).toContain('table-layout:fixed');
-    expect(html).toContain('ADVANCEMENT');
+    expect(html).toContain('ADVANCEMENT · HOW DID WE GET HERE?');
+    expect(html).toContain('href="mailto:contact@ths04.id.vn"');
     expect(html).toContain('Minh Đạt');
     expect(html).toContain('@mdat.ths04');
     expect(html).toContain('contact@ths04.id.vn');
     expect(html).toContain('Vietnam (UTC+7)');
     expect(html).toContain('04');
     expect(html).not.toMatch(/\+84\s?\d|\b0\d{9}\b/);
+
+    // Soul Lantern pixel table must be 9x10 @ 5px (width 45, 10 rows of height 5)
+    const lanternTable = doc.querySelector('table[width="45"]');
+    expect(lanternTable, 'Overworld must embed a 45px-wide Soul Lantern pixel table').not.toBeNull();
+    const lanternRows = Array.from(lanternTable!.querySelectorAll(':scope > tbody > tr, :scope > tr'));
+    expect(lanternRows).toHaveLength(10);
+    for (const row of lanternRows) {
+      expect(row.querySelector('td')?.getAttribute('height')).toBe('5');
+    }
+
+    // XP bar must nest a 5px segment table separate from the "04" level cell
+    const xpLevelCell = Array.from(doc.querySelectorAll('td')).find((td) => td.textContent?.trim() === '04');
+    expect(xpLevelCell, 'Overworld must render XP level 04 cell').toBeDefined();
+    const xpSegmentTable = xpLevelCell!.nextElementSibling?.querySelector('table');
+    expect(xpSegmentTable, 'XP segments must live in a nested table separate from "04"').not.toBeNull();
+    expect(xpSegmentTable?.getAttribute('style') ?? '').toContain('line-height:5px');
+    const xpCells = Array.from(xpSegmentTable!.querySelectorAll('td'));
+    expect(xpCells).toHaveLength(5);
+    expect(xpCells[0].getAttribute('height')).toBe('5');
+    for (const xpCell of xpCells) {
+      const bg = xpCell.getAttribute('bgcolor');
+      expect(bg).toMatch(/^#(A3DE7E|EDE7E1)$/);
+      expect(xpCell.getAttribute('style') ?? '').toContain(`background-color:${bg}`);
+    }
 
     // Verify exact 9-slot Hotbar row
     const hotbarTables = Array.from(doc.querySelectorAll('table')).filter(
@@ -221,6 +246,34 @@ describe('Work Email Signature', () => {
     expect(html).toContain('Computer Science Student');
     expect(html).toContain('Vietnam (UTC+7)');
     expect(html).not.toMatch(/\+84\s?\d|\b0\d{9}\b/);
+
+    // Crafting + Emerald pixel table must be 9x9 @ 5px (width 45, 9 rows of height 5)
+    const craftTable = doc.querySelector('table[width="45"]');
+    expect(craftTable, 'Work must embed a 45px-wide Crafting+Emerald pixel table').not.toBeNull();
+    const craftRows = Array.from(craftTable!.querySelectorAll(':scope > tbody > tr, :scope > tr'));
+    expect(craftRows).toHaveLength(9);
+    for (const row of craftRows) {
+      expect(row.querySelector('td')?.getAttribute('height')).toBe('5');
+    }
+
+    // 4 tiny corner accents (#82D8AA / #F7B963) + top and bottom dashed chalk rules + segmented footer bar
+    const rootRows = Array.from(rootTable!.querySelectorAll(':scope > tbody > tr, :scope > tr'));
+    expect(rootRows.length).toBeGreaterThanOrEqual(4);
+    const topCornerRow = rootRows[0];
+    const bottomCornerRow = rootRows[rootRows.length - 2];
+    const footerBarRow = rootRows[rootRows.length - 1];
+
+    expect(topCornerRow.children[0].getAttribute('bgcolor')).toBe('#82D8AA');
+    expect(topCornerRow.children[1].getAttribute('style') ?? '').toContain('border-top:1px dashed #776C66');
+    expect(topCornerRow.children[2].getAttribute('bgcolor')).toBe('#F7B963');
+
+    expect(bottomCornerRow.children[0].getAttribute('bgcolor')).toBe('#F7B963');
+    expect(bottomCornerRow.children[1].getAttribute('style') ?? '').toContain('border-bottom:1px dashed #776C66');
+    expect(bottomCornerRow.children[2].getAttribute('bgcolor')).toBe('#82D8AA');
+
+    const footerSegs = Array.from(footerBarRow.querySelectorAll('td'));
+    expect(footerSegs).toHaveLength(3);
+    expect(footerSegs.map((td) => td.getAttribute('bgcolor'))).toEqual(['#82D8AA', '#4BB881', '#F7B963']);
 
     const hrefs = Array.from(doc.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual([
