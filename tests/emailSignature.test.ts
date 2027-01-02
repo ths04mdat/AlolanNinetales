@@ -203,6 +203,7 @@ describe('Overworld Email Signature', () => {
     expect(oakFrameTable!.getAttribute('bgcolor')).toBe('#CBB08B');
     const oakOuterHeaderCell = oakFrameTable!.parentElement;
     expect(oakOuterHeaderCell?.tagName).toBe('TD');
+    expect(oakOuterHeaderCell?.getAttribute('width')).toBe('63');
     expect(oakOuterHeaderCell?.getAttribute('valign')).toBe('middle');
     expect(oakOuterHeaderCell?.hasAttribute('bgcolor')).toBe(false);
     expect(oakOuterHeaderCell?.hasAttribute('style')).toBe(false);

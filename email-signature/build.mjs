@@ -297,7 +297,7 @@ export function buildOverworldSignature() {
     <td style="padding:8px">
       <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
         <tr>
-          <td valign="middle">
+          <td width="63" valign="middle">
             <table cellpadding="0" cellspacing="0" border="0" role="presentation" bgcolor="${PALETTE.oakFrame}" style="background:${PALETTE.oakFrame};border-collapse:separate;border-spacing:3px;border:2px solid ${PALETTE.oakBark}">
               <tr>
                 <td bgcolor="${PALETTE.overworldSurface}" style="background:${PALETTE.overworldSurface};border:2px solid ${PALETTE.oakLeather};padding:2px">${lantern.html}</td>
