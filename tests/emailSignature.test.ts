@@ -1,9 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   OVERWORLD_SLOTS,
   WORK_LINKS,
+  buildAll,
   buildOverworldSignature,
   buildWorkSignature,
+  buildWorkbenchHtml,
   compressPixelGrid,
 } from '../email-signature/build.mjs';
 
@@ -281,5 +286,114 @@ describe('Work Email Signature', () => {
       'https://github.com/ths04mdat',
       'mailto:contact@ths04.id.vn',
     ]);
+  });
+});
+
+function formatCount(n: number): string {
+  return n.toLocaleString('en-US');
+}
+
+describe('Email Signature Workbench & On-Disk Sync', () => {
+  it('builds a standalone offline Pastel Chalk workbench embedding verbatim signatures, controls, and copy mechanics', () => {
+    const overworld = buildOverworldSignature();
+    const work = buildWorkSignature();
+    const workbench = buildWorkbenchHtml({ overworld, work });
+
+    expect(workbench.trimStart().toLowerCase().startsWith('<!doctype html>')).toBe(true);
+
+    // Zero external CDN dependencies (offline file:// safe)
+    expect(workbench).not.toMatch(/<link\b[^>]*href\s*=\s*["'](?:https?:)?\/\//i);
+    expect(workbench).not.toMatch(/<script\b[^>]*src\s*=\s*["'](?:https?:)?\/\//i);
+    expect(workbench).not.toMatch(/@import\s+/i);
+    expect(workbench).not.toMatch(/url\(\s*["']?(?:https?:)?\/\//i);
+    expect(workbench).not.toMatch(/background(?:-color)?\s*:\s*#(?:000000|000)\b/i);
+
+    // Firefox / Gecko 60fps standard: never animate background-position, box-shadow, or filter in @keyframes
+    const keyframeBlocks = Array.from(
+      workbench.matchAll(/@keyframes\s+[^{]+\{((?:[^{}]|\{[^{}]*\})*)\}/gi),
+    ).map((m) => m[1]);
+    for (const block of keyframeBlocks) {
+      expect(block).not.toMatch(/\b(?:background-position|box-shadow|filter)\s*:/i);
+    }
+
+    // Verbatim unmutated signatures inside dedicated live preview hosts
+    expect(workbench).toContain(`data-signature-host="overworld">${overworld}</div>`);
+    expect(workbench).toContain(`data-signature-host="work">${work}</div>`);
+
+    // Exact embedded JSON payload & HTML-escaped raw textareas stay byte-for-byte identical
+    const doc = new DOMParser().parseFromString(workbench, 'text/html');
+    const payloadScript = doc.querySelector('script#signature-payloads[type="application/json"]');
+    expect(payloadScript, 'Workbench must embed verbatim payloads in JSON script block').not.toBeNull();
+    const parsed = JSON.parse(payloadScript!.textContent ?? '{}') as {
+      overworld?: string;
+      work?: string;
+    };
+    expect(parsed.overworld).toBe(overworld);
+    expect(parsed.work).toBe(work);
+
+    const overworldTextarea = doc.querySelector('textarea[data-raw-source="overworld"]') as HTMLTextAreaElement | null;
+    const workTextarea = doc.querySelector('textarea[data-raw-source="work"]') as HTMLTextAreaElement | null;
+    expect(overworldTextarea, 'Overworld collapsible raw source textarea missing').not.toBeNull();
+    expect(workTextarea, 'Work collapsible raw source textarea missing').not.toBeNull();
+    expect(overworldTextarea!.value).toBe(overworld);
+    expect(workTextarea!.value).toBe(work);
+
+    // Canvas mode switcher (Light #FFFFFF, Dark #1E1D23, Warm Paper #F4F0EC) + Gmail auto-invert toggle
+    expect(workbench).toMatch(/#1E1D23/i);
+    expect(workbench).toMatch(/#F4F0EC/i);
+    expect(workbench).toMatch(/#FFFFFF/i);
+    expect(doc.querySelector('[data-canvas-option="light"]')).not.toBeNull();
+    expect(doc.querySelector('[data-canvas-option="dark"]')).not.toBeNull();
+    expect(doc.querySelector('[data-canvas-option="paper"]')).not.toBeNull();
+    expect(doc.querySelector('input[type="checkbox"][data-toggle-invert]')).not.toBeNull();
+
+    // Viewport switcher (Desktop 560px vs Mobile 360px)
+    expect(doc.querySelector('[data-viewport-option="desktop"]')).not.toBeNull();
+    expect(doc.querySelector('[data-viewport-option="mobile"]')).not.toBeNull();
+    expect(workbench).toContain('560px');
+    expect(workbench).toContain('360px');
+
+    // Live Gmail 10,000-character counters + safety badges
+    expect(workbench).toContain(`${formatCount(overworld.length)} / 10,000`);
+    expect(workbench).toContain(`${formatCount(work.length)} / 10,000`);
+    expect(workbench).toMatch(/0\s+External\s+Images/i);
+    expect(workbench).toMatch(/OxMail\s+Safe/i);
+
+    // Copy buttons for both variants + Gmail/OxMail clipboard fallback logic
+    expect(doc.querySelectorAll('button[data-copy-gmail]')).toHaveLength(2);
+    expect(doc.querySelectorAll('button[data-copy-raw]')).toHaveLength(2);
+    expect(workbench).toContain('ClipboardItem');
+    expect(workbench).toContain('text/html');
+    expect(workbench).toContain('text/plain');
+    expect(workbench).toContain('execCommand');
+    expect(workbench).toContain('getSelection');
+    expect(workbench).toContain('createRange');
+    expect(workbench).toContain('writeText');
+
+    // Installation guide covers both Gmail and OxMail
+    expect(workbench).toContain('Gmail');
+    expect(workbench).toContain('OxMail');
+    expect(workbench).toContain('Send mail as');
+    expect(workbench).toContain('OX App Suite');
+
+    // Safe escaping for script/JSON strings (no raw script tags or unescaped separators in payload script)
+    const rawScriptBody = payloadScript!.innerHTML;
+    expect(rawScriptBody).not.toContain('</script');
+    expect(rawScriptBody).not.toContain('<table');
+    expect(rawScriptBody).not.toContain('\u2028');
+    expect(rawScriptBody).not.toContain('\u2029');
+  });
+
+  it('keeps on-disk generated files in sync byte-for-byte with buildAll({ write: false })', () => {
+    const sigDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../email-signature');
+    const built = buildAll({ write: false });
+
+    const onDiskOverworld = fs.readFileSync(path.join(sigDir, 'overworld.html'), 'utf8');
+    const onDiskWork = fs.readFileSync(path.join(sigDir, 'work.html'), 'utf8');
+    const onDiskWorkbench = fs.readFileSync(path.join(sigDir, 'workbench.html'), 'utf8');
+
+    expect(onDiskOverworld).toBe(built.overworld);
+    expect(onDiskWork).toBe(built.work);
+    expect(onDiskWorkbench).toBe(built.workbench);
   });
 });
