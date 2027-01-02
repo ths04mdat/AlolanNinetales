@@ -119,7 +119,8 @@ describe('Email Signature Pixel RLE Engine', () => {
     expect(result.html).toContain('style="background:#6CE4F2"');
     expect(result.html).toContain('bgcolor="#F3FEFF"');
     expect(result.html).toContain('cellpadding="0" cellspacing="0" border="0" role="presentation"');
-    expect(result.html).toContain('font:1px/5px serif');
+    expect(result.html).toContain('width:30px;min-width:30px;max-width:30px;table-layout:fixed');
+    expect(result.html).toContain('font-size:1px;line-height:5px');
 
     const doc = new DOMParser().parseFromString(result.html, 'text/html');
     const rows = Array.from(doc.querySelectorAll('tr'));
@@ -162,7 +163,7 @@ describe('Overworld Email Signature', () => {
     expect(OVERWORLD_SLOTS).toHaveLength(9);
 
     const html = buildOverworldSignature();
-    expect(html.length).toBeLessThanOrEqual(8800);
+    expect(html.length).toBeLessThanOrEqual(9300);
 
     const doc = assertPureTableCompliance(html, 'overworld');
 
@@ -197,16 +198,20 @@ describe('Overworld Email Signature', () => {
       expect(row.querySelector('td')?.getAttribute('height')).toBe('5');
     }
 
-    // Oak Item Frame must be a nested table inside an unstyled valign="middle" header <td> so it hugs the lantern
+    // Oak Item Frame must be a nested table inside a width-locked, transparent valign="middle" header <td> so it hugs the lantern and resists OxMail/Gmail horizontal stretch
     const oakFrameTable = lanternTable!.closest('td')?.closest('table');
     expect(oakFrameTable, 'Overworld Oak Item Frame must wrap the lantern in a nested table').not.toBeNull();
     expect(oakFrameTable!.getAttribute('bgcolor')).toBe('#CBB08B');
+    expect(oakFrameTable!.getAttribute('width')).toBe('59');
+    expect(oakFrameTable!.getAttribute('style') ?? '').toContain('width:59px;min-width:59px;max-width:59px');
+    expect(lanternTable!.getAttribute('style') ?? '').toContain('width:45px;min-width:45px;max-width:45px;table-layout:fixed');
     const oakOuterHeaderCell = oakFrameTable!.parentElement;
     expect(oakOuterHeaderCell?.tagName).toBe('TD');
     expect(oakOuterHeaderCell?.getAttribute('width')).toBe('63');
     expect(oakOuterHeaderCell?.getAttribute('valign')).toBe('middle');
     expect(oakOuterHeaderCell?.hasAttribute('bgcolor')).toBe(false);
-    expect(oakOuterHeaderCell?.hasAttribute('style')).toBe(false);
+    expect(oakOuterHeaderCell?.getAttribute('style') ?? '').toContain('width:63px;min-width:63px;max-width:63px');
+    expect(oakOuterHeaderCell?.getAttribute('style') ?? '').not.toMatch(/background/i);
 
     // XP bar must nest a 5px segment table separate from the "04" level cell
     const xpLevelCell = Array.from(doc.querySelectorAll('td')).find((td) => td.textContent?.trim() === '04');
@@ -251,11 +256,11 @@ describe('Overworld Email Signature', () => {
 });
 
 describe('Work Email Signature', () => {
-  it('stays well under 5,500 chars with transparent card surface and exact links', () => {
+  it('stays well under 6,000 chars with transparent card surface and exact links', () => {
     expect(WORK_LINKS).toHaveLength(3);
 
     const html = buildWorkSignature();
-    expect(html.length).toBeLessThanOrEqual(5500);
+    expect(html.length).toBeLessThanOrEqual(6000);
 
     const doc = assertPureTableCompliance(html, 'work');
 
@@ -285,15 +290,20 @@ describe('Work Email Signature', () => {
       expect(row.querySelector('td')?.getAttribute('height')).toBe('5');
     }
 
-    // Dashed emblem box must sit inside an unstyled valign="middle" header <td> so it hugs the pixel art
+    // Dashed emblem box must sit inside a width-locked, transparent valign="middle" header <td> so it hugs the pixel art and resists OxMail/Gmail horizontal stretch
     const craftBoxTable = craftTable!.closest('td')?.closest('table');
     expect(craftBoxTable, 'Work dashed emblem box must wrap the emblem in a nested table').not.toBeNull();
+    expect(craftBoxTable!.getAttribute('width')).toBe('53');
+    expect(craftBoxTable!.getAttribute('style') ?? '').toContain('width:53px;min-width:53px;max-width:53px');
     expect(craftBoxTable!.getAttribute('style') ?? '').toContain('border:1px dashed #776C66');
+    expect(craftTable!.getAttribute('style') ?? '').toContain('width:45px;min-width:45px;max-width:45px;table-layout:fixed');
     const craftOuterHeaderCell = craftBoxTable!.parentElement;
     expect(craftOuterHeaderCell?.tagName).toBe('TD');
+    expect(craftOuterHeaderCell?.getAttribute('width')).toBe('55');
     expect(craftOuterHeaderCell?.getAttribute('valign')).toBe('middle');
     expect(craftOuterHeaderCell?.hasAttribute('bgcolor')).toBe(false);
-    expect(craftOuterHeaderCell?.hasAttribute('style')).toBe(false);
+    expect(craftOuterHeaderCell?.getAttribute('style') ?? '').toContain('width:55px;min-width:55px;max-width:55px');
+    expect(craftOuterHeaderCell?.getAttribute('style') ?? '').not.toMatch(/background/i);
 
     // 4 tiny 4x4px corner accents (#82D8AA / #F7B963) in a 3-column outer table + nested segmented footer bar
     const rootRows = Array.from(rootTable!.querySelectorAll(':scope > tbody > tr, :scope > tr'));

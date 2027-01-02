@@ -245,7 +245,7 @@ export function compressPixelGrid(rows, colorMap, pixelSize = 5) {
   }
 
   const tableWidth = width * pixelSize;
-  const html = `<table width="${tableWidth}" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;font:1px/${pixelSize}px serif">${trParts.join('')}</table>`;
+  const html = `<table width="${tableWidth}" cellpadding="0" cellspacing="0" border="0" role="presentation" style="width:${tableWidth}px;min-width:${tableWidth}px;max-width:${tableWidth}px;table-layout:fixed;border-collapse:collapse;font-size:1px;line-height:${pixelSize}px">${trParts.join('')}</table>`;
 
   return {
     html,
@@ -285,27 +285,30 @@ export function buildOverworldSignature() {
     )
     .join('');
 
+  const cornerCell = (hex) =>
+    `<td width="5" height="5" bgcolor="${hex}" style="width:5px;height:5px;background:${hex}">&nbsp;</td>`;
+
   const html = `
 <table cellpadding="0" cellspacing="0" border="0" role="presentation" bgcolor="${PALETTE.overworldSurface}" style="width:100%;max-width:480px;background:${PALETTE.overworldSurface};border-collapse:collapse;font-family:${FONT_SANS};color:${PALETTE.inkPrimary}">
-  <tr style="font:1px/5px serif">
-    <td width="5" height="5" bgcolor="${PALETTE.amber}" style="background:${PALETTE.amber}">&nbsp;</td>
+  <tr style="font-size:1px;line-height:5px">
+    ${cornerCell(PALETTE.amber)}
     <td style="border-top:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
-    <td width="5" height="5" bgcolor="${PALETTE.soulCyan}" style="background:${PALETTE.soulCyan}">&nbsp;</td>
+    ${cornerCell(PALETTE.soulCyan)}
   </tr>
   <tr>
-    <td style="border-left:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
+    <td width="5" style="width:5px;border-left:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
     <td style="padding:8px">
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+      <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse">
         <tr>
-          <td width="63" valign="middle">
-            <table cellpadding="0" cellspacing="0" border="0" role="presentation" bgcolor="${PALETTE.oakFrame}" style="background:${PALETTE.oakFrame};border-collapse:separate;border-spacing:3px;border:2px solid ${PALETTE.oakBark}">
+          <td width="63" valign="middle" style="width:63px;min-width:63px;max-width:63px">
+            <table width="59" cellpadding="0" cellspacing="0" border="0" role="presentation" bgcolor="${PALETTE.oakFrame}" style="width:59px;min-width:59px;max-width:59px;background:${PALETTE.oakFrame};border-collapse:separate;border-spacing:3px;border:2px solid ${PALETTE.oakBark}">
               <tr>
                 <td bgcolor="${PALETTE.overworldSurface}" style="background:${PALETTE.overworldSurface};border:2px solid ${PALETTE.oakLeather};padding:2px">${lantern.html}</td>
               </tr>
             </table>
           </td>
           <td style="padding-left:10px;line-height:1.3">
-            <span style="background:${PALETTE.amberSoft};border:1px solid ${PALETTE.amber};padding:1px 4px;font:700 8px ${FONT_MONO};color:${PALETTE.amberInk}">ADVANCEMENT · HOW DID WE GET HERE?</span><br>
+            <span style="display:inline-block;background:${PALETTE.amberSoft};border:1px solid ${PALETTE.amber};padding:1px 4px;font:700 8px ${FONT_MONO};color:${PALETTE.amberInk};white-space:nowrap">ADVANCEMENT · HOW DID WE GET HERE?</span><br>
             <b style="font-size:18px">Minh Đạt</b><br>
             <span style="font-size:11px;font-weight:600;color:${PALETTE.inkSecondary}">@mdat.ths04 · CS Student &amp; Builder</span><br>
             <span style="font-size:10px;color:${PALETTE.inkMuted}">${renderLink('mailto:contact@ths04.id.vn', 'contact@ths04.id.vn', PALETTE.soulInk, '', false)} · Vietnam (UTC+7)</span>
@@ -315,7 +318,7 @@ export function buildOverworldSignature() {
       <div style="font:600 10px/1.3 ${FONT_SANS};color:${PALETTE.chalkBorder};margin:7px 0 3px">${legendItems}</div>
       <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="margin-bottom:3px">
         <tr>
-          <td width="19" style="font:700 10px/1 ${FONT_MONO};color:${PALETTE.xpInk}">04</td>
+          <td width="19" style="width:19px;font:700 10px/1 ${FONT_MONO};color:${PALETTE.xpInk}">04</td>
           <td>
             <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:separate;border-spacing:2px 0;table-layout:fixed;font-size:1px;line-height:5px">
               <tr>${xpSegments}</tr>
@@ -327,12 +330,12 @@ export function buildOverworldSignature() {
         <tr>${hotbarCells}</tr>
       </table>
     </td>
-    <td style="border-right:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
+    <td width="5" style="width:5px;border-right:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
   </tr>
-  <tr style="font:1px/5px serif">
-    <td width="5" height="5" bgcolor="${PALETTE.soulCyan}" style="background:${PALETTE.soulCyan}">&nbsp;</td>
+  <tr style="font-size:1px;line-height:5px">
+    ${cornerCell(PALETTE.soulCyan)}
     <td style="border-bottom:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
-    <td width="5" height="5" bgcolor="${PALETTE.amber}" style="background:${PALETTE.amber}">&nbsp;</td>
+    ${cornerCell(PALETTE.amber)}
   </tr>
 </table>`;
 
@@ -346,19 +349,22 @@ export function buildWorkSignature() {
     renderLink(item.href, item.label, item.color, '', item.external),
   ).join(' · ');
 
+  const workCorner = (hex) =>
+    `<td width="4" height="4" bgcolor="${hex}" style="width:4px;height:4px;background:${hex}">&nbsp;</td>`;
+
   const html = `
-<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="width:100%;max-width:480px;font-family:${FONT_SANS};color:${PALETTE.inkPrimary}">
-  <tr style="font:1px/4px serif">
-    <td width="4" height="4" bgcolor="${PALETTE.emerald}" style="background:${PALETTE.emerald}">&nbsp;</td>
+<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="width:100%;max-width:480px;border-collapse:collapse;font-family:${FONT_SANS};color:${PALETTE.inkPrimary}">
+  <tr style="font-size:1px;line-height:4px">
+    ${workCorner(PALETTE.emerald)}
     <td style="border-top:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
-    <td width="4" height="4" bgcolor="${PALETTE.amber}" style="background:${PALETTE.amber}">&nbsp;</td>
+    ${workCorner(PALETTE.amber)}
   </tr>
   <tr>
     <td colspan="3" style="padding:8px 0">
-      <table cellpadding="0" cellspacing="0" border="0" role="presentation">
+      <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse">
         <tr>
-          <td valign="middle">
-            <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border:1px dashed ${PALETTE.chalkBorder}">
+          <td width="55" valign="middle" style="width:55px;min-width:55px;max-width:55px">
+            <table width="53" cellpadding="0" cellspacing="0" border="0" role="presentation" style="width:53px;min-width:53px;max-width:53px;border-collapse:collapse;border:1px dashed ${PALETTE.chalkBorder}">
               <tr>
                 <td style="padding:3px">${emblem.html}</td>
               </tr>
@@ -375,14 +381,14 @@ export function buildWorkSignature() {
       <div style="border-top:1px dashed ${PALETTE.chalkBorder};margin-top:8px;padding-top:6px;font:600 11px/1.4 sans-serif;color:${PALETTE.chalkBorder}">${linkRow}</div>
     </td>
   </tr>
-  <tr style="font:1px/4px serif">
-    <td width="4" height="4" bgcolor="${PALETTE.amber}" style="background:${PALETTE.amber}">&nbsp;</td>
+  <tr style="font-size:1px;line-height:4px">
+    ${workCorner(PALETTE.amber)}
     <td style="border-bottom:1px dashed ${PALETTE.chalkBorder}">&nbsp;</td>
-    <td width="4" height="4" bgcolor="${PALETTE.emerald}" style="background:${PALETTE.emerald}">&nbsp;</td>
+    ${workCorner(PALETTE.emerald)}
   </tr>
   <tr>
     <td colspan="3">
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="font:1px/3px serif">
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;font-size:1px;line-height:3px">
         <tr>
           <td width="38%" height="3" bgcolor="${PALETTE.emerald}" style="background:${PALETTE.emerald}">&nbsp;</td>
           <td width="22%" bgcolor="${PALETTE.emeraldMid}" style="background:${PALETTE.emeraldMid}">&nbsp;</td>
