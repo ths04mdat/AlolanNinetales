@@ -505,4 +505,104 @@ describe('Studio LinksTab, ItemEditorPanel & AddContentCatalog', () => {
     await Promise.resolve();
     expect(getConfig().sections[0].items[0].fileMeta).toBeUndefined();
   });
+
+  it('imports a social account avatar into R2 in one click from ItemEditorPanel and handles upstream errors cleanly', async () => {
+    const onSyncedAvatar = vi.fn();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          ok: true,
+          mode: 'single',
+          avatar: {
+            accountKey: 'github:ths04mdat',
+            platform: 'github',
+            handle: 'ths04mdat',
+            r2Key: 'avatars/github-ths04mdat-aabbccdd.png',
+            contentType: 'image/png',
+            sourceHash: 'aabbccdd',
+            sourceProvider: 'github-api',
+            lastCheckedAt: '2027-01-02T03:00:00.000Z',
+            lastChangedAt: '2027-01-02T03:00:00.000Z',
+            status: 'ok',
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          ok: true,
+          mode: 'single',
+          avatar: {
+            accountKey: 'github:ths04mdat',
+            platform: 'github',
+            handle: 'ths04mdat',
+            r2Key: '',
+            contentType: '',
+            sourceHash: null,
+            sourceProvider: 'github-api',
+            lastCheckedAt: '2027-01-02T03:05:00.000Z',
+            lastChangedAt: '',
+            status: 'error',
+            errorReason: 'GitHub avatar lookup failed (403)',
+          },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    let latestConfig = makeCompactConfig();
+    function Harness() {
+      const [config, setConfig] = useState<SiteConfig>(latestConfig);
+      return (
+        <LinksTab
+          config={config}
+          vaultDocs={SAMPLE_VAULT_DOCS}
+          onChangeConfig={(updater) => {
+            setConfig((prev) => {
+              const next = typeof updater === 'function' ? updater(prev) : updater;
+              latestConfig = next;
+              return next;
+            });
+          }}
+          onSyncedAvatar={onSyncedAvatar}
+        />
+      );
+    }
+
+    render(<Harness />);
+
+    // Beta Project has url https://github.com/ths04mdat and NO connectedAccount yet
+    fireEvent.click(screen.getByRole('button', { name: /edit beta project/i }));
+    const dialog = screen.getByRole('dialog', { name: /edit/i });
+
+    const importBtn = within(dialog).getByRole('button', { name: /import avatar/i });
+    fireEvent.click(importBtn);
+
+    await waitFor(() => {
+      expect(latestConfig.sections[1].items[0].thumbnailUrl).toBe(
+        '/media/avatars/github-ths04mdat-aabbccdd.png',
+      );
+    });
+
+    const updated = latestConfig.sections[1].items[0];
+    expect(updated.visualMode).toBe('image');
+    expect(updated.connectedAccount).toMatchObject({
+      platform: 'github',
+      handle: 'ths04mdat',
+      confirmed: true,
+      autoSyncAvatar: true,
+    });
+    expect(onSyncedAvatar).toHaveBeenCalledWith(
+      expect.objectContaining({ accountKey: 'github:ths04mdat', r2Key: 'avatars/github-ths04mdat-aabbccdd.png' }),
+    );
+    expect(within(dialog).getByRole('status')).toHaveTextContent(/imported avatar/i);
+
+    // Second click returns error -> shows alert and keeps existing thumbnailUrl intact
+    fireEvent.click(importBtn);
+    await waitFor(() => {
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(/github avatar lookup failed/i);
+    });
+    expect(latestConfig.sections[1].items[0].thumbnailUrl).toBe(
+      '/media/avatars/github-ths04mdat-aabbccdd.png',
+    );
+  });
 });

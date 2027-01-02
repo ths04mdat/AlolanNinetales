@@ -25,6 +25,7 @@ import {
   type SyncedAvatarRow,
   type VaultDocumentMeta,
 } from '../../lib/studioApiClient';
+import { mergeSyncedAvatarRow } from '../../lib/studioAvatarHelpers';
 import { AppearanceTab } from './AppearanceTab';
 import { LinksTab } from './LinksTab';
 import { PublishHistoryTab } from './PublishHistoryTab';
@@ -228,6 +229,7 @@ export default function StudioApp() {
       setMeta((prev) => (prev ? { ...prev, syncedAvatars: typeof updater === 'function' ? updater(prev.syncedAvatars) : updater } : prev)),
     [],
   );
+  const handleUpsertSyncedAvatar = useCallback((row: SyncedAvatarRow) => handleSyncedAvatarsChange((prev) => mergeSyncedAvatarRow(prev, row)), [handleSyncedAvatarsChange]);
 
   const handleTabKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const keyMap: Record<string, number> = {
@@ -371,7 +373,7 @@ export default function StudioApp() {
             </div>
             <p className="m-0 text-sm leading-relaxed text-[var(--chalk-dust)]">{activeTabDef.description}</p>
 
-            {activeTabDef.id === 'links' && <LinksTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} />}
+            {activeTabDef.id === 'links' && <LinksTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} onSyncedAvatar={handleUpsertSyncedAvatar} onAuthError={handleAuthError} />}
             {activeTabDef.id === 'appearance' && <AppearanceTab config={draftConfig} onChangeConfig={handleDraftChange} />}
             {activeTabDef.id === 'work-vault' && (
               <WorkAndVaultTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} onVaultDocsChange={handleVaultDocsChange} />
@@ -389,7 +391,7 @@ export default function StudioApp() {
         </section>
 
         <div className={`${mobilePane === 'preview' ? 'block' : 'hidden'} lg:block lg:sticky lg:top-20 min-w-0`}>
-          <StudioPreviewPane draftConfig={draftConfig} publishedConfig={publishedConfig} />
+          <StudioPreviewPane draftConfig={draftConfig} publishedConfig={publishedConfig} syncedAvatars={meta.syncedAvatars} />
         </div>
       </main>
     </div>

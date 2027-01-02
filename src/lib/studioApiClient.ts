@@ -36,6 +36,7 @@ export interface SyncedAvatarRow {
   lastCheckedAt: string;
   lastChangedAt: string;
   status: 'ok' | 'stale' | 'error';
+  errorReason?: string;
 }
 
 export interface AvatarSyncReport {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Briefcase,
   Compass,
@@ -12,6 +12,8 @@ import type { Locale } from '../../../shared/i18n';
 import type { SiteConfig } from '../../../shared/schema';
 import { PublicBioLinkApp } from '../../App';
 import type { PublicSurface } from '../../lib/apiClient';
+import type { SyncedAvatarRow } from '../../lib/studioApiClient';
+import { hydrateConfigWithSyncedAvatars } from '../../lib/studioAvatarHelpers';
 
 export type PreviewViewport = 'mobile' | 'desktop';
 export type PreviewSource = 'draft' | 'published';
@@ -19,6 +21,7 @@ export type PreviewSource = 'draft' | 'published';
 export interface StudioPreviewPaneProps {
   draftConfig: SiteConfig;
   publishedConfig: SiteConfig;
+  syncedAvatars?: readonly SyncedAvatarRow[];
   className?: string;
 }
 
@@ -41,6 +44,7 @@ function toggleButtonClass(active: boolean): string {
 export function StudioPreviewPane({
   draftConfig,
   publishedConfig,
+  syncedAvatars,
   className = '',
 }: StudioPreviewPaneProps) {
   const [viewport, setViewport] = useState<PreviewViewport>('desktop');
@@ -48,7 +52,11 @@ export function StudioPreviewPane({
   const [source, setSource] = useState<PreviewSource>('draft');
   const [locale, setLocale] = useState<Locale>('en');
 
-  const activeConfig = source === 'draft' ? draftConfig : publishedConfig;
+  const rawConfig = source === 'draft' ? draftConfig : publishedConfig;
+  const activeConfig = useMemo(
+    () => (syncedAvatars && syncedAvatars.length > 0 ? hydrateConfigWithSyncedAvatars(rawConfig, syncedAvatars) : rawConfig),
+    [rawConfig, syncedAvatars],
+  );
   const surfaceLabel = surface === 'work' ? 'Recruiter /work' : 'Overworld /';
   const sourceLabel = source === 'draft' ? 'Draft' : 'Published';
 

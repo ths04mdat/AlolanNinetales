@@ -148,7 +148,19 @@ export function SyncAndWidgetsTab({
         response.avatar,
         ...prev.filter((row) => row.accountKey.toLowerCase() !== response.avatar.accountKey.toLowerCase()),
       ]);
-      setStatusMessage(`Synced ${title} (${response.avatar.status}).`);
+      if (response.avatar.status === 'error') {
+        setErrorMessage(
+          response.avatar.errorReason
+            ? `Failed to sync ${title}: ${response.avatar.errorReason}`
+            : `Failed to sync ${title}. Upload a thumbnail manually in Links.`,
+        );
+      } else {
+        setStatusMessage(
+          response.avatar.status === 'stale' && response.avatar.errorReason
+            ? `Kept cached avatar for ${title} (${response.avatar.errorReason}).`
+            : `Synced ${title} (${response.avatar.status}).`,
+        );
+      }
     } catch (error: unknown) {
       if (!mountedRef.current) return;
       if (error instanceof StudioAuthError) { onAuthError?.(error); return; }

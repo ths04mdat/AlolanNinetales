@@ -564,6 +564,67 @@ describe('Avatar sync service (Cron + R2 + SHA-256 deduplication)', () => {
     expect(res.status).toBe('error');
     expect(fetcher).not.toHaveBeenCalled();
   });
+
+  it('extracts Telegram og:image directly, falls back to unavatar on generic Telegram logo, forwards UNAVATAR_API_KEY, and fails fast on unsupported locket', async () => {
+    const testEnv = makeTestEnv({ UNAVATAR_API_KEY: 'unavatar-secret-key' });
+
+    // 1) Telegram real avatar via t.me og:image
+    const tgRes = await syncSingleHandle(testEnv, 'telegram', '@ths04mdat', async (input) => {
+      const url = requestUrl(input);
+      if (url === 'https://t.me/ths04mdat') {
+        return new Response(
+          '<html><head><meta property="og:image" content="https://cdn4.telesco.pe/file/avatar-real.jpg?size=1&amp;v=2" /></head></html>',
+          { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+        );
+      }
+      if (url === 'https://cdn4.telesco.pe/file/avatar-real.jpg?size=1&v=2') {
+        return new Response(toArrayBuffer(makeJpeg(0x61)), {
+          status: 200,
+          headers: { 'Content-Type': 'image/jpeg' },
+        });
+      }
+      return new Response('Not Found', { status: 404 });
+    });
+    expect(tgRes.status).toBe('ok');
+    expect(tgRes.sourceProvider).toBe('telegram-og');
+    expect(tgRes.r2Key).toMatch(/^avatars\/telegram-ths04mdat-[a-f0-9]{8}\.jpeg$/);
+
+    // 2) Telegram generic logo -> falls back to unavatar with x-api-key header
+    let receivedUnavatarKey: string | null = null;
+    const tgFallbackRes = await syncSingleHandle(
+      testEnv,
+      'telegram',
+      'generic_user',
+      async (input, init) => {
+        const url = requestUrl(input);
+        if (url === 'https://t.me/generic_user') {
+          return new Response(
+            '<html><head><meta property="og:image" content="https://telegram.org/img/t_logo_2x.png" /></head></html>',
+            { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+          );
+        }
+        if (url === 'https://unavatar.io/telegram/generic_user') {
+          receivedUnavatarKey = new Headers(init?.headers).get('x-api-key');
+          return new Response(toArrayBuffer(makePng(0x62)), {
+            status: 200,
+            headers: { 'Content-Type': 'image/png' },
+          });
+        }
+        return new Response('Not Found', { status: 404 });
+      },
+    );
+    expect(tgFallbackRes.status).toBe('ok');
+    expect(tgFallbackRes.sourceProvider).toBe('unavatar');
+    expect(receivedUnavatarKey).toBe('unavatar-secret-key');
+
+    // 3) Locket fails fast with explanatory errorReason without calling network
+    const locketFetcher = vi.fn<typeof fetch>();
+    const locketRes = await syncSingleHandle(testEnv, 'locket', 'mdat0409', locketFetcher);
+    expect(locketRes.status).toBe('error');
+    expect(locketRes.r2Key).toBe('');
+    expect(locketRes.errorReason).toMatch(/locket/i);
+    expect(locketFetcher).not.toHaveBeenCalled();
+  });
 });
 
 describe('Live widgets service (Spotify 60s KV + GitHub 6h KV)', () => {

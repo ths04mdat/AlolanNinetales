@@ -117,6 +117,31 @@ describe('ModalShell', () => {
     expect(document.body.style.overflow).toBe('');
     expect(document.activeElement).toBe(trigger);
   });
+
+  it('portals top-level overlay to document.body outside .mc-voxel-panel, preserves data-surface, and separates fixed header from scrollable body', () => {
+    const { container } = render(
+      <div data-surface="studio">
+        <section className="mc-voxel-panel" data-testid="containing-panel">
+          <ModalShell isOpen onClose={vi.fn()} title="Edit: Instagram">
+            <div data-testid="modal-body-content">Long form content</div>
+          </ModalShell>
+        </section>
+      </div>,
+    );
+
+    const panel = container.querySelector('[data-testid="containing-panel"]')!;
+    const dialog = screen.getByRole('dialog', { name: 'Edit: Instagram' });
+    const backdrop = dialog.parentElement!;
+
+    expect(panel.contains(dialog)).toBe(false);
+    expect(backdrop.parentElement).toBe(document.body);
+    expect(backdrop).toHaveAttribute('data-surface', 'studio');
+
+    expect(dialog.className).toContain('flex-col');
+    const bodyScrollContainer = screen.getByTestId('modal-body-content').parentElement!;
+    expect(bodyScrollContainer.className).toContain('overflow-y-auto');
+    expect(bodyScrollContainer.className).toContain('min-h-0');
+  });
 });
 
 describe('QrCodeSvg', () => {

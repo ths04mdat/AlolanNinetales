@@ -13,6 +13,7 @@ export interface SyncedAvatarRow {
   lastCheckedAt: string;
   lastChangedAt: string;
   status: 'ok' | 'stale' | 'error';
+  errorReason?: string;
 }
 
 export interface AvatarSyncReport {
@@ -41,11 +42,15 @@ interface SyncedAvatarDbRow {
 type AllowedAvatarMime = 'image/webp' | 'image/jpeg' | 'image/png' | 'image/gif';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const MAX_OG_HTML_BYTES = 256 * 1024;
 const MAX_REDIRECTS = 3;
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
 const PLATFORM_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const UNSAFE_HANDLE_RE = /[\/\\?#%\s]/;
 const YOUTUBE_CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{20,}$/;
+const META_TAG_RE = /<meta\b[^>]*>/gi;
+const ATTR_RE = /\b(property|name|content)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+const TELEGRAM_GENERIC_LOGO_RE = /telegram\.org\/img\/t_logo|telegram-logo/i;
 
 const MIME_TO_EXT: Record<AllowedAvatarMime, string> = {
   'image/webp': 'webp',
@@ -418,12 +423,72 @@ async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+async function readUtf8SnippetWithLimit(res: Response, maxBytes: number): Promise<string> {
+  if (res.body && typeof res.body.getReader === 'function') {
+    const reader = res.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+
+    while (total < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      const remaining = maxBytes - total;
+      if (value.byteLength > remaining) {
+        chunks.push(value.subarray(0, remaining));
+        total += remaining;
+        await reader.cancel().catch(() => {});
+        break;
+      }
+      chunks.push(value);
+      total += value.byteLength;
+    }
+
+    const combined = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      combined.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return new TextDecoder('utf-8', { fatal: false }).decode(combined);
+  }
+
+  const buffer = await res.arrayBuffer();
+  const slice = buffer.byteLength > maxBytes ? buffer.slice(0, maxBytes) : buffer;
+  return new TextDecoder('utf-8', { fatal: false }).decode(slice);
+}
+
+function extractOgImageFromHtml(html: string): string | null {
+  for (const match of html.matchAll(META_TAG_RE)) {
+    const tag = match[0];
+    let key = '';
+    let content = '';
+    for (const attr of tag.matchAll(ATTR_RE)) {
+      const attrName = attr[1]?.toLowerCase() ?? '';
+      const attrValue = (attr[2] ?? attr[3] ?? '').trim();
+      if (attrName === 'property' || attrName === 'name') {
+        key = attrValue.toLowerCase();
+      } else if (attrName === 'content') {
+        content = attrValue;
+      }
+    }
+    if (key === 'og:image' && content) {
+      return content.replace(/&amp;/g, '&');
+    }
+  }
+  return null;
+}
+
 async function resolveUpstreamAvatar(
   env: Env,
   platform: string,
   cleanHandle: string,
   fetcher: typeof fetch,
 ): Promise<{ imageUrl: string; sourceProvider: string }> {
+  if (platform === 'locket') {
+    throw new Error('Locket does not expose a public avatar API; upload a thumbnail manually.');
+  }
+
   if (platform === 'github') {
     const headers: Record<string, string> = {
       Accept: 'application/vnd.github+json',
@@ -518,6 +583,39 @@ async function resolveUpstreamAvatar(
     };
   }
 
+  if (platform === 'telegram') {
+    try {
+      const pageRes = await safeFetchWithRedirects(
+        `https://t.me/${encodeURIComponent(cleanHandle)}`,
+        {
+          headers: {
+            Accept: 'text/html,application/xhtml+xml',
+            'User-Agent': 'HowDidWeGetHere/3.0',
+          },
+        },
+        fetcher,
+      );
+      if (pageRes.ok) {
+        const html = await readUtf8SnippetWithLimit(pageRes, MAX_OG_HTML_BYTES);
+        const ogImage = extractOgImageFromHtml(html);
+        if (ogImage && !TELEGRAM_GENERIC_LOGO_RE.test(ogImage)) {
+          assertSafeHttpsUrl(ogImage);
+          return {
+            imageUrl: ogImage,
+            sourceProvider: 'telegram-og',
+          };
+        }
+      }
+    } catch {
+      // Fall through to unavatar fallback when Telegram page fetch fails.
+    }
+
+    return {
+      imageUrl: `https://unavatar.io/telegram/${encodeURIComponent(cleanHandle)}`,
+      sourceProvider: 'unavatar',
+    };
+  }
+
   return {
     imageUrl: `https://unavatar.io/${encodeURIComponent(platform)}/${encodeURIComponent(cleanHandle)}`,
     sourceProvider: 'unavatar',
@@ -527,6 +625,7 @@ async function resolveUpstreamAvatar(
 function defaultProviderForPlatform(platform: string): string {
   if (platform === 'github') return 'github-api';
   if (platform === 'reddit') return 'reddit-api';
+  if (platform === 'telegram') return 'telegram-og';
   return 'unavatar';
 }
 
@@ -598,14 +697,18 @@ async function syncSingleHandleInternal(
     const resolved = await resolveUpstreamAvatar(env, platform, cleanHandle, fetcher);
     sourceProvider = resolved.sourceProvider;
 
+    const imageHeaders: Record<string, string> = {
+      Accept: 'image/webp,image/png,image/jpeg,image/gif',
+      'User-Agent': 'HowDidWeGetHere/3.0',
+    };
+    const unavatarApiKey = env.UNAVATAR_API_KEY?.trim();
+    if (resolved.sourceProvider === 'unavatar' && unavatarApiKey) {
+      imageHeaders['x-api-key'] = unavatarApiKey;
+    }
+
     const imageRes = await safeFetchWithRedirects(
       resolved.imageUrl,
-      {
-        headers: {
-          Accept: 'image/webp,image/png,image/jpeg,image/gif',
-          'User-Agent': 'HowDidWeGetHere/3.0',
-        },
-      },
+      { headers: imageHeaders },
       fetcher,
     );
     if (!imageRes.ok) {
@@ -700,7 +803,12 @@ async function syncSingleHandleInternal(
         status: 'ok',
       },
     };
-  } catch {
+  } catch (error: unknown) {
+    const errorReason =
+      error instanceof Error && error.message.trim().length > 0
+        ? error.message.trim().slice(0, 200)
+        : 'Upstream avatar lookup failed';
+
     if (existing && existing.r2Key) {
       await env.DB.prepare(
         `UPDATE synced_avatars
@@ -716,6 +824,7 @@ async function syncSingleHandleInternal(
           ...existing,
           lastCheckedAt: nowIso,
           status: 'stale',
+          errorReason,
         },
       };
     }
@@ -748,6 +857,7 @@ async function syncSingleHandleInternal(
         lastCheckedAt: nowIso,
         lastChangedAt: '',
         status: 'error',
+        errorReason,
       },
     };
   }

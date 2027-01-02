@@ -198,6 +198,13 @@ export function createSeedSiteConfig(): SiteConfig {
             statusEffectIds: ['social'],
             visualMode: 'image',
             thumbnailUrl: '/assets/media/tiktok.jpeg',
+            fallbackThumbnailUrl: '/assets/media/tiktok.jpeg',
+            connectedAccount: {
+              platform: 'tiktok',
+              handle: 'ths04.mdat__',
+              confirmed: true,
+              autoSyncAvatar: false,
+            },
           },
           {
             id: 'item-locket',
@@ -228,6 +235,13 @@ export function createSeedSiteConfig(): SiteConfig {
             statusEffectIds: ['social'],
             visualMode: 'image',
             thumbnailUrl: '/assets/media/threads.jpeg',
+            fallbackThumbnailUrl: '/assets/media/threads.jpeg',
+            connectedAccount: {
+              platform: 'threads',
+              handle: 'ths04.mdat__',
+              confirmed: true,
+              autoSyncAvatar: false,
+            },
           },
           {
             id: 'item-youtube',
@@ -243,6 +257,13 @@ export function createSeedSiteConfig(): SiteConfig {
             statusEffectIds: ['social', 'music'],
             visualMode: 'image',
             thumbnailUrl: '/assets/media/youtube.jpeg',
+            fallbackThumbnailUrl: '/assets/media/youtube.jpeg',
+            connectedAccount: {
+              platform: 'youtube',
+              handle: 'ths04mdat',
+              confirmed: true,
+              autoSyncAvatar: false,
+            },
           },
           {
             id: 'item-telegram',
@@ -258,6 +279,13 @@ export function createSeedSiteConfig(): SiteConfig {
             statusEffectIds: ['social'],
             visualMode: 'image',
             thumbnailUrl: '/assets/media/telegram.jpeg',
+            fallbackThumbnailUrl: '/assets/media/telegram.jpeg',
+            connectedAccount: {
+              platform: 'telegram',
+              handle: 'ths04mdat',
+              confirmed: true,
+              autoSyncAvatar: false,
+            },
           },
           {
             id: 'item-reddit',
@@ -273,6 +301,13 @@ export function createSeedSiteConfig(): SiteConfig {
             statusEffectIds: ['social'],
             visualMode: 'image',
             thumbnailUrl: '/assets/media/reddit.jpeg',
+            fallbackThumbnailUrl: '/assets/media/reddit.jpeg',
+            connectedAccount: {
+              platform: 'reddit',
+              handle: 'ths04mdat',
+              confirmed: true,
+              autoSyncAvatar: false,
+            },
           },
           {
             id: 'item-x',
@@ -288,6 +323,13 @@ export function createSeedSiteConfig(): SiteConfig {
             statusEffectIds: ['social'],
             visualMode: 'image',
             thumbnailUrl: '/assets/media/x.jpeg',
+            fallbackThumbnailUrl: '/assets/media/x.jpeg',
+            connectedAccount: {
+              platform: 'x',
+              handle: 'ths04mdat',
+              confirmed: true,
+              autoSyncAvatar: false,
+            },
           },
         ],
       },

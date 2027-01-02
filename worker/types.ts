@@ -11,6 +11,7 @@ export interface Env {
   GITHUB_TOKEN?: string;
   YOUTUBE_API_KEY?: string;
   META_GRAPH_TOKEN?: string;
+  UNAVATAR_API_KEY?: string;
   SPOTIFY_CLIENT_ID?: string;
   SPOTIFY_CLIENT_SECRET?: string;
   SPOTIFY_REFRESH_TOKEN?: string;

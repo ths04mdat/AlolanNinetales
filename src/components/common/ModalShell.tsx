@@ -1,4 +1,16 @@
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { playChalkTap } from '../../lib/chalkAudio';
 import { ChalkCloseIcon } from './ChalkIcons';
 
@@ -6,7 +18,10 @@ interface ModalStackEntry {
   id: string;
   panelEl: HTMLElement | null;
   returnFocusEl: HTMLElement | null;
+  ancestorIds: readonly string[];
 }
+
+const ModalAncestorsContext = createContext<readonly string[]>([]);
 
 const openModalStack: ModalStackEntry[] = [];
 let savedBodyOverflow: string | null = null;
@@ -15,6 +30,7 @@ function pushModalToStack(
   id: string,
   panelEl: HTMLElement | null,
   activeBefore: HTMLElement | null,
+  ancestorIds: readonly string[],
 ): void {
   if (openModalStack.some((entry) => entry.id === id)) {
     return;
@@ -26,21 +42,37 @@ function pushModalToStack(
   // If a child modal mounted in the same React commit, its useEffect ran before its ancestor's.
   // Insert the ancestor before any already-registered descendant so the deepest/newest modal stays on top,
   // and inherit the descendant's pre-modal returnFocusEl when activeBefore is already inside that descendant.
-  if (panelEl) {
-    const descendantIdx = openModalStack.findIndex(
-      (entry) => entry.panelEl !== null && panelEl.contains(entry.panelEl),
-    );
-    if (descendantIdx !== -1) {
-      const descendant = openModalStack[descendantIdx];
-      const returnFocusEl =
-        activeBefore && descendant.panelEl?.contains(activeBefore)
-          ? descendant.returnFocusEl
-          : activeBefore;
-      openModalStack.splice(descendantIdx, 0, { id, panelEl, returnFocusEl });
-      return;
-    }
+  const descendantIdx = openModalStack.findIndex(
+    (entry) =>
+      entry.ancestorIds.includes(id) ||
+      (panelEl !== null && entry.panelEl !== null && panelEl.contains(entry.panelEl)),
+  );
+  if (descendantIdx !== -1) {
+    const descendant = openModalStack[descendantIdx];
+    const returnFocusEl =
+      activeBefore && descendant.panelEl?.contains(activeBefore)
+        ? descendant.returnFocusEl
+        : activeBefore;
+    openModalStack.splice(descendantIdx, 0, { id, panelEl, returnFocusEl, ancestorIds });
+    return;
   }
-  openModalStack.push({ id, panelEl, returnFocusEl: activeBefore });
+  openModalStack.push({ id, panelEl, returnFocusEl: activeBefore, ancestorIds });
+}
+
+function resolveFallbackSurface(): string | undefined {
+  if (typeof document === 'undefined') {
+    return undefined;
+  }
+  const activeEl = document.activeElement instanceof Element ? document.activeElement : null;
+  const fromActive = activeEl?.closest('[data-surface]')?.getAttribute('data-surface');
+  if (fromActive) {
+    return fromActive;
+  }
+  const fromRoot = document.documentElement.getAttribute('data-surface');
+  if (fromRoot) {
+    return fromRoot;
+  }
+  return document.querySelector<HTMLElement>('[data-surface]')?.getAttribute('data-surface') ?? undefined;
 }
 
 function removeModalFromStack(id: string): ModalStackEntry | null {
@@ -104,7 +136,14 @@ export function ModalShell({
 }: ModalShellProps) {
   const modalId = useId();
   const titleId = useId();
+  const ancestorIds = useContext(ModalAncestorsContext);
+  const isNested = ancestorIds.length > 0;
+  const childAncestors = useMemo(() => [...ancestorIds, modalId], [ancestorIds, modalId]);
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const [surface, setSurface] = useState<string | undefined>(() =>
+    isNested ? undefined : resolveFallbackSurface(),
+  );
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const soundEnabledRef = useRef(soundEnabled);
@@ -115,6 +154,16 @@ export function ModalShell({
     onCloseRef.current();
   };
 
+  useLayoutEffect(() => {
+    if (!isOpen || isNested) {
+      return;
+    }
+    const nextSurface =
+      anchorRef.current?.closest('[data-surface]')?.getAttribute('data-surface') ??
+      resolveFallbackSurface();
+    setSurface(nextSurface);
+  }, [isOpen, isNested]);
+
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -124,7 +173,7 @@ export function ModalShell({
 
     const activeBefore =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    pushModalToStack(modalId, panelRef.current, activeBefore);
+    pushModalToStack(modalId, panelRef.current, activeBefore, ancestorIds);
 
     if (isTopmostModal(modalId)) {
       const focusTarget = initialFocusRef?.current;
@@ -198,14 +247,15 @@ export function ModalShell({
         prev.focus();
       }
     };
-  }, [isOpen, modalId, initialFocusRef]);
+  }, [isOpen, modalId, initialFocusRef, ancestorIds]);
 
   if (!isOpen) {
     return null;
   }
 
-  return (
+  const overlay = (
     <div
+      data-surface={isNested ? undefined : surface}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-scrim)]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && isTopmostModal(modalId)) {
@@ -219,13 +269,13 @@ export function ModalShell({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto bg-[var(--chalk-card-elev)] text-[var(--chalk-white)] border-[1.5px] border-[var(--chalk-border)] rounded-[var(--radius-modal)] shadow-[4px_4px_0_var(--chalk-shadow-hard)] p-5 focus:outline-none`}
+        className={`relative w-full ${maxWidthClass} max-h-[min(90vh,calc(100dvh-2rem))] flex flex-col overflow-hidden bg-[var(--chalk-card-elev)] text-[var(--chalk-white)] border-[1.5px] border-[var(--chalk-border)] rounded-[var(--radius-modal)] shadow-[4px_4px_0_var(--chalk-shadow-hard)] focus:outline-none`}
       >
         <div
           className={
             hideHeader
-              ? 'flex justify-end mb-2'
-              : 'flex items-start justify-between gap-3 pb-3 mb-4 border-b border-[var(--chalk-line)]'
+              ? 'shrink-0 flex justify-end px-5 pt-4 pb-2'
+              : 'shrink-0 flex items-start justify-between gap-3 px-5 pt-5 pb-3 border-b border-[var(--chalk-line)]'
           }
         >
           <h2
@@ -233,7 +283,7 @@ export function ModalShell({
             className={
               hideHeader
                 ? 'sr-only'
-                : 'mc-display text-2xl leading-tight text-[var(--chalk-white)]'
+                : 'm-0 mc-display text-2xl leading-tight text-[var(--chalk-white)]'
             }
           >
             {title}
@@ -248,8 +298,23 @@ export function ModalShell({
           </button>
         </div>
 
-        <div>{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          <ModalAncestorsContext.Provider value={childAncestors}>
+            {children}
+          </ModalAncestorsContext.Provider>
+        </div>
       </div>
     </div>
   );
+
+  if (!isNested && typeof document !== 'undefined') {
+    return (
+      <>
+        <span ref={anchorRef} hidden aria-hidden="true" className="hidden" />
+        {createPortal(overlay, document.body)}
+      </>
+    );
+  }
+
+  return overlay;
 }

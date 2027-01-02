@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { CheckCircle, Image, Sparkle, UploadSimple, WarningCircle, X } from '@phosphor-icons/react';
+import { useEffect, useState } from 'react';
+import { CheckCircle, Sparkle, WarningCircle, X } from '@phosphor-icons/react';
 import { detectSmartEmbed } from '../../../shared/contentUtils';
 import { CHALK_MOTIFS } from '../../../shared/motifs';
 import { getScheduleState } from '../../../shared/schedule';
@@ -13,9 +13,14 @@ import type {
   StatusEffect,
   VisualMode,
 } from '../../../shared/schema';
-import { uploadStudioMedia, type VaultDocumentMeta } from '../../lib/studioApiClient';
+import type {
+  StudioAuthError,
+  SyncedAvatarRow,
+  VaultDocumentMeta,
+} from '../../lib/studioApiClient';
 import { ModalShell } from '../common/ModalShell';
 import { ItemMetaFields } from './ItemMetaFields';
+import { ItemThumbnailControls } from './ItemThumbnailControls';
 
 const DISPLAY_MODES: ReadonlyArray<{ id: DisplayMode; label: string }> = [
   { id: 'classic', label: 'Classic' },
@@ -61,6 +66,8 @@ export interface ItemEditorPanelProps {
   onChange: (updater: (prev: LinkItem) => LinkItem) => void;
   statusEffects: readonly StatusEffect[];
   vaultDocs: readonly VaultDocumentMeta[];
+  onSyncedAvatar?: (row: SyncedAvatarRow) => void;
+  onAuthError?: (error: StudioAuthError) => void;
 }
 
 export function ItemEditorPanel({
@@ -70,23 +77,13 @@ export function ItemEditorPanel({
   onChange,
   statusEffects,
   vaultDocs,
+  onSyncedAvatar,
+  onAuthError,
 }: ItemEditorPanelProps) {
   const [embedFeedback, setEmbedFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const [isUploadingThumb, setIsUploadingThumb] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const activeItemIdRef = useRef<string | null>(isOpen && item ? item.id : null);
-  const uploadSeqRef = useRef(0);
-  activeItemIdRef.current = isOpen && item ? item.id : null;
 
   useEffect(() => {
-    uploadSeqRef.current += 1;
     setEmbedFeedback(null);
-    setUploadError(null);
-    setIsUploadingThumb(false);
-    return () => {
-      uploadSeqRef.current += 1;
-      activeItemIdRef.current = null;
-    };
   }, [isOpen, item?.id]);
 
   if (!item) return null;
@@ -106,28 +103,6 @@ export function ItemEditorPanel({
       embedProvider: result.provider,
     }));
     setEmbedFeedback({ ok: true, text: `Converted to ${result.providerLabel} inline embed.` });
-  };
-
-  const handleThumbUpload = async (file: File | undefined) => {
-    if (!file) return;
-    const seq = ++uploadSeqRef.current;
-    const startedItemId = item.id;
-    setUploadError(null);
-    setIsUploadingThumb(true);
-    try {
-      const result = await uploadStudioMedia('thumbnail', file);
-      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
-      onChange((prev) => ({
-        ...prev,
-        thumbnailUrl: result.url,
-        visualMode: prev.visualMode === 'auto' || prev.visualMode === 'motif' ? 'image' : prev.visualMode,
-      }));
-    } catch (error: unknown) {
-      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
-      setUploadError(error instanceof Error ? error.message : 'Thumbnail upload failed');
-    } finally {
-      if (uploadSeqRef.current === seq && activeItemIdRef.current === startedItemId) setIsUploadingThumb(false);
-    }
   };
 
   const toggleStatusEffect = (effectId: string) => {
@@ -248,28 +223,13 @@ export function ItemEditorPanel({
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <label htmlFor="item-thumb-upload" className={BTN_CLASS}>
-              <UploadSimple className="w-4 h-4 shrink-0" aria-hidden={true} />
-              <span>{isUploadingThumb ? 'Uploading thumbnail…' : 'Upload Thumbnail'}</span>
-              <input id="item-thumb-upload" type="file" accept="image/webp,image/png,image/jpeg,image/gif" className="sr-only" onChange={(e) => { void handleThumbUpload(e.target.files?.[0]); e.target.value = ''; }} />
-            </label>
-            {item.thumbnailUrl ? (
-              <div className="flex items-center gap-2">
-                <img src={item.thumbnailUrl} alt="" className="w-9 h-9 rounded-[var(--radius-voxel)] object-cover border border-[var(--chalk-line)]" />
-                <span className="mc-mono text-xs text-[var(--chalk-faint)] max-w-[180px] truncate">{item.thumbnailUrl}</span>
-                <button type="button" aria-label="Clear thumbnail" onClick={() => onChange((prev) => ({ ...prev, thumbnailUrl: undefined }))} className={BTN_CLASS}>
-                  <X className="w-4 h-4 shrink-0" aria-hidden={true} />
-                </button>
-              </div>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-xs text-[var(--chalk-faint)]">
-                <Image className="w-4 h-4 shrink-0" aria-hidden={true} />
-                <span>WebP, PNG, JPEG, or GIF</span>
-              </span>
-            )}
-          </div>
-          {uploadError && <p role="alert" className="m-0 text-xs text-[var(--mc-redstone)]">{uploadError}</p>}
+          <ItemThumbnailControls
+            item={item}
+            isOpen={isOpen}
+            onChange={onChange}
+            onSyncedAvatar={onSyncedAvatar}
+            onAuthError={onAuthError}
+          />
         </section>
 
         <section className="flex flex-col gap-2">

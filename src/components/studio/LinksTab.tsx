@@ -17,7 +17,7 @@ import {
 import { ArrowDown, ArrowUp, Eye, EyeSlash, Plus, Trash } from '@phosphor-icons/react';
 import { BIOME_IDS, BIOME_META, type BiomeId } from '../../../shared/motifs';
 import type { AudienceScope, CollectionLayout, LinkItem, Section, SiteConfig } from '../../../shared/schema';
-import type { VaultDocumentMeta } from '../../lib/studioApiClient';
+import type { StudioAuthError, SyncedAvatarRow, VaultDocumentMeta } from '../../lib/studioApiClient';
 import { AddContentCatalog } from './AddContentCatalog';
 import { ItemEditorPanel } from './ItemEditorPanel';
 import { SortableLinkRow } from './SortableLinkRow';
@@ -26,6 +26,8 @@ export interface LinksTabProps {
   config: SiteConfig;
   vaultDocs: readonly VaultDocumentMeta[];
   onChangeConfig: (nextOrUpdater: SiteConfig | ((prev: SiteConfig) => SiteConfig)) => void;
+  onSyncedAvatar?: (row: SyncedAvatarRow) => void;
+  onAuthError?: (error: StudioAuthError) => void;
 }
 
 const LAYOUT_OPTIONS: ReadonlyArray<{ id: CollectionLayout; label: string }> = [
@@ -42,7 +44,7 @@ const BTN_SECONDARY =
   'min-h-11 min-w-11 px-3 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] text-[var(--chalk-white)] border-[1.5px] border-[var(--chalk-line)] hover:border-[var(--mc-torch)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 const makeUniqueId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-export function LinksTab({ config, vaultDocs, onChangeConfig }: LinksTabProps) {
+export function LinksTab({ config, vaultDocs, onChangeConfig, onSyncedAvatar, onAuthError }: LinksTabProps) {
   const [catalogSectionId, setCatalogSectionId] = useState<string | null>(null);
   const [selectedRef, setSelectedRef] = useState<{ sectionId: string; itemId: string } | null>(null);
 
@@ -266,7 +268,7 @@ export function LinksTab({ config, vaultDocs, onChangeConfig }: LinksTabProps) {
       </div>
 
       <AddContentCatalog isOpen={catalogSectionId !== null} targetSectionTitle={catalogSection?.title} onClose={() => setCatalogSectionId(null)} onSelectTemplate={handleInsertTemplate} />
-      <ItemEditorPanel item={selectedItem} isOpen={selectedItem !== null} onClose={() => setSelectedRef(null)} onChange={handleSelectedChange} statusEffects={config.statusEffects} vaultDocs={vaultDocs} />
+      <ItemEditorPanel item={selectedItem} isOpen={selectedItem !== null} onClose={() => setSelectedRef(null)} onChange={handleSelectedChange} statusEffects={config.statusEffects} vaultDocs={vaultDocs} onSyncedAvatar={onSyncedAvatar} onAuthError={onAuthError} />
     </div>
   );
 }
