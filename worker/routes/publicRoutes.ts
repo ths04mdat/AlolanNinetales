@@ -511,6 +511,88 @@ export function createPublicRoutes(options: PublicRoutesOptions = {}) {
   routes.get('/og.png', (c) => serveOgImage(c, 'og/overworld.png', '/assets/og/og-overworld.png'));
   routes.get('/og/work.png', (c) => serveOgImage(c, 'og/work.png', '/assets/og/og-work.png'));
 
+  routes.get('/robots.txt', (c) => {
+    const siteBase = (c.env.SITE_URL || new URL(c.req.url).origin).replace(/\/+$/, '');
+    const body = [
+      'User-agent: *',
+      'Allow: /',
+      'Allow: /work',
+      'Disallow: /studio',
+      'Disallow: /api/vault/',
+      'Disallow: /api/studio/',
+      '',
+      `Sitemap: ${siteBase}/sitemap.xml`,
+      '',
+    ].join('\n');
+    return new Response(body, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600',
+      },
+    });
+  });
+
+  routes.get('/sitemap.xml', async (c) => {
+    const siteBase = (c.env.SITE_URL || new URL(c.req.url).origin).replace(/\/+$/, '');
+    let lastmod = '2027-01-01';
+    try {
+      const record = await getConfig(c.env.DB, 'published');
+      if (record.updatedAt && /^\d{4}-\d{2}-\d{2}/.test(record.updatedAt)) {
+        lastmod = record.updatedAt.slice(0, 10);
+      }
+    } catch {
+      // Fall back to default launch date if D1 lookup fails
+    }
+
+    const escapedBase = escapeHtml(siteBase);
+    const escapedLastmod = escapeHtml(lastmod);
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      '  <url>',
+      `    <loc>${escapedBase}/</loc>`,
+      `    <lastmod>${escapedLastmod}</lastmod>`,
+      '    <changefreq>weekly</changefreq>',
+      '    <priority>1.0</priority>',
+      '  </url>',
+      '  <url>',
+      `    <loc>${escapedBase}/work</loc>`,
+      `    <lastmod>${escapedLastmod}</lastmod>`,
+      '    <changefreq>weekly</changefreq>',
+      '    <priority>0.9</priority>',
+      '  </url>',
+      '</urlset>',
+      '',
+    ].join('\n');
+
+    return new Response(xml, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+      },
+    });
+  });
+
+  routes.get('/.well-known/security.txt', (c) => {
+    const siteBase = (c.env.SITE_URL || new URL(c.req.url).origin).replace(/\/+$/, '');
+    const body = [
+      'Contact: mailto:contact@ths04.id.vn',
+      'Expires: 2028-01-01T00:00:00.000Z',
+      'Preferred-Languages: en, vi',
+      `Canonical: ${siteBase}/.well-known/security.txt`,
+      '',
+    ].join('\n');
+    return new Response(body, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400',
+      },
+    });
+  });
+
   routes.get('/', (c) => renderPublicPage(c, 'overworld', externalFetcher));
   routes.get('/work', (c) => renderPublicPage(c, 'work', externalFetcher));
 

@@ -739,5 +739,49 @@ describe('Edge HTML injection and public bootstrap filtering', () => {
     );
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe('https://ths04.id.vn/work?ref=cv');
+
+    const robotsRedirect = await app.fetch(
+      new Request('https://www.ths04.id.vn/robots.txt'),
+      makeTestEnv(),
+    );
+    expect(robotsRedirect.status).toBe(301);
+    expect(robotsRedirect.headers.get('Location')).toBe('https://ths04.id.vn/robots.txt');
+  });
+
+  it('serves /robots.txt, /sitemap.xml, and /.well-known/security.txt through the Worker with security headers', async () => {
+    const app = createApp({
+      certsFetcher,
+      externalFetcher: stubExternalFetcher,
+      nowSec: () => FIXED_NOW_SEC,
+    });
+    const testEnv = makeTestEnv();
+
+    const robotsRes = await app.fetch(new Request('https://ths04.id.vn/robots.txt'), testEnv);
+    expect(robotsRes.status).toBe(200);
+    expect(robotsRes.headers.get('Content-Type')).toContain('text/plain');
+    expect(robotsRes.headers.get('Strict-Transport-Security')).toContain('max-age=31536000');
+    expect(robotsRes.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    const robotsText = await robotsRes.text();
+    expect(robotsText).toContain('Sitemap: https://ths04.id.vn/sitemap.xml');
+    expect(robotsText).toContain('Disallow: /studio');
+
+    const sitemapRes = await app.fetch(new Request('https://ths04.id.vn/sitemap.xml'), testEnv);
+    expect(sitemapRes.status).toBe(200);
+    expect(sitemapRes.headers.get('Content-Type')).toContain('application/xml');
+    expect(sitemapRes.headers.get('Strict-Transport-Security')).toContain('max-age=31536000');
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain('<loc>https://ths04.id.vn/</loc>');
+    expect(sitemapXml).toContain('<loc>https://ths04.id.vn/work</loc>');
+
+    const securityRes = await app.fetch(
+      new Request('https://ths04.id.vn/.well-known/security.txt'),
+      testEnv,
+    );
+    expect(securityRes.status).toBe(200);
+    expect(securityRes.headers.get('Content-Type')).toContain('text/plain');
+    expect(securityRes.headers.get('Strict-Transport-Security')).toContain('max-age=31536000');
+    const securityText = await securityRes.text();
+    expect(securityText).toContain('Contact: mailto:contact@ths04.id.vn');
+    expect(securityText).toContain('Canonical: https://ths04.id.vn/.well-known/security.txt');
   });
 });

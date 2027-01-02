@@ -1,9 +1,9 @@
 # TODO.md — Lộ trình Khai trương 48 giờ (`30/12/2026 → 01/01/2027`) & Cẩm nang Vận hành `ths04.id.vn`
 
-> **Cập nhật lúc:** `30/12/2026` · **Còn 2 ngày tới Giao thừa `01/01/2027`**  
-> **Nhánh hiện tại:** `feat/howdidwegethere-v3` (commit mới nhất `69b50cb`) · **Remote:** `origin` (`ths04mdat/AlolanNinetales`)  
-> **Trạng thái hệ thống:** Đã hoàn tất **100% kỹ thuật + giao diện *Pastel Chalk v2 — Pale Garden Sunset × Stained Glass*** (`17/17` file test · `198/198` tests PASS, đạt đủ 5 Architecture & Bundle Compliance Guards `<= 95 KiB` gzip / `<= 80 KiB` Brotli).  
-> **Mục tiêu 48 giờ tới:** Khởi tạo hạ tầng Cloudflare thật, cấu hình bảo mật Zero Trust Access, merge vào `main` để CI tự deploy, thực hiện **First Publish** và chính thức gắn `https://ths04.id.vn` đón năm mới **`2027`** (cùng khoảnh khắc thanh XP tự nhảy từ `2026` → `2027`!).
+> **Cập nhật lúc:** `02/01/2027` · **Đã LIVE tại `https://ths04.id.vn`**  
+> **Nhánh hiện tại:** `main` · **Remote:** `origin` (`ths04mdat/HowDidWeGetHere`)  
+> **Trạng thái hệ thống:** Đã vận hành production trên Cloudflare Workers (D1, R2, KV, Cloudflare Access), hoàn thiện giao diện *Pastel Chalk v2 — Pale Garden Sunset × Stained Glass*, bổ sung Worker routes `/robots.txt`, `/sitemap.xml`, `/.well-known/security.txt`, và đã tắt bản GitHub Pages v2 cũ.  
+> **Trọng tâm vận hành hiện tại:** Push nhánh `main` (gồm `email-signature` + Worker SEO/security routes), nạp `GITHUB_TOKEN`, bấm Publish trong `/studio` để bake OG R2 & seed shortlinks, và bật Cloudflare Zone Redirect Rule `www.ths04.id.vn/* → https://ths04.id.vn/$1`.
 
 ---
 
@@ -13,9 +13,9 @@
 | :--- | :---: | :--- |
 | Kiến trúc Full-Stack (Public `/`, `/work`, `/studio` 6 tab, Worker/D1/R2/KV/Cron, CI/CD) | **Xong** | Commit `69b50cb` trên `feat/howdidwegethere-v3` |
 | Giao diện *Pastel Chalk v2* (Tranh nền Pale Garden phấn tay Desktop/Mobile, 8 sắc Stained Glass Panes, Item Frames, Blue Chalk Bossbar Easter Egg, HUD tim vàng + giáp xích + cá nhiệt đới + XP tuần `2026→2027`, Hotbar 10 ô `[F]` + `[1–9]` + Tooltip bám chuột, Âm thanh CC0, i18n `en/vi/de`) | **Xong** | Đã verify bằng mắt trên Chrome & 198/198 tests |
-| Hạ tầng Cloudflare thật (D1, R2, KV, Access, Secrets, GitHub Actions Secrets) | **Cần làm (`P0`)** | `cloudflare.config.ts` vẫn đang để `development` & UUID `0000...` |
-| Rà soát link thật + Bake PDF thật cho Vault (`Achievement Certificate` / CV) | **Cần làm (`P0`)** | Seed `achievement-w16` chưa có ảnh WebP thật trong R2 |
-| Merge `feat/howdidwegethere-v3 → main`, gắn Domain `ths04.id.vn` & First Publish | **Cần làm (`P0`)** | Deploy tự động qua `.github/workflows/deploy-cloudflare.yml` |
+| Hạ tầng Cloudflare thật (D1, R2, KV, Access, Secrets, GitHub Actions Secrets) | **Xong** | Đã live trên `ths04.id.vn`; chỉ cần nạp thêm `GITHUB_TOKEN` secret nếu muốn hiện GitHub widget |
+| SEO/Security Edge Routes (`/robots.txt`, `/sitemap.xml`, `/.well-known/security.txt`) & Tắt GH Pages cũ | **Xong** | Đã thêm Worker routes + tắt GitHub Pages cũ (`ths04mdat/HowDidWeGetHere`) |
+| Seed shortlinks (`/gh`, `/ig`, `/cv`, `/chronicles`, `/island`, ...) & Bake OG R2 / Vault PDF trong `/studio` | **Cần làm (`P1`)** | Mở `https://ths04.id.vn/studio` để bấm Publish & tạo shortlinks |
 
 ---
 

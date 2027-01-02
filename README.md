@@ -1,6 +1,6 @@
 # HowDidWeGetHere v3 (`ths04.id.vn`)
 
-Personal Bio-Link Hub for Minh Đạt (`@mdat.ths04`) — crafted in **Nocturne Chalk × Minecraft** (*Torchlight Voxel*: 8/10 immersion on Overworld `/`, ~3/10 restrained craft on Crafting Bench `/work`) and deployed on **Cloudflare Full-Edge** (Workers, Hono, D1, R2, KV, Cron Triggers, and Cloudflare Access).
+Personal Bio-Link Hub for Minh Đạt (`@mdat.ths04`) — crafted in **Pastel Chalk v2 × Minecraft** (*Pale Garden Sunset × Stained Glass*: rich daylight pastel chalk immersion on Overworld `/`, restrained craft on Crafting Bench `/work`) and deployed on **Cloudflare Full-Edge** (Workers, Hono, D1, R2, KV, and Cloudflare Access).
 
 ## Architecture Overview
 
@@ -136,11 +136,12 @@ Add these repository secrets in **GitHub → Settings → Secrets and variables 
 
 | Hostname / Route | DNS Record / Mechanism | Proxy Mode | Owner / Target |
 | :--- | :--- | :---: | :--- |
-| `ths04.id.vn` (`@`) | Cloudflare Workers Custom Domain (`ths04.id.vn`) | Proxied (Orange) | **HowDidWeGetHere v3** |
-| `www.ths04.id.vn` | Redirect Rule (`301` → `https://ths04.id.vn`) | Proxied (Orange) | Canonical apex redirect |
+| `ths04.id.vn` (`@`) | Cloudflare Workers Custom Domain (`ths04.id.vn`) — includes `/robots.txt`, `/sitemap.xml`, `/.well-known/security.txt` via Worker | Proxied (Orange) | **HowDidWeGetHere v3** |
+| `www.ths04.id.vn/*` | Cloudflare Redirect Rule (`301` → `https://ths04.id.vn/$1`) + Worker fallback | Proxied (Orange) | Canonical apex redirect |
 | `chronicles.ths04.id.vn` | `CNAME` → `cname.vercel-dns.com` | **DNS Only (Grey)** | **CatalystChronicles** (Vercel) |
-| `*.ths04.id.vn` (future) | Subdomain `CNAME` / Worker route as needed | Per-app | Reserved for future sub-projects |
-| `contact@ths04.id.vn` | `MX`, `TXT` (`SPF`, `DKIM`, `DMARC`) | **DNS Only (Grey)** | Standalone dedicated email project |
+| `island.ths04.id.vn` | `CNAME` → `ths04mdat.github.io` (GitHub Pages Custom Domain) | **DNS Only (Grey)** | **DynamicIsland Digital Twin** |
+| `coral.ths04.id.vn` *(planned P2)* | Cloudflare Pages (static showcase, *Coral Current*) | Proxied (Orange) | **CoralWave Showcase** |
+| `mail.ths04.id.vn` + `contact@ths04.id.vn` | `CNAME mail.oxmail.vn`, `MX gw.oxmail.vn`, `SPF`, `DKIM`, `DMARC` *(never enable CF Email Routing on apex)* | **DNS Only (Grey)** | **OxMail** |
 
 ---
 
