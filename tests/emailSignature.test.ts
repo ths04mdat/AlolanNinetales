@@ -1,7 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   OVERWORLD_SLOTS,
   WORK_LINKS,
@@ -85,6 +87,17 @@ function assertPureTableCompliance(html: string, label: string): Document {
     }
   }
 
+  const bgcolorEls = Array.from(doc.querySelectorAll('[bgcolor]'));
+  for (const el of bgcolorEls) {
+    const bgHex = (el.getAttribute('bgcolor') ?? '').trim().toLowerCase();
+    const style = (el.getAttribute('style') ?? '').toLowerCase();
+    const match = style.match(/(?:^|;)\s*background(?:-color)?\s*:\s*(#[0-9a-f]{3,8})(?=\s*;|\s*$)/i);
+    expect(
+      match?.[1].toLowerCase(),
+      `${label} <${el.tagName.toLowerCase()}> with bgcolor="${bgHex}" must declare matching inline background/background-color`,
+    ).toBe(bgHex);
+  }
+
   return doc;
 }
 
@@ -103,10 +116,10 @@ describe('Email Signature Pixel RLE Engine', () => {
     expect(result.html).toContain('colspan="3"');
     expect(result.html).toContain('colspan="2"');
     expect(result.html).toContain('bgcolor="#6CE4F2"');
-    expect(result.html).toContain('background-color:#6CE4F2');
+    expect(result.html).toContain('style="background:#6CE4F2"');
     expect(result.html).toContain('bgcolor="#F3FEFF"');
     expect(result.html).toContain('cellpadding="0" cellspacing="0" border="0" role="presentation"');
-    expect(result.html).toContain('font-size:1px;line-height:5px');
+    expect(result.html).toContain('font:1px/5px serif');
 
     const doc = new DOMParser().parseFromString(result.html, 'text/html');
     const rows = Array.from(doc.querySelectorAll('tr'));
@@ -122,10 +135,10 @@ describe('Email Signature Pixel RLE Engine', () => {
       expect(Number(cell.getAttribute('width'))).toBeGreaterThanOrEqual(5);
     }
 
-    // Transparent cells must omit bgcolor and background-color
+    // Transparent cells must omit bgcolor and inline background
     const firstCell = rows[0].querySelector('td');
     expect(firstCell?.hasAttribute('bgcolor')).toBe(false);
-    expect(firstCell?.getAttribute('style') ?? '').not.toContain('background-color');
+    expect(firstCell?.getAttribute('style') ?? '').not.toMatch(/background(-color)?\s*:/i);
 
     // Row colspan sums must match matrix width exactly
     for (const row of rows) {
@@ -206,7 +219,7 @@ describe('Overworld Email Signature', () => {
     for (const xpCell of xpCells) {
       const bg = xpCell.getAttribute('bgcolor');
       expect(bg).toMatch(/^#(A3DE7E|EDE7E1)$/);
-      expect(xpCell.getAttribute('style') ?? '').toContain(`background-color:${bg}`);
+      expect(xpCell.getAttribute('style') ?? '').toContain(`background:${bg}`);
     }
 
     // Verify exact 9-slot Hotbar row
@@ -314,6 +327,9 @@ describe('Work Email Signature', () => {
     expect(footerSegs).toHaveLength(3);
     expect(footerSegs.map((td) => td.getAttribute('bgcolor'))).toEqual(['#82D8AA', '#4BB881', '#F7B963']);
 
+    // Font shorthand fallback safety: no bare Arial without generic sans-serif
+    expect(html).not.toMatch(/\bArial(?!\s*,\s*sans-serif)/i);
+
     const hrefs = Array.from(doc.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual([
       'https://ths04.id.vn/work',
@@ -387,9 +403,19 @@ describe('Email Signature Workbench & On-Disk Sync', () => {
     expect(workbench).toContain('560px');
     expect(workbench).toContain('360px');
 
-    // Live Gmail 10,000-character counters + safety badges
+    // Live Gmail 10,000-character counters + valid ARIA progressbar label placement + safety badges
     expect(workbench).toContain(`${formatCount(overworld.length)} / 10,000`);
     expect(workbench).toContain(`${formatCount(work.length)} / 10,000`);
+    const meterBlocks = Array.from(doc.querySelectorAll('.meter-block'));
+    expect(meterBlocks).toHaveLength(2);
+    for (const block of meterBlocks) {
+      expect(block.hasAttribute('aria-label')).toBe(false);
+    }
+    const progressbars = Array.from(doc.querySelectorAll('.meter-track[role="progressbar"]'));
+    expect(progressbars.map((el) => el.getAttribute('aria-label'))).toEqual([
+      'Gmail character usage for overworld',
+      'Gmail character usage for work',
+    ]);
     expect(workbench).toMatch(/0\s+External\s+Images/i);
     expect(workbench).toMatch(/OxMail\s+Safe/i);
 
@@ -429,5 +455,410 @@ describe('Email Signature Workbench & On-Disk Sync', () => {
     expect(onDiskOverworld).toBe(built.overworld);
     expect(onDiskWork).toBe(built.work);
     expect(onDiskWorkbench).toBe(built.workbench);
+  });
+
+  it('runs CLI entry reliably across Windows drive-letter casing', () => {
+    const sourceScript = path.resolve('email-signature/build.mjs');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sig-cli-'));
+    const tmpScript = path.join(tmpDir, 'build.mjs');
+    fs.copyFileSync(sourceScript, tmpScript);
+
+    try {
+      const variants =
+        process.platform === 'win32' && /^[a-zA-Z]:/.test(tmpScript)
+          ? [
+              tmpScript[0].toLowerCase() + tmpScript.slice(1),
+              tmpScript[0].toUpperCase() + tmpScript.slice(1),
+            ]
+          : [tmpScript];
+
+      for (const candidate of variants) {
+        const stdout = execFileSync(process.execPath, [candidate], { encoding: 'utf8' });
+        expect(stdout).toContain('Generated email-signature/overworld.html (');
+        expect(stdout).toContain('Generated email-signature/work.html (');
+        expect(stdout).toContain('Generated email-signature/workbench.html (');
+      }
+
+      expect(fs.existsSync(path.join(tmpDir, 'overworld.html'))).toBe(true);
+      expect(fs.existsSync(path.join(tmpDir, 'work.html'))).toBe(true);
+      expect(fs.existsSync(path.join(tmpDir, 'workbench.html'))).toBe(true);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Workbench Inline Script Runtime Behavior', () => {
+  const originalBodyHtml = document.body.innerHTML;
+  const originalBodyAttrs = Array.from(document.body.attributes).map((attr) => ({
+    name: attr.name,
+    value: attr.value,
+  }));
+  const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  const originalClipboardItemDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem');
+  const originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(document, 'execCommand');
+  const originalRafDescriptor = Object.getOwnPropertyDescriptor(window, 'requestAnimationFrame');
+
+  let addedWindowListeners: Array<{
+    type: string;
+    listener: EventListenerOrEventListenerObject;
+    options?: boolean | AddEventListenerOptions;
+  }> = [];
+
+  function mountWorkbench() {
+    const overworld = buildOverworldSignature();
+    const work = buildWorkSignature();
+    const workbench = buildWorkbenchHtml({ overworld, work });
+    const parsed = new DOMParser().parseFromString(workbench, 'text/html');
+
+    for (const attr of Array.from(document.body.attributes)) {
+      document.body.removeAttribute(attr.name);
+    }
+    for (const attr of Array.from(parsed.body.attributes)) {
+      document.body.setAttribute(attr.name, attr.value);
+    }
+    document.body.innerHTML = parsed.body.innerHTML;
+
+    const plainScript = document.getElementById('signature-plain-text');
+    const plain = JSON.parse(plainScript?.textContent ?? '{}') as {
+      overworld: string;
+      work: string;
+    };
+
+    Object.defineProperty(window, 'requestAnimationFrame', {
+      configurable: true,
+      value: (cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      },
+    });
+
+    const realAddEventListener = window.addEventListener.bind(window);
+    const spyAdd = vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
+      addedWindowListeners.push({ type, listener, options });
+      return realAddEventListener(type, listener, options);
+    });
+
+    const inlineScript = Array.from(parsed.querySelectorAll('script')).find(
+      (s) => !s.getAttribute('type') && !s.getAttribute('src'),
+    );
+    expect(inlineScript, 'Workbench must contain an inline executable <script>').toBeDefined();
+
+    // eslint-disable-next-line no-new-func
+    new Function(inlineScript!.textContent ?? '')();
+    spyAdd.mockRestore();
+
+    return { overworld, work, plain };
+  }
+
+  async function flushMicrotasks() {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  }
+
+  async function readBlobText(blob: Blob): Promise<string> {
+    if (typeof blob.text === 'function') {
+      return blob.text();
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(reader.error ?? new Error('Failed to read blob'));
+      reader.readAsText(blob);
+    });
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+
+    for (const entry of addedWindowListeners) {
+      window.removeEventListener(entry.type, entry.listener, entry.options);
+    }
+    addedWindowListeners = [];
+
+    document.body.innerHTML = originalBodyHtml;
+    for (const attr of Array.from(document.body.attributes)) {
+      document.body.removeAttribute(attr.name);
+    }
+    for (const attr of originalBodyAttrs) {
+      document.body.setAttribute(attr.name, attr.value);
+    }
+
+    if (originalClipboardDescriptor) {
+      Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
+    } else {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
+
+    if (originalClipboardItemDescriptor) {
+      Object.defineProperty(globalThis, 'ClipboardItem', originalClipboardItemDescriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, 'ClipboardItem');
+    }
+
+    if (originalExecCommandDescriptor) {
+      Object.defineProperty(document, 'execCommand', originalExecCommandDescriptor);
+    } else {
+      Reflect.deleteProperty(document, 'execCommand');
+    }
+
+    if (originalRafDescriptor) {
+      Object.defineProperty(window, 'requestAnimationFrame', originalRafDescriptor);
+    } else {
+      Reflect.deleteProperty(window, 'requestAnimationFrame');
+    }
+  });
+
+  it('toggles canvas, viewport, and Gmail auto-invert attributes and aria-pressed state', () => {
+    vi.useFakeTimers();
+    mountWorkbench();
+
+    const lightBtn = document.querySelector<HTMLButtonElement>('[data-canvas-option="light"]')!;
+    const darkBtn = document.querySelector<HTMLButtonElement>('[data-canvas-option="dark"]')!;
+    const paperBtn = document.querySelector<HTMLButtonElement>('[data-canvas-option="paper"]')!;
+
+    for (const [mode, activeBtn] of [
+      ['dark', darkBtn],
+      ['paper', paperBtn],
+      ['light', lightBtn],
+    ] as const) {
+      activeBtn.click();
+      expect(document.body.dataset.canvas).toBe(mode);
+      expect(lightBtn.getAttribute('aria-pressed')).toBe(activeBtn === lightBtn ? 'true' : 'false');
+      expect(darkBtn.getAttribute('aria-pressed')).toBe(activeBtn === darkBtn ? 'true' : 'false');
+      expect(paperBtn.getAttribute('aria-pressed')).toBe(activeBtn === paperBtn ? 'true' : 'false');
+    }
+
+    const mobileBtn = document.querySelector<HTMLButtonElement>('[data-viewport-option="mobile"]')!;
+    const desktopBtn = document.querySelector<HTMLButtonElement>('[data-viewport-option="desktop"]')!;
+    const readouts = Array.from(document.querySelectorAll('[data-viewport-readout]'));
+
+    mobileBtn.click();
+    expect(document.body.dataset.viewport).toBe('mobile');
+    expect(mobileBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(desktopBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(readouts.map((el) => el.textContent)).toEqual([
+      'Viewport: 360px (Mobile)',
+      'Viewport: 360px (Mobile)',
+    ]);
+
+    desktopBtn.click();
+    expect(document.body.dataset.viewport).toBe('desktop');
+    expect(mobileBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(desktopBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(readouts.map((el) => el.textContent)).toEqual([
+      'Viewport: 560px (Desktop)',
+      'Viewport: 560px (Desktop)',
+    ]);
+
+    const invertToggle = document.querySelector<HTMLInputElement>('[data-toggle-invert]')!;
+    expect(document.body.dataset.invert).toBe('false');
+    invertToggle.click();
+    expect(document.body.dataset.invert).toBe('true');
+    invertToggle.click();
+    expect(document.body.dataset.invert).toBe('false');
+  });
+
+  it('copies exact verbatim text/html and text/plain via ClipboardItem for Gmail', async () => {
+    vi.useFakeTimers();
+    const { overworld, work, plain } = mountWorkbench();
+
+    const capturedItems: Array<Record<string, Blob>> = [];
+    class FakeClipboardItem {
+      readonly items: Record<string, Blob>;
+      constructor(items: Record<string, Blob>) {
+        this.items = items;
+        capturedItems.push(items);
+      }
+    }
+    const writeMock = vi.fn().mockResolvedValue(undefined);
+
+    Object.defineProperty(globalThis, 'ClipboardItem', {
+      configurable: true,
+      value: FakeClipboardItem,
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { write: writeMock },
+    });
+
+    document.querySelector<HTMLButtonElement>('[data-copy-gmail="overworld"]')!.click();
+    await flushMicrotasks();
+    document.querySelector<HTMLButtonElement>('[data-copy-gmail="work"]')!.click();
+    await flushMicrotasks();
+
+    expect(writeMock).toHaveBeenCalledTimes(2);
+    expect(await readBlobText(capturedItems[0]['text/html'])).toBe(overworld);
+    expect(await readBlobText(capturedItems[0]['text/plain'])).toBe(plain.overworld);
+    expect(await readBlobText(capturedItems[1]['text/html'])).toBe(work);
+    expect(await readBlobText(capturedItems[1]['text/plain'])).toBe(plain.work);
+  });
+
+  it('falls back to copy-event clipboardData with verbatim html and plain when ClipboardItem write is absent or rejects', async () => {
+    vi.useFakeTimers();
+    const { overworld, work, plain } = mountWorkbench();
+
+    const capturedEvents: Array<{
+      prevented: boolean;
+      data: Record<string, string>;
+    }> = [];
+    const execCommandMock = vi.fn(() => {
+      const data: Record<string, string> = {};
+      const ev = new Event('copy', { bubbles: true, cancelable: true }) as Event & {
+        clipboardData: { setData: (type: string, value: string) => void };
+      };
+      Object.defineProperty(ev, 'clipboardData', {
+        value: {
+          setData: (type: string, value: string) => {
+            data[type] = value;
+          },
+        },
+      });
+      document.dispatchEvent(ev);
+      capturedEvents.push({ prevented: ev.defaultPrevented, data });
+      return true;
+    });
+
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: execCommandMock,
+    });
+
+    // Case 1: navigator.clipboard.write is absent
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    });
+    const bodyChildrenBefore = document.body.children.length;
+    document.querySelector<HTMLButtonElement>('[data-copy-gmail="overworld"]')!.click();
+    await flushMicrotasks();
+
+    expect(capturedEvents).toHaveLength(1);
+    expect(capturedEvents[0].prevented).toBe(true);
+    expect(capturedEvents[0].data['text/html']).toBe(overworld);
+    expect(capturedEvents[0].data['text/plain']).toBe(plain.overworld);
+    expect(document.body.children.length).toBe(bodyChildrenBefore);
+
+    // Case 2: navigator.clipboard.write rejects
+    class FakeClipboardItem {
+      constructor(_items: Record<string, Blob>) {}
+    }
+    Object.defineProperty(globalThis, 'ClipboardItem', {
+      configurable: true,
+      value: FakeClipboardItem,
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { write: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+
+    document.querySelector<HTMLButtonElement>('[data-copy-gmail="work"]')!.click();
+    await flushMicrotasks();
+
+    expect(capturedEvents).toHaveLength(2);
+    expect(capturedEvents[1].prevented).toBe(true);
+    expect(capturedEvents[1].data['text/html']).toBe(work);
+    expect(capturedEvents[1].data['text/plain']).toBe(plain.work);
+    expect(document.body.children.length).toBe(bodyChildrenBefore);
+
+    // Confirm temporary copy listener was cleaned up
+    const strayData: Record<string, string> = {};
+    const strayEv = new Event('copy', { bubbles: true, cancelable: true });
+    Object.defineProperty(strayEv, 'clipboardData', {
+      value: { setData: (k: string, v: string) => { strayData[k] = v; } },
+    });
+    document.dispatchEvent(strayEv);
+    expect(strayEv.defaultPrevented).toBe(false);
+    expect(strayData).toEqual({});
+  });
+
+  it('falls back to raw DOM selection when copy event has no clipboardData', async () => {
+    vi.useFakeTimers();
+    const { overworld } = mountWorkbench();
+
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    });
+
+    const selectedHtmlSnapshots: string[] = [];
+    const execCommandMock = vi.fn(() => {
+      const sel = window.getSelection();
+      const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+      const wrapper = document.createElement('div');
+      if (range) wrapper.appendChild(range.cloneContents());
+      selectedHtmlSnapshots.push(wrapper.innerHTML);
+
+      if (selectedHtmlSnapshots.length === 1) {
+        const ev = new Event('copy', { bubbles: true, cancelable: true });
+        document.dispatchEvent(ev);
+      }
+      return true;
+    });
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: execCommandMock,
+    });
+
+    const bodyChildrenBefore = document.body.children.length;
+    document.querySelector<HTMLButtonElement>('[data-copy-gmail="overworld"]')!.click();
+    await flushMicrotasks();
+
+    expect(execCommandMock).toHaveBeenCalledTimes(2);
+    expect(selectedHtmlSnapshots[1]).toContain('ADVANCEMENT');
+    expect(selectedHtmlSnapshots[1]).toContain(overworld.slice(0, 40));
+    expect(document.body.children.length).toBe(bodyChildrenBefore);
+  });
+
+  it('copies exact verbatim raw HTML for OxMail via writeText and execCommand fallback', async () => {
+    vi.useFakeTimers();
+    const { overworld, work } = mountWorkbench();
+
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextMock },
+    });
+
+    document.querySelector<HTMLButtonElement>('[data-copy-raw="overworld"]')!.click();
+    await flushMicrotasks();
+    document.querySelector<HTMLButtonElement>('[data-copy-raw="work"]')!.click();
+    await flushMicrotasks();
+
+    expect(writeTextMock).toHaveBeenNthCalledWith(1, overworld);
+    expect(writeTextMock).toHaveBeenNthCalledWith(2, work);
+
+    // Fallback when writeText rejects
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+    let copiedRaw = '';
+    const execCommandMock = vi.fn(() => {
+      const active = document.activeElement as HTMLTextAreaElement | null;
+      copiedRaw = active?.value ?? '';
+      return true;
+    });
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: execCommandMock,
+    });
+
+    const bodyChildrenBefore = document.body.children.length;
+    document.querySelector<HTMLButtonElement>('[data-copy-raw="overworld"]')!.click();
+    await flushMicrotasks();
+
+    expect(execCommandMock).toHaveBeenCalledWith('copy');
+    expect(copiedRaw).toBe(overworld);
+    expect(document.body.children.length).toBe(bodyChildrenBefore);
+
+    // Second fallback check for work
+    document.querySelector<HTMLButtonElement>('[data-copy-raw="work"]')!.click();
+    await flushMicrotasks();
+
+    expect(copiedRaw).toBe(work);
+    expect(document.body.children.length).toBe(bodyChildrenBefore);
   });
 });
