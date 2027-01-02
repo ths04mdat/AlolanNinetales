@@ -31,6 +31,8 @@ export interface DuckReasons {
   workSurface: boolean;
 }
 
+export type AutoStartOutcome = 'playing' | 'blocked' | 'unavailable';
+
 export interface AudioEngineSnapshot {
   playing: boolean;
   preset: AmbientPresetId;
@@ -313,6 +315,61 @@ export function playProceduralSfx(kind: ChalkTapKind): void {
   }
 }
 
+const LEGACY_DEFAULT_MUSIC_VOLUME = 0.45;
+
+function resolveDefaultMusicVolume(theme?: ThemeConfig): number {
+  const configured = theme?.ambientMusicVolume;
+  if (configured === undefined || configured === LEGACY_DEFAULT_MUSIC_VOLUME) {
+    return DEFAULT_AUDIO_MIX.music;
+  }
+  return configured;
+}
+
+export async function tryAutoStartSoundscape(
+  options: SoundscapeStartOptions = {},
+): Promise<AutoStartOutcome> {
+  bindVisibilityGuard();
+  if (options.preset) activePreset = options.preset;
+  if (options.customTrackUrl !== undefined) {
+    activeTrackUrl = sanitizeSameOriginAudioPath(options.customTrackUrl);
+  }
+  if (options.volumes) {
+    setVolumes(options.volumes);
+  }
+
+  const g = ensureGraph();
+  if (!g) {
+    return 'unavailable';
+  }
+
+  if (g.ctx.state === 'suspended' && typeof g.ctx.resume === 'function') {
+    await Promise.race([
+      g.ctx.resume().catch(() => {}),
+      new Promise<void>((resolve) => {
+        if (typeof window !== 'undefined') window.setTimeout(resolve, 120);
+        else resolve();
+      }),
+    ]);
+  }
+
+  if (g.ctx.state !== 'running') {
+    wantedPlaying = false;
+    return 'blocked';
+  }
+
+  wantedPlaying = true;
+  if (duckReasons.modalOpen) {
+    return 'playing';
+  }
+
+  const ok = await resumeActiveLayers(1.1);
+  if (!ok) {
+    wantedPlaying = false;
+    return 'blocked';
+  }
+  return 'playing';
+}
+
 export async function startSoundscape(options: SoundscapeStartOptions = {}): Promise<boolean> {
   bindVisibilityGuard();
   if (options.preset) activePreset = options.preset;
@@ -419,7 +476,7 @@ export function syncFromThemeAndPrefs(theme?: ThemeConfig, isPreview = false): A
   activePreset = stored.preset ?? theme?.ambientPreset ?? DEFAULT_AMBIENT_PRESET;
   activeTrackUrl = sanitizeSameOriginAudioPath(theme?.ambientAudioUrl);
   setVolumes({
-    music: stored.musicVolume ?? theme?.ambientMusicVolume ?? DEFAULT_AUDIO_MIX.music,
+    music: stored.musicVolume ?? resolveDefaultMusicVolume(theme),
     nature: stored.natureVolume ?? theme?.ambientNatureVolume ?? DEFAULT_AUDIO_MIX.nature,
     sfx: stored.sfxVolume ?? theme?.sfxVolume ?? DEFAULT_AUDIO_MIX.sfx,
   });
@@ -447,7 +504,7 @@ export async function runToggleMusic(params: {
   theme?: ThemeConfig;
   jukeboxDict?: Record<string, string>;
 }): Promise<{ playing: boolean; enableSfx: boolean; trackLabel?: string }> {
-  saveStoredAudioPrefs({ hasSeenMusicHint: true });
+  saveStoredAudioPrefs({ hasSeenMusicHint: true, musicMuted: params.currentlyPlaying });
   if (params.currentlyPlaying) {
     stopSoundscape(0.45);
     if (params.soundEnabled) playProceduralSfx('toggleOff');
@@ -460,7 +517,7 @@ export async function runToggleMusic(params: {
     customTrackUrl: params.theme?.ambientAudioUrl,
   });
   if (started) {
-    if (!params.soundEnabled) saveStoredAudioPrefs({ sfxEnabled: true });
+    saveStoredAudioPrefs({ musicMuted: false, ...(!params.soundEnabled ? { sfxEnabled: true } : {}) });
     playProceduralSfx('totem');
   }
   return {

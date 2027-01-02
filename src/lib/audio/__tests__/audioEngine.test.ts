@@ -1,17 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_AMBIENT_TRACK_URL,
+  DEFAULT_AUDIO_MIX,
   sanitizeSameOriginAudioPath,
 } from '../../../../shared/audioPresets';
 import {
   disposeSoundscapeForTest,
   getEngineSnapshot,
   playProceduralSfx,
+  runToggleMusic,
   setDuckState,
   setVolumes,
   startSoundscape,
   stopSoundscape,
   switchPreset,
+  syncFromThemeAndPrefs,
+  tryAutoStartSoundscape,
 } from '../audioEngine';
 import {
   AUDIO_PREFS_STORAGE_KEY,
@@ -291,5 +295,76 @@ describe('Web Audio Soundscape Engine & Preferences', () => {
     stopSoundscape(0);
     expect(getEngineSnapshot().playing).toBe(false);
     expect(pauseMock).toHaveBeenCalled();
+  });
+
+  it('defaults music volume to 50%, upgrades legacy 0.45 theme default, handles autoplay running vs blocked, and persists musicMuted on toggle', async () => {
+    expect(DEFAULT_AUDIO_MIX.music).toBe(0.5);
+
+    const legacySnap = syncFromThemeAndPrefs({
+      chalkDustOpacity: 0.04,
+      torchWarmthEnabled: true,
+      showPortalSwitch: true,
+      soundDefaultOn: false,
+      showQrWidget: false,
+      ambientPreset: 'pale-garden-dusk',
+      ambientMusicVolume: 0.45,
+      ambientNatureVolume: 0.35,
+      sfxVolume: 0.55,
+    });
+    expect(legacySnap.volumes.music).toBe(0.5);
+
+    const customSnap = syncFromThemeAndPrefs({
+      chalkDustOpacity: 0.04,
+      torchWarmthEnabled: true,
+      showPortalSwitch: true,
+      soundDefaultOn: false,
+      showQrWidget: false,
+      ambientPreset: 'pale-garden-dusk',
+      ambientMusicVolume: 0.75,
+      ambientNatureVolume: 0.35,
+      sfxVolume: 0.55,
+    });
+    expect(customSnap.volumes.music).toBe(0.75);
+
+    // 1) Unavailable when AudioContext is missing
+    vi.stubGlobal('AudioContext', undefined);
+    vi.stubGlobal('webkitAudioContext', undefined);
+    await expect(tryAutoStartSoundscape()).resolves.toBe('unavailable');
+
+    // 2) Blocked when AudioContext stays suspended without user gesture
+    const { MockAudioContext } = createMockAudioContext();
+    class SuspendedAudioContext extends MockAudioContext {
+      override state: AudioContextState = 'suspended';
+      override resume = vi.fn(() => new Promise<void>(() => {}));
+    }
+    vi.stubGlobal('AudioContext', SuspendedAudioContext);
+    await expect(tryAutoStartSoundscape({ preset: 'pale-garden-dusk' })).resolves.toBe('blocked');
+    expect(getEngineSnapshot().playing).toBe(false);
+
+    // 3) Plays immediately when AudioContext is running
+    disposeSoundscapeForTest();
+    vi.stubGlobal('AudioContext', MockAudioContext);
+    await expect(
+      tryAutoStartSoundscape({ preset: 'pale-garden-dusk', volumes: { music: 0.5 } }),
+    ).resolves.toBe('playing');
+    expect(getEngineSnapshot().playing).toBe(true);
+    expect(getEngineSnapshot().volumes.music).toBe(0.5);
+
+    // 4) Toggling music off persists musicMuted: true; toggling on sets musicMuted: false
+    await runToggleMusic({
+      currentlyPlaying: true,
+      soundEnabled: true,
+      workSurface: false,
+      modalOpen: false,
+    });
+    expect(readStoredAudioPrefs().musicMuted).toBe(true);
+
+    await runToggleMusic({
+      currentlyPlaying: false,
+      soundEnabled: true,
+      workSurface: false,
+      modalOpen: false,
+    });
+    expect(readStoredAudioPrefs().musicMuted).toBe(false);
   });
 });

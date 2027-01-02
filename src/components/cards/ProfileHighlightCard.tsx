@@ -1,6 +1,4 @@
-import { SealCheck } from '../common/ChalkUiIcons';
 import { resolveLocalizedText } from '../../../shared/i18n';
-import { useI18n } from '../../lib/i18nContext';
 import { ChalkPlatformIcon } from '../common/ChalkIcons';
 import {
   CardActionCue,
@@ -21,7 +19,6 @@ export function ProfileHighlightCard({
   handlers,
   index = 0,
 }: BaseCardProps) {
-  const dict = useI18n();
   const title = resolveLocalizedText(item.title, item.titleTranslations, locale);
   const subtitle = item.subtitle
     ? resolveLocalizedText(item.subtitle, item.subtitleTranslations, locale)
@@ -29,7 +26,7 @@ export function ProfileHighlightCard({
   const effectiveAction = resolveEffectiveAction(item);
   const highlightClass = resolveHighlightClass(item.highlight);
   const glassTint = resolveBiomeGlassClass(biome, index);
-  const connected = item.connectedAccount;
+  const platformName = item.platformBadge ?? item.icon;
 
   return (
     <article
@@ -53,30 +50,23 @@ export function ProfileHighlightCard({
             <span className="mc-display text-xl leading-none text-[var(--chalk-white)] truncate">
               {title}
             </span>
-            {connected?.confirmed && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--mc-emerald)] text-[var(--mc-emerald)]">
-                <SealCheck className="w-3 h-3" weight="fill" aria-hidden="true" />
-                <span>{connected.verifiedLabel ?? dict.cards.verified}</span>
+            {item.badge && (
+              <span className="mc-mono shrink-0 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] border border-[var(--chalk-line)] text-[var(--mc-torch)]">
+                {item.badge}
               </span>
             )}
           </span>
 
-          {(connected?.handle || subtitle) && (
+          {subtitle && (
             <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[var(--chalk-dust)] truncate">
-              {connected?.platform && (
+              {platformName && (
                 <ChalkPlatformIcon
-                  name={connected.platform}
+                  name={platformName}
                   className="w-3.5 h-3.5 shrink-0 text-[var(--mc-torch)]"
                 />
               )}
-              <span className="truncate">
-                {connected?.handle ? `@${connected.handle.replace(/^@/, '')}` : subtitle}
-              </span>
+              <span className="truncate">{subtitle}</span>
             </span>
-          )}
-
-          {connected?.handle && subtitle && (
-            <span className="text-xs text-[var(--chalk-faint)] truncate">{subtitle}</span>
           )}
 
           {item.eventMeta && <EventFooterMeta eventMeta={item.eventMeta} className="mt-1" />}

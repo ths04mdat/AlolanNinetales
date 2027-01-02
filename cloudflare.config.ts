@@ -1,4 +1,4 @@
-import { bindings, defineConfig, triggers } from '@cloudflare/config/public';
+import { bindings, defineConfig } from '@cloudflare/config/public';
 
 export default defineConfig({
   worker: {
@@ -27,6 +27,5 @@ export default defineConfig({
       CF_ACCESS_TEAM_DOMAIN: bindings.text('summer-recipe-1f48.cloudflareaccess.com'),
       CF_ACCESS_AUD: bindings.text('e9046021603f777cf35efdf895a83087d244289bf5ee5308277f0be29abe3834'),
     },
-    triggers: [triggers.scheduled({ schedule: '0 */6 * * *' })],
   },
 });

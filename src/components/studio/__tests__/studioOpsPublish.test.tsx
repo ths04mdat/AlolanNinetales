@@ -7,7 +7,6 @@ import type {
   AnalyticsSummary,
   RevisionSummary,
   ShortlinkRecord,
-  SyncedAvatarRow,
 } from '../../../lib/studioApiClient';
 import { renderOgCardPngBase64 } from '../../../lib/ogCanvasRenderer';
 import { ShortlinksAnalyticsTab } from '../ShortlinksAnalyticsTab';
@@ -74,33 +73,6 @@ function makeAnalytics(days: 7 | 30 | 90): AnalyticsSummary {
   };
 }
 
-const SAMPLE_SYNCED_AVATARS: SyncedAvatarRow[] = [
-  {
-    accountKey: 'instagram:ths04.mdat__',
-    platform: 'instagram',
-    handle: 'ths04.mdat__',
-    r2Key: 'avatars/instagram-ths04.webp',
-    contentType: 'image/webp',
-    sourceHash: 'abc123',
-    sourceProvider: 'og-meta',
-    lastCheckedAt: '2026-12-26T10:00:00.000Z',
-    lastChangedAt: '2026-12-25T08:00:00.000Z',
-    status: 'ok',
-  },
-  {
-    accountKey: 'facebook:mdatchuyenhoa',
-    platform: 'facebook',
-    handle: 'mdatchuyenhoa',
-    r2Key: 'avatars/facebook-mdat.webp',
-    contentType: 'image/webp',
-    sourceHash: 'def456',
-    sourceProvider: 'og-meta',
-    lastCheckedAt: '2026-12-26T10:00:00.000Z',
-    lastChangedAt: '2026-12-20T08:00:00.000Z',
-    status: 'stale',
-  },
-];
-
 const SAMPLE_REVISIONS: RevisionSummary[] = [
   { id: 'rev-2', summary: 'Added Jukebox biome', publishedAt: '2026-12-26T12:00:00.000Z' },
   { id: 'rev-1', summary: 'Initial launch', publishedAt: '2026-12-20T09:00:00.000Z' },
@@ -127,19 +99,13 @@ function renderShortlinksHarness(initialLinks: ShortlinkRecord[] = SAMPLE_SHORTL
   return { ...utils, getLinks: () => latestLinks };
 }
 
-function renderSyncHarness(
-  initialConfig: SiteConfig = createSeedSiteConfig(),
-  initialAvatars: SyncedAvatarRow[] = SAMPLE_SYNCED_AVATARS,
-) {
+function renderSyncHarness(initialConfig: SiteConfig = createSeedSiteConfig()) {
   let latestConfig = initialConfig;
-  let latestAvatars = initialAvatars;
   function Harness() {
     const [config, setConfig] = useState<SiteConfig>(initialConfig);
-    const [avatars, setAvatars] = useState<SyncedAvatarRow[]>(initialAvatars);
     return (
       <SyncAndWidgetsTab
         config={config}
-        syncedAvatars={avatars}
         onChangeConfig={(updater) => {
           setConfig((prev) => {
             const next = typeof updater === 'function' ? updater(prev) : updater;
@@ -147,18 +113,11 @@ function renderSyncHarness(
             return next;
           });
         }}
-        onSyncedAvatarsChange={(updater) => {
-          setAvatars((prev) => {
-            const next = typeof updater === 'function' ? updater(prev) : updater;
-            latestAvatars = next;
-            return next;
-          });
-        }}
       />
     );
   }
   const utils = render(<Harness />);
-  return { ...utils, getConfig: () => latestConfig, getAvatars: () => latestAvatars };
+  return { ...utils, getConfig: () => latestConfig };
 }
 
 function renderPublishHarness(options: {
@@ -497,76 +456,11 @@ describe('ShortlinksAnalyticsTab', () => {
 });
 
 describe('SyncAndWidgetsTab', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
+  it('toggles Spotify and GitHub live widgets cleanly without avatar sync controls', () => {
+    const { getConfig } = renderSyncHarness();
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+    expect(screen.queryByRole('button', { name: /sync all now/i })).not.toBeInTheDocument();
 
-  it('triggers POST /api/studio/sync-avatars (all and single), shows status badges, and toggles live widgets', async () => {
-    const fetchMock = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
-      if (url === '/api/studio/sync-avatars' && init?.method === 'POST') {
-        const body = JSON.parse(String(init.body)) as { platform?: string; handle?: string };
-        if (body.platform === 'facebook' && body.handle === 'mdatchuyenhoa') {
-          return jsonResponse({
-            ok: true,
-            mode: 'single',
-            avatar: {
-              ...SAMPLE_SYNCED_AVATARS[1],
-              status: 'ok',
-              lastCheckedAt: '2026-12-26T15:00:00.000Z',
-            },
-          });
-        }
-        return jsonResponse({
-          ok: true,
-          mode: 'all',
-          report: {
-            checkedAt: '2026-12-26T15:05:00.000Z',
-            total: 2,
-            updated: 1,
-            unchanged: 1,
-            stale: 0,
-            failed: 0,
-            results: [
-              SAMPLE_SYNCED_AVATARS[0],
-              { ...SAMPLE_SYNCED_AVATARS[1], status: 'ok' },
-            ],
-          },
-        });
-      }
-      return jsonResponse({ error: 'Unexpected call' }, 500);
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    const { getConfig, getAvatars } = renderSyncHarness();
-
-    expect(screen.getByText(/^ok$/i)).toBeInTheDocument();
-    expect(screen.getByText(/^stale$/i)).toBeInTheDocument();
-    expect(screen.getByAltText(/instagram synced avatar/i)).toHaveAttribute(
-      'src',
-      '/media/avatars/instagram-ths04.webp',
-    );
-
-    // Single account sync
-    fireEvent.click(screen.getByRole('button', { name: /sync facebook/i }));
-    await waitFor(() => {
-      expect(getAvatars().find((a) => a.accountKey === 'facebook:mdatchuyenhoa')?.status).toBe('ok');
-    });
-
-    // Global Sync All Now
-    fireEvent.click(screen.getByRole('button', { name: /sync all now/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/updated:\s*1/i)).toBeInTheDocument();
-    });
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const allCallBody = JSON.parse(String((fetchMock.mock.calls[1] as [string, RequestInit])[1].body));
-    expect(allCallBody).toEqual({});
-
-    // Toggle connected account flags and live widgets config
     const spotifyToggle = screen.getByRole('button', { name: /spotify widget/i });
     fireEvent.click(spotifyToggle);
     expect(getConfig().liveWidgets.spotifyEnabled).toBe(true);
@@ -685,7 +579,6 @@ describe('PublishHistoryTab', () => {
           hasUnpublishedChanges: false,
           revisions: SAMPLE_REVISIONS,
           shortlinks: SAMPLE_SHORTLINKS,
-          syncedAvatars: SAMPLE_SYNCED_AVATARS,
           vaultDocs: [],
         });
       }
@@ -702,8 +595,8 @@ describe('PublishHistoryTab', () => {
     fireEvent.click(screen.getByRole('tab', { name: /shortlinks & analytics/i }));
     expect(await screen.findByLabelText(/^slug$/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: /sync & widgets/i }));
-    expect(await screen.findByRole('button', { name: /sync all now/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /widgets/i }));
+    expect(await screen.findByRole('button', { name: /spotify widget/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /publish/i }));
     expect(await screen.findByRole('button', { name: /publish live/i })).toBeInTheDocument();
@@ -781,7 +674,6 @@ describe('PublishHistoryTab', () => {
             hasUnpublishedChanges: savedDisplayName !== seed.profile.displayName,
             revisions: SAMPLE_REVISIONS,
             shortlinks: SAMPLE_SHORTLINKS,
-            syncedAvatars: SAMPLE_SYNCED_AVATARS,
             vaultDocs: [],
           });
         }

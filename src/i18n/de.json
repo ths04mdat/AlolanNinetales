@@ -52,6 +52,11 @@
     "testSfx": "Test",
     "copyrightNote": "100% eigene Web-Audio-Synthese & CC0 · Urheberrechtssicher"
   },
+  "chat": {
+    "totemName": "Totem of Undying",
+    "musicPlayingHint": "Nutze das {totem} (F), um die Musik auszuschalten.",
+    "musicUnlockHint": "Klicke irgendwo für Musik · Nutze das {totem} (F) zum Ausschalten."
+  },
   "statusEffects": {
     "label": "Nach Statuseffekt filtern",
     "all": "Alle",

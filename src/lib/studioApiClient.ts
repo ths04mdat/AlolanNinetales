@@ -25,30 +25,6 @@ export interface ShortlinkUpsertPayload {
   enabled: boolean;
 }
 
-export interface SyncedAvatarRow {
-  accountKey: string;
-  platform: string;
-  handle: string;
-  r2Key: string;
-  contentType: string;
-  sourceHash: string | null;
-  sourceProvider: string;
-  lastCheckedAt: string;
-  lastChangedAt: string;
-  status: 'ok' | 'stale' | 'error';
-  errorReason?: string;
-}
-
-export interface AvatarSyncReport {
-  checkedAt: string;
-  total: number;
-  updated: number;
-  unchanged: number;
-  stale: number;
-  failed: number;
-  results: SyncedAvatarRow[];
-}
-
 export interface VaultDocumentMeta {
   id: string;
   title: string;
@@ -68,7 +44,6 @@ export interface StudioStateResponse {
   hasUnpublishedChanges: boolean;
   revisions: RevisionSummary[];
   shortlinks: ShortlinkRecord[];
-  syncedAvatars: SyncedAvatarRow[];
   vaultDocs: VaultDocumentMeta[];
 }
 
@@ -164,10 +139,6 @@ export interface AnalyticsSummary {
   byCountry: AnalyticsBucket[];
   dailySeries: AnalyticsDailyPoint[];
 }
-
-export type SyncAvatarsResponse =
-  | { ok: true; mode: 'all'; report: AvatarSyncReport }
-  | { ok: true; mode: 'single'; avatar: SyncedAvatarRow };
 
 export class StudioAuthError extends Error {
   readonly status: 401 | 403;
@@ -332,6 +303,18 @@ export function uploadStudioMedia(
   });
 }
 
+export function uploadStudioMediaFromUrl(
+  url: string,
+  signal?: AbortSignal,
+): Promise<UploadMediaResponse> {
+  return studioFetchJson<UploadMediaResponse>('/api/studio/media/from-url', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+    signal,
+  });
+}
+
 export function saveStudioVaultDocument(
   payload: FormData | SaveVaultJsonPayload | SaveVaultFormPayload,
   signal?: AbortSignal,
@@ -424,16 +407,4 @@ export function fetchStudioAnalytics(
       signal,
     },
   );
-}
-
-export function syncStudioAvatars(
-  target?: { platform: string; handle: string },
-  signal?: AbortSignal,
-): Promise<SyncAvatarsResponse> {
-  return studioFetchJson<SyncAvatarsResponse>('/api/studio/sync-avatars', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(target ? { platform: target.platform, handle: target.handle } : {}),
-    signal,
-  });
 }

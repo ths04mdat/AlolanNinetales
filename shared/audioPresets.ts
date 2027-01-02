@@ -57,7 +57,7 @@ export const OFFICIAL_MINECRAFT_OST_URL = 'https://open.spotify.com/album/3Gt7rO
 export const OFFICIAL_MINECRAFT_OST_TITLE = 'Minecraft — Volume Alpha (Official Spotify)';
 
 export const DEFAULT_AUDIO_MIX = {
-  music: 0.45,
+  music: 0.5,
   nature: 0.35,
   sfx: 0.55,
 } as const;

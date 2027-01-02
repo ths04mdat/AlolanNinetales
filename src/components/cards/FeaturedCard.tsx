@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { SealCheck } from '../common/ChalkUiIcons';
 import { resolveLocalizedText } from '../../../shared/i18n';
 import { useI18n } from '../../lib/i18nContext';
 import {
@@ -59,12 +58,6 @@ export function FeaturedCard({
             <span className="mc-mono text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-[var(--radius-voxel)] bg-[var(--glass-stained-amber)] border border-[var(--mc-torch)] text-[var(--mc-torch)]">
               {item.badge ?? dict.cards.featured}
             </span>
-            {item.connectedAccount?.confirmed && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--mc-emerald)]">
-                <SealCheck className="w-3.5 h-3.5" weight="fill" aria-hidden="true" />
-                <span>{item.connectedAccount.verifiedLabel ?? dict.cards.verified}</span>
-              </span>
-            )}
           </div>
 
           <div className="flex items-center justify-between gap-2">

@@ -1,26 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowsClockwise, CheckCircle, Image, UploadSimple, X } from '@phosphor-icons/react';
+import { Crop, Image, LinkSimple, UploadSimple, X } from '@phosphor-icons/react';
 import type { LinkItem } from '../../../shared/schema';
 import {
   StudioAuthError,
-  syncStudioAvatars,
   uploadStudioMedia,
-  type SyncedAvatarRow,
+  uploadStudioMediaFromUrl,
 } from '../../lib/studioApiClient';
-import {
-  getAvatarPlatformHint,
-  isSafeAvatarR2Key,
-  resolveAvatarTarget,
-} from '../../lib/studioAvatarHelpers';
+import { ImageCropRotateModal } from './ImageCropRotateModal';
 
 const BTN_CLASS =
-  'min-h-11 min-w-11 px-3 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] text-[var(--chalk-white)] border-[1.5px] border-[var(--chalk-line)] hover:border-[var(--mc-torch)] text-xs font-semibold cursor-pointer';
+  'min-h-11 min-w-11 px-3 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-voxel)] bg-[var(--chalk-tile)] text-[var(--chalk-white)] border-[1.5px] border-[var(--chalk-line)] hover:border-[var(--mc-torch)] text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed';
+const INPUT_CLASS =
+  'min-h-11 flex-1 min-w-[180px] px-3 py-2 rounded-[var(--radius-voxel)] bg-[var(--chalk-board)] text-[var(--chalk-white)] border-[1.5px] border-[var(--chalk-line)] focus-visible:border-[var(--mc-torch)] text-sm';
+
+type UploadSourceMode = 'file' | 'link';
 
 export interface ItemThumbnailControlsProps {
   item: LinkItem;
   isOpen: boolean;
   onChange: (updater: (prev: LinkItem) => LinkItem) => void;
-  onSyncedAvatar?: (row: SyncedAvatarRow) => void;
   onAuthError?: (error: StudioAuthError) => void;
 }
 
@@ -28,165 +26,204 @@ export function ItemThumbnailControls({
   item,
   isOpen,
   onChange,
-  onSyncedAvatar,
   onAuthError,
 }: ItemThumbnailControlsProps) {
+  const [sourceMode, setSourceMode] = useState<UploadSourceMode>('file');
+  const [linkInput, setLinkInput] = useState('');
   const [isUploadingThumb, setIsUploadingThumb] = useState(false);
-  const [isImportingAvatar, setIsImportingAvatar] = useState(false);
-  const [avatarFeedback, setAvatarFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [cropImageUrl, setCropImageUrl] = useState<string | null>(null);
   const activeItemIdRef = useRef<string | null>(isOpen ? item.id : null);
   const uploadSeqRef = useRef(0);
-  const avatarImportSeqRef = useRef(0);
   activeItemIdRef.current = isOpen ? item.id : null;
 
   useEffect(() => {
     uploadSeqRef.current += 1;
-    avatarImportSeqRef.current += 1;
-    setAvatarFeedback(null);
     setUploadError(null);
     setIsUploadingThumb(false);
-    setIsImportingAvatar(false);
+    setCropImageUrl(null);
+    setLinkInput('');
     return () => {
       uploadSeqRef.current += 1;
-      avatarImportSeqRef.current += 1;
       activeItemIdRef.current = null;
     };
   }, [isOpen, item.id]);
 
-  const avatarTarget = resolveAvatarTarget(item);
-  const avatarPlatformHint = avatarTarget ? getAvatarPlatformHint(avatarTarget.platform) : null;
+  const applyUploadedThumbnail = (url: string, contentType: string) => {
+    onChange((prev) => ({
+      ...prev,
+      thumbnailUrl: url,
+      visualMode: prev.visualMode === 'auto' || prev.visualMode === 'motif' ? 'image' : prev.visualMode,
+    }));
+    if (contentType !== 'image/gif') {
+      setCropImageUrl(url);
+    }
+  };
 
   const handleThumbUpload = async (file: File | undefined) => {
     if (!file) return;
     const seq = ++uploadSeqRef.current;
     const startedItemId = item.id;
     setUploadError(null);
-    setAvatarFeedback(null);
     setIsUploadingThumb(true);
     try {
       const result = await uploadStudioMedia('thumbnail', file);
       if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
-      onChange((prev) => ({
-        ...prev,
-        thumbnailUrl: result.url,
-        visualMode: prev.visualMode === 'auto' || prev.visualMode === 'motif' ? 'image' : prev.visualMode,
-      }));
+      applyUploadedThumbnail(result.url, result.contentType);
     } catch (error: unknown) {
       if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
+      if (error instanceof StudioAuthError) {
+        onAuthError?.(error);
+        return;
+      }
       setUploadError(error instanceof Error ? error.message : 'Thumbnail upload failed');
     } finally {
       if (uploadSeqRef.current === seq && activeItemIdRef.current === startedItemId) setIsUploadingThumb(false);
     }
   };
 
-  const handleImportAccountAvatar = async () => {
-    if (!avatarTarget || !avatarPlatformHint?.supported) return;
-    const seq = ++avatarImportSeqRef.current;
+  const handleLinkUpload = async () => {
+    const trimmed = linkInput.trim();
+    if (!trimmed) {
+      setUploadError('Enter an HTTPS image URL first.');
+      return;
+    }
+    const seq = ++uploadSeqRef.current;
     const startedItemId = item.id;
     setUploadError(null);
-    setAvatarFeedback(null);
-    setIsImportingAvatar(true);
+    setIsUploadingThumb(true);
     try {
-      const response = await syncStudioAvatars({ platform: avatarTarget.platform, handle: avatarTarget.handle });
-      if (avatarImportSeqRef.current !== seq || activeItemIdRef.current !== startedItemId || response.mode !== 'single') return;
-      const row = response.avatar;
-      onSyncedAvatar?.(row);
-      if ((row.status === 'ok' || row.status === 'stale') && isSafeAvatarR2Key(row.r2Key)) {
-        const nextUrl = `/media/${row.r2Key}`;
-        onChange((prev) => ({
-          ...prev,
-          thumbnailUrl: nextUrl,
-          fallbackThumbnailUrl: prev.fallbackThumbnailUrl ?? prev.thumbnailUrl,
-          visualMode: 'image',
-          connectedAccount: {
-            platform: row.platform || avatarTarget.platform,
-            handle: row.handle || avatarTarget.handle,
-            confirmed: true,
-            autoSyncAvatar: prev.connectedAccount?.autoSyncAvatar ?? true,
-            lastSyncedAt: row.lastChangedAt || prev.connectedAccount?.lastSyncedAt,
-            verifiedLabel: prev.connectedAccount?.verifiedLabel,
-          },
-        }));
-        setAvatarFeedback({
-          ok: true,
-          text: row.status === 'stale'
-            ? `Using cached R2 avatar for ${avatarTarget.platform}:${avatarTarget.handle} (${row.errorReason ?? 'upstream unavailable'}).`
-            : `Imported avatar from ${avatarTarget.platform}:${avatarTarget.handle} into R2.`,
-        });
-      } else {
-        setUploadError(
-          row.errorReason
-            ? `Could not import ${avatarTarget.platform}:${avatarTarget.handle} avatar (${row.errorReason}). Upload a thumbnail manually instead.`
-            : `Could not import ${avatarTarget.platform}:${avatarTarget.handle} avatar. Upload a thumbnail manually instead.`,
-        );
-      }
+      const result = await uploadStudioMediaFromUrl(trimmed);
+      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
+      setLinkInput('');
+      applyUploadedThumbnail(result.url, result.contentType);
     } catch (error: unknown) {
-      if (avatarImportSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
+      if (uploadSeqRef.current !== seq || activeItemIdRef.current !== startedItemId) return;
       if (error instanceof StudioAuthError) {
         onAuthError?.(error);
         return;
       }
-      setUploadError(error instanceof Error ? error.message : 'Account avatar import failed');
+      setUploadError(error instanceof Error ? error.message : 'Failed to import image from link');
     } finally {
-      if (avatarImportSeqRef.current === seq && activeItemIdRef.current === startedItemId) setIsImportingAvatar(false);
+      if (uploadSeqRef.current === seq && activeItemIdRef.current === startedItemId) setIsUploadingThumb(false);
     }
   };
 
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <label htmlFor="item-thumb-upload" className={BTN_CLASS}>
-          <UploadSimple className="w-4 h-4 shrink-0" aria-hidden={true} />
-          <span>{isUploadingThumb ? 'Uploading thumbnail…' : 'Upload Thumbnail'}</span>
-          <input
-            id="item-thumb-upload"
-            type="file"
-            accept="image/webp,image/png,image/jpeg,image/gif"
-            className="sr-only"
-            onChange={(e) => {
-              void handleThumbUpload(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
-        {avatarTarget && (
+    <div className="flex flex-col gap-2.5 pt-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Thumbnail upload source" className="inline-flex items-center gap-1">
           <button
             type="button"
-            disabled={isImportingAvatar || !avatarPlatformHint?.supported}
-            onClick={() => void handleImportAccountAvatar()}
-            title={`Import avatar for ${avatarTarget.platform}:${avatarTarget.handle}`}
-            className={`${BTN_CLASS} border-[var(--mc-diamond)] text-[var(--mc-diamond)] disabled:opacity-45 disabled:cursor-not-allowed`}
+            aria-pressed={sourceMode === 'file'}
+            onClick={() => { setSourceMode('file'); setUploadError(null); }}
+            className={`min-h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-voxel)] border-[1.5px] text-xs font-semibold cursor-pointer ${sourceMode === 'file' ? 'bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border-[var(--mc-torch)]' : 'bg-[var(--chalk-tile)] text-[var(--chalk-dust)] border-[var(--chalk-line)]'}`}
           >
-            <ArrowsClockwise className={`w-4 h-4 shrink-0 ${isImportingAvatar ? 'animate-spin' : ''}`} aria-hidden={true} />
-            <span>{isImportingAvatar ? 'Importing Avatar…' : `Import Avatar (${avatarTarget.platform})`}</span>
+            <UploadSimple className="w-4 h-4 shrink-0" aria-hidden={true} />
+            <span>Upload File</span>
           </button>
-        )}
-        {item.thumbnailUrl ? (
-          <div className="flex items-center gap-2">
-            <img src={item.thumbnailUrl} alt="" className="w-9 h-9 rounded-[var(--radius-voxel)] object-cover border border-[var(--chalk-line)]" />
-            <span className="mc-mono text-xs text-[var(--chalk-faint)] max-w-[180px] truncate">{item.thumbnailUrl}</span>
-            <button type="button" aria-label="Clear thumbnail" onClick={() => onChange((prev) => ({ ...prev, thumbnailUrl: undefined }))} className={BTN_CLASS}>
-              <X className="w-4 h-4 shrink-0" aria-hidden={true} />
-            </button>
-          </div>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-xs text-[var(--chalk-faint)]">
-            <Image className="w-4 h-4 shrink-0" aria-hidden={true} />
-            <span>WebP, PNG, JPEG, or GIF</span>
-          </span>
+          <button
+            type="button"
+            aria-pressed={sourceMode === 'link'}
+            onClick={() => { setSourceMode('link'); setUploadError(null); }}
+            className={`min-h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-voxel)] border-[1.5px] text-xs font-semibold cursor-pointer ${sourceMode === 'link' ? 'bg-[var(--mc-torch)] text-[var(--chalk-on-accent)] border-[var(--mc-torch)]' : 'bg-[var(--chalk-tile)] text-[var(--chalk-dust)] border-[var(--chalk-line)]'}`}
+          >
+            <LinkSimple className="w-4 h-4 shrink-0" aria-hidden={true} />
+            <span>Upload Link</span>
+          </button>
+        </div>
+
+        {sourceMode === 'file' && (
+          <label htmlFor="item-thumb-upload" className={BTN_CLASS}>
+            <UploadSimple className="w-4 h-4 shrink-0" aria-hidden={true} />
+            <span>{isUploadingThumb ? 'Uploading thumbnail…' : 'Upload Thumbnail'}</span>
+            <input
+              id="item-thumb-upload"
+              type="file"
+              accept="image/webp,image/png,image/jpeg,image/gif"
+              className="sr-only"
+              onChange={(e) => {
+                void handleThumbUpload(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
         )}
       </div>
-      {avatarTarget && avatarPlatformHint?.note && (
-        <p className="m-0 text-xs text-[var(--chalk-faint)]">{avatarPlatformHint.note}</p>
+
+      {sourceMode === 'link' && (
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <input
+            type="url"
+            aria-label="Thumbnail image URL"
+            placeholder="https://example.com/avatar.webp"
+            value={linkInput}
+            onChange={(e) => setLinkInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void handleLinkUpload();
+              }
+            }}
+            className={INPUT_CLASS}
+          />
+          <button
+            type="button"
+            disabled={isUploadingThumb}
+            onClick={() => void handleLinkUpload()}
+            className={`${BTN_CLASS} shrink-0 border-[var(--mc-diamond)] text-[var(--mc-diamond)]`}
+          >
+            <LinkSimple className="w-4 h-4 shrink-0" aria-hidden={true} />
+            <span>{isUploadingThumb ? 'Fetching…' : 'Upload from Link'}</span>
+          </button>
+        </div>
       )}
-      {avatarFeedback && (
-        <p role="status" className={`m-0 text-xs flex items-center gap-1 ${avatarFeedback.ok ? 'text-[var(--mc-emerald)]' : 'text-[var(--mc-redstone)]'}`}>
-          <CheckCircle className="w-4 h-4 shrink-0" aria-hidden={true} />
-          <span>{avatarFeedback.text}</span>
-        </p>
+
+      {item.thumbnailUrl ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <img src={item.thumbnailUrl} alt="" className="w-10 h-10 rounded-[var(--radius-voxel)] object-cover border border-[var(--chalk-line)] shrink-0" />
+          <span className="mc-mono text-xs text-[var(--chalk-faint)] max-w-[180px] truncate">{item.thumbnailUrl}</span>
+          <button
+            type="button"
+            onClick={() => setCropImageUrl(item.thumbnailUrl ?? null)}
+            className={`${BTN_CLASS} border-[var(--mc-diamond)] text-[var(--mc-diamond)]`}
+          >
+            <Crop className="w-4 h-4 shrink-0" aria-hidden={true} />
+            <span>Crop &amp; Rotate</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Clear thumbnail"
+            onClick={() => onChange((prev) => ({ ...prev, thumbnailUrl: undefined }))}
+            className={BTN_CLASS}
+          >
+            <X className="w-4 h-4 shrink-0" aria-hidden={true} />
+          </button>
+        </div>
+      ) : (
+        <span className="inline-flex items-center gap-1 text-xs text-[var(--chalk-faint)]">
+          <Image className="w-4 h-4 shrink-0" aria-hidden={true} />
+          <span>WebP, PNG, JPEG, or GIF (crop &amp; rotate right after upload)</span>
+        </span>
       )}
+
       {uploadError && <p role="alert" className="m-0 text-xs text-[var(--mc-redstone)]">{uploadError}</p>}
-    </>
+
+      {cropImageUrl && (
+        <ImageCropRotateModal
+          isOpen={cropImageUrl !== null}
+          imageUrl={cropImageUrl}
+          onClose={() => setCropImageUrl(null)}
+          onApply={(nextUrl) =>
+            onChange((prev) => ({
+              ...prev,
+              thumbnailUrl: nextUrl,
+              visualMode: 'image',
+            }))
+          }
+          onAuthError={onAuthError}
+        />
+      )}
+    </div>
   );
 }

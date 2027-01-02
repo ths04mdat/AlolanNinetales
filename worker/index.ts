@@ -7,7 +7,6 @@ import {
 import { securityHeadersMiddleware } from './middleware/securityHeaders';
 import { createPublicRoutes } from './routes/publicRoutes';
 import { createStudioRoutes } from './routes/studioRoutes';
-import { runAvatarSyncJob } from './services/avatarSyncService';
 import type { Env } from './types';
 
 export interface AppOptions extends CfAccessAuthOptions {
@@ -53,7 +52,4 @@ export const app = createApp();
 
 export default {
   fetch: app.fetch,
-  scheduled: async (_controller, env, ctx) => {
-    ctx.waitUntil(runAvatarSyncJob(env));
-  },
 } satisfies ExportedHandler<Env>;

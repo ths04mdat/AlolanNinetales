@@ -66,7 +66,6 @@ function makeStudioState(overrides: {
       },
     ],
     shortlinks: [],
-    syncedAvatars: [],
     vaultDocs: [],
   };
 }
@@ -366,39 +365,5 @@ describe('StudioApp live split-screen shell', () => {
     expect(linksPanel.contains(dialog)).toBe(false);
     expect(dialog.parentElement?.parentElement).toBe(document.body);
     expect(dialog.parentElement).toHaveAttribute('data-surface', 'studio');
-  });
-
-  it('hydrates synced avatars into Live Preview immediately on load and after 1-click import', async () => {
-    const initialState = {
-      ...makeStudioState(),
-      syncedAvatars: [
-        {
-          accountKey: 'instagram:ths04.mdat__',
-          platform: 'instagram',
-          handle: 'ths04.mdat__',
-          r2Key: 'avatars/instagram-ths04-99887766.webp',
-          contentType: 'image/webp',
-          sourceHash: '99887766',
-          sourceProvider: 'unavatar',
-          lastCheckedAt: '2027-01-02T03:00:00.000Z',
-          lastChangedAt: '2027-01-02T03:00:00.000Z',
-          status: 'ok' as const,
-        },
-      ],
-    };
-
-    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(initialState));
-    vi.stubGlobal('fetch', fetchMock);
-
-    render(<StudioApp />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('studio-preview-pane')).toBeInTheDocument();
-    });
-
-    const previewPane = screen.getByTestId('studio-preview-pane');
-    expect(
-      previewPane.querySelector('img[src="/media/avatars/instagram-ths04-99887766.webp"]'),
-    ).not.toBeNull();
   });
 });

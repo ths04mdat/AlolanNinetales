@@ -390,12 +390,14 @@ describe('Studio LinksTab, ItemEditorPanel & AddContentCatalog', () => {
     expect(getConfig().sections[1].items[0].fileMeta?.fileName).toBe('Engineering Resume 2026');
     expect(getConfig().sections[1].items[0].fileMeta?.watermarkText).toBe('Confidential');
 
-    // Verify all 5 nested metadata groups seed schema-valid defaults and stay valid on empty clears
+    // Verify nested metadata groups seed schema-valid defaults and stay valid on empty clears
     fireEvent.change(within(dialog).getByLabelText(/commerce badge/i), { target: { value: 'Sale' } });
     fireEvent.change(within(dialog).getByLabelText(/^price$/i), { target: { value: '' } });
     fireEvent.change(within(dialog).getByLabelText(/^organization$/i), { target: { value: 'Studio Lab' } });
     fireEvent.change(within(dialog).getByLabelText(/^venue$/i), { target: { value: 'Main Hall' } });
-    fireEvent.change(within(dialog).getByLabelText(/verified label/i), { target: { value: 'Verified' } });
+
+    expect(within(dialog).queryByText(/connected account/i)).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /import avatar/i })).not.toBeInTheDocument();
 
     const parsed = SiteConfigSchema.safeParse(getConfig());
     expect(parsed.success).toBe(true);
@@ -506,103 +508,91 @@ describe('Studio LinksTab, ItemEditorPanel & AddContentCatalog', () => {
     expect(getConfig().sections[0].items[0].fileMeta).toBeUndefined();
   });
 
-  it('imports a social account avatar into R2 in one click from ItemEditorPanel and handles upstream errors cleanly', async () => {
-    const onSyncedAvatar = vi.fn();
+  it('supports uploading a thumbnail via Link URL and cropping/rotating it into a new R2 WebP thumbnail', async () => {
+    const originalImage = globalThis.Image;
+    class MockImage {
+      naturalWidth = 800;
+      naturalHeight = 400;
+      crossOrigin = '';
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    globalThis.Image = MockImage as unknown as typeof Image;
+
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      drawImage: vi.fn(),
+      clearRect: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb, type) => {
+      cb(new Blob(['RIFF0000WEBP'], { type: type ?? 'image/webp' }));
+    });
+
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
         jsonResponse({
           ok: true,
-          mode: 'single',
-          avatar: {
-            accountKey: 'github:ths04mdat',
-            platform: 'github',
-            handle: 'ths04mdat',
-            r2Key: 'avatars/github-ths04mdat-aabbccdd.png',
-            contentType: 'image/png',
-            sourceHash: 'aabbccdd',
-            sourceProvider: 'github-api',
-            lastCheckedAt: '2027-01-02T03:00:00.000Z',
-            lastChangedAt: '2027-01-02T03:00:00.000Z',
-            status: 'ok',
-          },
-        }),
+          key: 'uploads/from-link-1.webp',
+          url: '/media/uploads/from-link-1.webp',
+          contentType: 'image/webp',
+          size: 4096,
+        }, 201),
       )
       .mockResolvedValueOnce(
         jsonResponse({
           ok: true,
-          mode: 'single',
-          avatar: {
-            accountKey: 'github:ths04mdat',
-            platform: 'github',
-            handle: 'ths04mdat',
-            r2Key: '',
-            contentType: '',
-            sourceHash: null,
-            sourceProvider: 'github-api',
-            lastCheckedAt: '2027-01-02T03:05:00.000Z',
-            lastChangedAt: '',
-            status: 'error',
-            errorReason: 'GitHub avatar lookup failed (403)',
-          },
-        }),
+          key: 'uploads/cropped-2.webp',
+          url: '/media/uploads/cropped-2.webp',
+          contentType: 'image/webp',
+          size: 2048,
+        }, 201),
       );
     vi.stubGlobal('fetch', fetchMock);
 
-    let latestConfig = makeCompactConfig();
-    function Harness() {
-      const [config, setConfig] = useState<SiteConfig>(latestConfig);
-      return (
-        <LinksTab
-          config={config}
-          vaultDocs={SAMPLE_VAULT_DOCS}
-          onChangeConfig={(updater) => {
-            setConfig((prev) => {
-              const next = typeof updater === 'function' ? updater(prev) : updater;
-              latestConfig = next;
-              return next;
-            });
-          }}
-          onSyncedAvatar={onSyncedAvatar}
-        />
+    try {
+      const { getConfig } = renderLinksHarness();
+      fireEvent.click(screen.getByRole('button', { name: /edit alpha first link/i }));
+      const editDialog = screen.getByRole('dialog', { name: /edit/i });
+
+      // Switch to Upload Link mode and import image URL
+      fireEvent.click(within(editDialog).getByRole('button', { name: /upload link/i }));
+      fireEvent.change(within(editDialog).getByLabelText(/thumbnail image url/i), {
+        target: { value: 'https://cdn.example.com/photo.webp' },
+      });
+      fireEvent.click(within(editDialog).getByRole('button', { name: /upload from link/i }));
+
+      await waitFor(() => {
+        expect(getConfig().sections[0].items[0].thumbnailUrl).toBe('/media/uploads/from-link-1.webp');
+      });
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        1,
+        '/api/studio/media/from-url',
+        expect.objectContaining({ method: 'POST', credentials: 'same-origin' }),
       );
+
+      // Crop & Rotate modal opens automatically after upload
+      const cropDialog = await screen.findByRole('dialog', { name: /crop & rotate/i });
+      fireEvent.click(within(cropDialog).getByRole('button', { name: /rotate right/i }));
+      fireEvent.click(within(cropDialog).getByRole('button', { name: '1:1' }));
+      fireEvent.click(within(cropDialog).getByRole('button', { name: /apply crop & rotate/i }));
+
+      await waitFor(() => {
+        expect(getConfig().sections[0].items[0].thumbnailUrl).toBe('/media/uploads/cropped-2.webp');
+      });
+      expect(screen.queryByRole('dialog', { name: /crop & rotate/i })).not.toBeInTheDocument();
+
+      // Re-open Crop & Rotate manually via button on thumbnail bar
+      fireEvent.click(within(editDialog).getByRole('button', { name: /crop & rotate/i }));
+      expect(await screen.findByRole('dialog', { name: /crop & rotate/i })).toBeInTheDocument();
+    } finally {
+      globalThis.Image = originalImage;
     }
-
-    render(<Harness />);
-
-    // Beta Project has url https://github.com/ths04mdat and NO connectedAccount yet
-    fireEvent.click(screen.getByRole('button', { name: /edit beta project/i }));
-    const dialog = screen.getByRole('dialog', { name: /edit/i });
-
-    const importBtn = within(dialog).getByRole('button', { name: /import avatar/i });
-    fireEvent.click(importBtn);
-
-    await waitFor(() => {
-      expect(latestConfig.sections[1].items[0].thumbnailUrl).toBe(
-        '/media/avatars/github-ths04mdat-aabbccdd.png',
-      );
-    });
-
-    const updated = latestConfig.sections[1].items[0];
-    expect(updated.visualMode).toBe('image');
-    expect(updated.connectedAccount).toMatchObject({
-      platform: 'github',
-      handle: 'ths04mdat',
-      confirmed: true,
-      autoSyncAvatar: true,
-    });
-    expect(onSyncedAvatar).toHaveBeenCalledWith(
-      expect.objectContaining({ accountKey: 'github:ths04mdat', r2Key: 'avatars/github-ths04mdat-aabbccdd.png' }),
-    );
-    expect(within(dialog).getByRole('status')).toHaveTextContent(/imported avatar/i);
-
-    // Second click returns error -> shows alert and keeps existing thumbnailUrl intact
-    fireEvent.click(importBtn);
-    await waitFor(() => {
-      expect(within(dialog).getByRole('alert')).toHaveTextContent(/github avatar lookup failed/i);
-    });
-    expect(latestConfig.sections[1].items[0].thumbnailUrl).toBe(
-      '/media/avatars/github-ths04mdat-aabbccdd.png',
-    );
   });
 });

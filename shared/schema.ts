@@ -238,7 +238,7 @@ export const ThemeConfigSchema = z.object({
   soundDefaultOn: z.boolean().default(false),
   showQrWidget: z.boolean().default(false),
   ambientPreset: AmbientPresetIdSchema.default('pale-garden-dusk'),
-  ambientMusicVolume: z.number().min(0).max(1).default(0.45),
+  ambientMusicVolume: z.number().min(0).max(1).default(0.5),
   ambientNatureVolume: z.number().min(0).max(1).default(0.35),
   sfxVolume: z.number().min(0).max(1).default(0.55),
   ambientAudioUrl: z.string().max(512).optional(),

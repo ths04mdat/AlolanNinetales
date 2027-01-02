@@ -4,6 +4,7 @@ export const AUDIO_PREFS_STORAGE_KEY = 'hwgh_audio_prefs';
 
 export interface StoredAudioPrefs {
   sfxEnabled?: boolean;
+  musicMuted?: boolean;
   preset?: AmbientPresetId;
   musicVolume?: number;
   natureVolume?: number;
@@ -26,6 +27,7 @@ export function readStoredAudioPrefs(): StoredAudioPrefs {
     const obj = parsed as Record<string, unknown>;
     return {
       sfxEnabled: typeof obj.sfxEnabled === 'boolean' ? obj.sfxEnabled : undefined,
+      musicMuted: typeof obj.musicMuted === 'boolean' ? obj.musicMuted : undefined,
       preset: isAmbientPresetId(obj.preset) ? obj.preset : undefined,
       musicVolume: clampUnit(obj.musicVolume),
       natureVolume: clampUnit(obj.natureVolume),

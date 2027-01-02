@@ -10,6 +10,7 @@ import { JukeboxPopover } from '../JukeboxPopover';
 import { MinecraftHudVitals, computeYearXpProgress } from '../MinecraftHudVitals';
 import { StatusEffectsBar } from '../StatusEffectsBar';
 import { AdvancementToast } from '../AdvancementToast';
+import { MinecraftChatLine } from '../MinecraftChatLine';
 import { PortalSwitch } from '../PortalSwitch';
 import { LiveWidgetsStrip } from '../LiveWidgetsStrip';
 
@@ -661,5 +662,50 @@ describe('JukeboxPopover, Hotbar copy deduplication, and StatusEffectsBar SFX', 
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MinecraftChatLine', () => {
+  it('renders Minecraft-style bottom-left chat hint on overworld and hides on work', () => {
+    const { container, rerender } = render(
+      <MinecraftChatLine
+        sender="Minh Đạt"
+        mode="playing"
+        surface="overworld"
+        playingMessage="Use the {totem} (F) to turn off the music."
+        unlockMessage="Click anywhere to start music · Use the {totem} (F) to turn it off."
+        totemLabel="Totem of Undying"
+      />,
+    );
+
+    const status = screen.getByRole('status');
+    expect(status.className).toContain('mc-chat-bar');
+    expect(status.className).toContain('pointer-events-none');
+    expect(status).toHaveTextContent('[Minh Đạt]');
+    expect(status).toHaveTextContent('Totem of Undying');
+
+    rerender(
+      <MinecraftChatLine
+        sender="Minh Đạt"
+        mode="unlock"
+        surface="overworld"
+        playingMessage="Use the {totem} (F) to turn off the music."
+        unlockMessage="Click anywhere to start music · Use the {totem} (F) to turn it off."
+        totemLabel="Totem of Undying"
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/click anywhere to start music/i);
+
+    rerender(
+      <MinecraftChatLine
+        sender="Minh Đạt"
+        mode="playing"
+        surface="work"
+        playingMessage="Use the {totem} (F) to turn off the music."
+        unlockMessage="Click anywhere to start music · Use the {totem} (F) to turn it off."
+        totemLabel="Totem of Undying"
+      />,
+    );
+    expect(container.firstChild).toBeNull();
   });
 });

@@ -4,7 +4,6 @@ import { isItemScheduledVisible, type PublicSurface } from '../../shared/schedul
 import { AnalyticsEventInputSchema, type SiteConfig } from '../../shared/schema';
 import type { AppBindings } from '../middleware/cfAccessAuth';
 import { recordEvent } from '../services/analyticsRepo';
-import { applySyncedAvatarsToConfig } from '../services/avatarSyncService';
 import { getConfig } from '../services/configRepo';
 import {
   getGitHubSnapshot,
@@ -176,8 +175,7 @@ async function hydratePublicBootstrap(
   config: SiteConfig,
   externalFetcher?: typeof fetch,
 ): Promise<{ filteredConfig: SiteConfig; liveWidgets: HydratedLiveWidgets }> {
-  const withAvatars = await applySyncedAvatarsToConfig(c.env.DB, config);
-  const filteredConfig = filterBootstrapConfig(withAvatars);
+  const filteredConfig = filterBootstrapConfig(config);
   const [spotify, github] = await Promise.all([
     filteredConfig.liveWidgets.spotifyEnabled
       ? getSpotifyWidget(c.env, externalFetcher)

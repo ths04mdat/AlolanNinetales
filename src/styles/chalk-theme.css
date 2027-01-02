@@ -954,6 +954,16 @@ body {
     0 10px 24px color-mix(in srgb, var(--ink-primary) 30%, transparent);
 }
 
+/* Authentic Minecraft in-game bottom-left chat bar (zero backdrop-filter for 60fps Gecko) */
+.mc-chat-bar {
+  background-color: color-mix(in srgb, var(--chalk-dusk) 78%, transparent);
+  color: var(--ink-on-dusk);
+  border-left: 3px solid var(--mc-gold-heart-pastel);
+  border-radius: 2px;
+  text-shadow: 1.5px 1.5px 0 color-mix(in srgb, var(--ink-primary) 78%, transparent);
+  animation: mc-chat-enter 220ms var(--motion-ease-voxel, ease-out) both;
+}
+
 /* === TYPOGRAPHY & MOTION UTILITIES === */
 .mc-display {
   font-family: var(--font-display);
@@ -1017,6 +1027,11 @@ body {
 
 @keyframes mc-toast-slide {
   from { opacity: 0; transform: translate3d(0, -10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes mc-chat-enter {
+  from { opacity: 0; transform: translate3d(-8px, 4px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
@@ -1143,6 +1158,7 @@ body {
   .redstone-dot::after,
   .mc-portal-transition,
   .mc-toast-enter,
+  .mc-chat-bar,
   .mc-stagger-item,
   .mc-disc-spinning,
   .mc-note-pulse,

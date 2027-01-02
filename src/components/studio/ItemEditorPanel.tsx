@@ -15,7 +15,6 @@ import type {
 } from '../../../shared/schema';
 import type {
   StudioAuthError,
-  SyncedAvatarRow,
   VaultDocumentMeta,
 } from '../../lib/studioApiClient';
 import { ModalShell } from '../common/ModalShell';
@@ -66,7 +65,6 @@ export interface ItemEditorPanelProps {
   onChange: (updater: (prev: LinkItem) => LinkItem) => void;
   statusEffects: readonly StatusEffect[];
   vaultDocs: readonly VaultDocumentMeta[];
-  onSyncedAvatar?: (row: SyncedAvatarRow) => void;
   onAuthError?: (error: StudioAuthError) => void;
 }
 
@@ -77,7 +75,6 @@ export function ItemEditorPanel({
   onChange,
   statusEffects,
   vaultDocs,
-  onSyncedAvatar,
   onAuthError,
 }: ItemEditorPanelProps) {
   const [embedFeedback, setEmbedFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -227,7 +224,6 @@ export function ItemEditorPanel({
             item={item}
             isOpen={isOpen}
             onChange={onChange}
-            onSyncedAvatar={onSyncedAvatar}
             onAuthError={onAuthError}
           />
         </section>

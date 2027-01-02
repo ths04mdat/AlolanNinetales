@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FileArrowUp, Plus, Trash, UploadSimple } from '@phosphor-icons/react';
 import type {
   CommerceMeta,
-  ConnectedAccount,
   ContactMeta,
   EventMeta,
   FileMeta,
@@ -55,12 +54,6 @@ const defaultContactMeta = (prev: LinkItem): ContactMeta => ({
   fullName: prev.title.trim() || 'Contact',
 });
 const defaultEventMeta = (): EventMeta => ({ startsAt: new Date().toISOString() });
-const defaultConnectedAccount = (prev: LinkItem): ConnectedAccount => ({
-  platform: prev.platformBadge?.trim() || 'github',
-  handle: 'handle',
-  confirmed: false,
-  autoSyncAvatar: false,
-});
 
 export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProps) {
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
@@ -83,12 +76,6 @@ export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProp
   const commerceMeta: CommerceMeta = item.commerceMeta ?? { price: '', currency: 'USD' };
   const contactMeta: ContactMeta = item.contactMeta ?? { fullName: '' };
   const eventMeta: EventMeta = item.eventMeta ?? { startsAt: '' };
-  const connected: ConnectedAccount = item.connectedAccount ?? {
-    platform: '',
-    handle: '',
-    confirmed: false,
-    autoSyncAvatar: false,
-  };
   const mediaItems: readonly MediaItem[] = item.mediaItems ?? [];
 
   const patchFile = (patch: Partial<FileMeta>) =>
@@ -125,18 +112,6 @@ export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProp
       return {
         ...prev,
         eventMeta: { ...next, startsAt: next.startsAt.trim() ? next.startsAt : new Date().toISOString() },
-      };
-    });
-  const patchConnected = (patch: Partial<ConnectedAccount>) =>
-    onChange((prev) => {
-      const next = { ...(prev.connectedAccount ?? defaultConnectedAccount(prev)), ...patch };
-      return {
-        ...prev,
-        connectedAccount: {
-          ...next,
-          platform: next.platform.trim() ? next.platform : (prev.platformBadge?.trim() || 'github'),
-          handle: next.handle.trim() ? next.handle : 'handle',
-        },
       };
     });
 
@@ -333,22 +308,6 @@ export function ItemMetaFields({ item, vaultDocs, onChange }: ItemMetaFieldsProp
             </div>
           </div>
         ))}
-      </MetaGroup>
-
-      <MetaGroup title="Connected Account" defaultOpen={item.contentType === 'social' || Boolean(item.connectedAccount)}>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Field id="meta-ca-platform" label="Platform"><input id="meta-ca-platform" type="text" value={connected.platform} onChange={(e) => patchConnected({ platform: e.target.value })} className={INPUT_CLASS} /></Field>
-          <Field id="meta-ca-handle" label="Handle"><input id="meta-ca-handle" type="text" value={connected.handle} onChange={(e) => patchConnected({ handle: e.target.value })} className={INPUT_CLASS} /></Field>
-          <Field id="meta-ca-verified" label="Verified Label"><input id="meta-ca-verified" type="text" value={connected.verifiedLabel ?? ''} onChange={(e) => patchConnected({ verifiedLabel: opt(e.target.value) })} className={INPUT_CLASS} /></Field>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={connected.confirmed} onClick={() => patchConnected({ confirmed: !connected.confirmed })} className={`${BTN_CLASS} ${connected.confirmed ? 'border-[var(--mc-emerald)] text-[var(--mc-emerald)]' : ''}`}>
-            <span>{connected.confirmed ? 'Confirmed' : 'Unconfirmed'}</span>
-          </button>
-          <button type="button" aria-pressed={connected.autoSyncAvatar} onClick={() => patchConnected({ autoSyncAvatar: !connected.autoSyncAvatar })} className={`${BTN_CLASS} ${connected.autoSyncAvatar ? 'border-[var(--mc-diamond)] text-[var(--mc-diamond)]' : ''}`}>
-            <span>Auto-Sync Avatar: {connected.autoSyncAvatar ? 'On' : 'Off'}</span>
-          </button>
-        </div>
       </MetaGroup>
     </div>
   );

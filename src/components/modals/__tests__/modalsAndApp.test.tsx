@@ -465,4 +465,52 @@ describe('PublicBioLinkApp & App', () => {
       vi.useRealTimers();
     }
   });
+
+  it('auto-starts ambient music on / and displays the Minecraft Totem chat line until muted', async () => {
+    const startSpy = vi.fn().mockResolvedValue('playing');
+    const toggleSpy = vi.fn().mockResolvedValue({ playing: false, enableSfx: false });
+    const engineMock = {
+      syncFromThemeAndPrefs: vi.fn().mockReturnValue({
+        playing: false,
+        preset: 'pale-garden-dusk',
+        volumes: { music: 0.5, nature: 0.35, sfx: 0.55 },
+        duckLevel: 1,
+      }),
+      setDuckState: vi.fn(),
+      tryAutoStartSoundscape: startSpy,
+      stopSoundscape: vi.fn(),
+      saveStoredAudioPrefs: vi.fn(),
+      runToggleMusic: toggleSpy,
+      playProceduralSfx: vi.fn(),
+    };
+    const chalkAudioMod = await import('../../../lib/chalkAudio');
+    vi.spyOn(chalkAudioMod, 'loadAudioEngine').mockResolvedValue(
+      engineMock as unknown as Awaited<ReturnType<typeof chalkAudioMod.loadAudioEngine>>,
+    );
+
+    const payload = makeBootstrap();
+    (window as Window & { __HOWDIDWEGETHERE_BOOTSTRAP__?: unknown })
+      .__HOWDIDWEGETHERE_BOOTSTRAP__ = payload;
+
+    render(<App />);
+
+    await waitFor(() => {
+      const chatBar = document.querySelector('[data-minecraft-chat="playing"]');
+      expect(chatBar).not.toBeNull();
+      expect(chatBar?.textContent).toMatch(/totem of undying/i);
+    });
+    expect(startSpy).toHaveBeenCalledTimes(1);
+
+    // Clicking the Totem of Undying slot pauses music and clears the chat line
+    const totemBtn = document.querySelector<HTMLButtonElement>('[data-slot-key="F"]')!;
+    expect(totemBtn).not.toBeNull();
+    fireEvent.click(totemBtn);
+
+    await waitFor(() => {
+      expect(toggleSpy).toHaveBeenCalledWith(expect.objectContaining({ currentlyPlaying: true }));
+    });
+    await waitFor(() => {
+      expect(document.querySelector('[data-minecraft-chat]')).toBeNull();
+    });
+  });
 });

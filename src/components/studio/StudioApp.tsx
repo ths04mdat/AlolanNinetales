@@ -22,10 +22,8 @@ import {
   type RevisionSummary,
   type ShortlinkRecord,
   type StudioStateResponse,
-  type SyncedAvatarRow,
   type VaultDocumentMeta,
 } from '../../lib/studioApiClient';
-import { mergeSyncedAvatarRow } from '../../lib/studioAvatarHelpers';
 import { AppearanceTab } from './AppearanceTab';
 import { LinksTab } from './LinksTab';
 import { PublishHistoryTab } from './PublishHistoryTab';
@@ -46,7 +44,6 @@ interface StudioMeta {
   hasUnpublishedChanges: boolean;
   revisions: RevisionSummary[];
   shortlinks: ShortlinkRecord[];
-  syncedAvatars: SyncedAvatarRow[];
   vaultDocs: VaultDocumentMeta[];
 }
 
@@ -64,7 +61,7 @@ const STUDIO_TABS: ReadonlyArray<TabDefinition> = [
   { id: 'appearance', label: 'Appearance', heading: 'Appearance & Themes', description: 'Configure identity, header style, voxel avatar shape, chalk atmosphere, hotbar socials, status effects, and locales.', Icon: Palette },
   { id: 'work-vault', label: 'Work & Vault', heading: 'Work Surface & PDF Vault', description: 'Customize recruiter /work overrides and bake client-side redacted WebP vault documents.', Icon: Briefcase },
   { id: 'shortlinks-analytics', label: 'Shortlinks & Analytics', heading: 'Shortlinks & Analytics', description: 'Manage edge ths04.id.vn/:slug shortlinks and inspect 7/30/90-day privacy-safe traffic trends.', Icon: ChartBar },
-  { id: 'sync-widgets', label: 'Sync & Widgets', heading: 'Avatar Sync & Live Widgets', description: 'Sync connected account avatars into R2 and configure Spotify and GitHub live widgets.', Icon: ArrowsClockwise },
+  { id: 'sync-widgets', label: 'Widgets', heading: 'Live Widgets', description: 'Configure Spotify and GitHub live widgets displayed on your hub.', Icon: ArrowsClockwise },
   { id: 'publish', label: 'Publish', heading: 'Publish & Revisions', description: 'Review draft diffs, bake 1200x630 OG PNG cards, publish live, export JSON, or roll back.', Icon: CloudArrowUp },
 ];
 
@@ -102,7 +99,7 @@ export default function StudioApp() {
     setPublishedConfig(state.published);
     setMeta({
       draftEtag: state.draftEtag, publishedEtag: state.publishedEtag, hasUnpublishedChanges: state.hasUnpublishedChanges,
-      revisions: state.revisions, shortlinks: state.shortlinks, syncedAvatars: state.syncedAvatars, vaultDocs: state.vaultDocs,
+      revisions: state.revisions, shortlinks: state.shortlinks, vaultDocs: state.vaultDocs,
     });
     setSaveStatus('idle');
     setSaveError(null);
@@ -224,12 +221,6 @@ export default function StudioApp() {
       setMeta((prev) => (prev ? { ...prev, shortlinks: typeof updater === 'function' ? updater(prev.shortlinks) : updater } : prev)),
     [],
   );
-  const handleSyncedAvatarsChange = useCallback(
-    (updater: SyncedAvatarRow[] | ((prev: SyncedAvatarRow[]) => SyncedAvatarRow[])) =>
-      setMeta((prev) => (prev ? { ...prev, syncedAvatars: typeof updater === 'function' ? updater(prev.syncedAvatars) : updater } : prev)),
-    [],
-  );
-  const handleUpsertSyncedAvatar = useCallback((row: SyncedAvatarRow) => handleSyncedAvatarsChange((prev) => mergeSyncedAvatarRow(prev, row)), [handleSyncedAvatarsChange]);
 
   const handleTabKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const keyMap: Record<string, number> = {
@@ -294,7 +285,7 @@ export default function StudioApp() {
     appearance: `${draftConfig.enabledLocales.length} locales · header: ${draftConfig.profile.headerStyle}`,
     'work-vault': `${meta.vaultDocs.length} vault documents · intensity: ${draftConfig.workOverrides.minecraftIntensity}`,
     'shortlinks-analytics': `${meta.shortlinks.length} shortlinks configured`,
-    'sync-widgets': `${meta.syncedAvatars.length} synced avatars · GitHub ${draftConfig.liveWidgets.githubEnabled ? 'on' : 'off'}`,
+    'sync-widgets': `Spotify ${draftConfig.liveWidgets.spotifyEnabled ? 'on' : 'off'} · GitHub ${draftConfig.liveWidgets.githubEnabled ? 'on' : 'off'}`,
     publish: `${meta.revisions.length} revisions · draft ${meta.draftEtag.slice(0, 8)}`,
   };
 
@@ -373,7 +364,7 @@ export default function StudioApp() {
             </div>
             <p className="m-0 text-sm leading-relaxed text-[var(--chalk-dust)]">{activeTabDef.description}</p>
 
-            {activeTabDef.id === 'links' && <LinksTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} onSyncedAvatar={handleUpsertSyncedAvatar} onAuthError={handleAuthError} />}
+            {activeTabDef.id === 'links' && <LinksTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} onAuthError={handleAuthError} />}
             {activeTabDef.id === 'appearance' && <AppearanceTab config={draftConfig} onChangeConfig={handleDraftChange} />}
             {activeTabDef.id === 'work-vault' && (
               <WorkAndVaultTab config={draftConfig} vaultDocs={meta.vaultDocs} onChangeConfig={handleDraftChange} onVaultDocsChange={handleVaultDocsChange} />
@@ -382,7 +373,7 @@ export default function StudioApp() {
               <ShortlinksAnalyticsTab shortlinks={meta.shortlinks} onShortlinksChange={handleShortlinksChange} onAuthError={handleAuthError} />
             )}
             {activeTabDef.id === 'sync-widgets' && (
-              <SyncAndWidgetsTab config={draftConfig} syncedAvatars={meta.syncedAvatars} onChangeConfig={handleDraftChange} onSyncedAvatarsChange={handleSyncedAvatarsChange} onAuthError={handleAuthError} />
+              <SyncAndWidgetsTab config={draftConfig} onChangeConfig={handleDraftChange} />
             )}
             {activeTabDef.id === 'publish' && (
               <PublishHistoryTab draftConfig={draftConfig} publishedConfig={publishedConfig} hasUnpublishedChanges={meta.hasUnpublishedChanges} hasPendingLocalSave={saveStatus === 'saving' || saveStatus === 'error'} revisions={meta.revisions} onChangeDraftConfig={handleDraftChange} onFlushDraft={flushPendingDraftSave} onRefreshStudioState={handleRefreshStudioState} onAuthError={handleAuthError} />
@@ -391,7 +382,7 @@ export default function StudioApp() {
         </section>
 
         <div className={`${mobilePane === 'preview' ? 'block' : 'hidden'} lg:block lg:sticky lg:top-20 min-w-0`}>
-          <StudioPreviewPane draftConfig={draftConfig} publishedConfig={publishedConfig} syncedAvatars={meta.syncedAvatars} />
+          <StudioPreviewPane draftConfig={draftConfig} publishedConfig={publishedConfig} />
         </div>
       </main>
     </div>

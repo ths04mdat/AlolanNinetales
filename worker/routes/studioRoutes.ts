@@ -3,11 +3,6 @@ import { SiteConfigSchema, type ShortlinkInput } from '../../shared/schema';
 import type { AppBindings } from '../middleware/cfAccessAuth';
 import { getAnalyticsSummary, type AnalyticsRangeDays } from '../services/analyticsRepo';
 import {
-  listSyncedAvatars,
-  runAvatarSyncJob,
-  syncSingleHandle,
-} from '../services/avatarSyncService';
-import {
   RevisionNotFoundError,
   discardDraftConfig,
   getConfig,
@@ -16,6 +11,7 @@ import {
   rollbackToRevision,
   saveDraftConfig,
 } from '../services/configRepo';
+import { RemoteImageError, fetchSafeRemoteImage } from '../services/remoteImageFetcher';
 import {
   ShortlinkValidationError,
   deleteShortlink,
@@ -284,12 +280,11 @@ export function createStudioRoutes(options: StudioRoutesOptions = {}) {
   const { externalFetcher } = options;
 
   routes.get('/state', async (c) => {
-    const [draft, published, revisions, shortlinks, syncedAvatars, vaultDocs] = await Promise.all([
+    const [draft, published, revisions, shortlinks, vaultDocs] = await Promise.all([
       getConfig(c.env.DB, 'draft'),
       getConfig(c.env.DB, 'published'),
       listRevisions(c.env.DB),
       listShortlinks(c.env.DB),
-      listSyncedAvatars(c.env.DB),
       listVaultDocuments(c.env.DB),
     ]);
 
@@ -303,7 +298,6 @@ export function createStudioRoutes(options: StudioRoutesOptions = {}) {
       hasUnpublishedChanges: draft.etag !== published.etag,
       revisions,
       shortlinks,
-      syncedAvatars,
       vaultDocs,
     });
   });
@@ -674,44 +668,41 @@ export function createStudioRoutes(options: StudioRoutesOptions = {}) {
     return c.json(summary);
   });
 
-  routes.post('/sync-avatars', async (c) => {
-    const bodyResult = await readOptionalJsonObject(c.req.raw);
-    if (!bodyResult.ok) {
+  routes.post('/media/from-url', async (c) => {
+    let rawBody: unknown;
+    try {
+      rawBody = await c.req.json();
+    } catch {
       return c.json({ error: 'Invalid JSON body' }, 400);
     }
 
-    const { platform, handle } = bodyResult.data;
-    const hasPlatform = platform !== undefined;
-    const hasHandle = handle !== undefined;
+    if (!isPlainObject(rawBody) || typeof rawBody.url !== 'string' || !rawBody.url.trim()) {
+      return c.json({ error: 'A valid HTTPS image URL is required' }, 400);
+    }
 
-    if (hasPlatform !== hasHandle) {
+    try {
+      const fetched = await fetchSafeRemoteImage(rawBody.url.trim(), externalFetcher);
+      const key = `uploads/${crypto.randomUUID()}.${fetched.ext}`;
+      await c.env.MEDIA.put(key, fetched.bytes, {
+        httpMetadata: { contentType: fetched.contentType },
+      });
+
       return c.json(
-        { error: 'Both platform and handle are required when syncing a single account' },
-        400,
+        {
+          ok: true,
+          key,
+          url: `/media/${key}`,
+          contentType: fetched.contentType,
+          size: fetched.bytes.byteLength,
+        },
+        201,
       );
-    }
-
-    if (hasPlatform && hasHandle) {
-      if (
-        typeof platform !== 'string' ||
-        typeof handle !== 'string' ||
-        !platform.trim() ||
-        !handle.trim()
-      ) {
-        return c.json({ error: 'platform and handle must be non-empty strings' }, 400);
+    } catch (error) {
+      if (error instanceof RemoteImageError) {
+        return c.json({ error: error.message }, error.status);
       }
-
-      const avatar = await syncSingleHandle(
-        c.env,
-        platform.trim(),
-        handle.trim(),
-        externalFetcher,
-      );
-      return c.json({ ok: true, mode: 'single', avatar });
+      throw error;
     }
-
-    const report = await runAvatarSyncJob(c.env, externalFetcher);
-    return c.json({ ok: true, mode: 'all', report });
   });
 
   return routes;

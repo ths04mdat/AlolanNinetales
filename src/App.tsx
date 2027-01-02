@@ -23,6 +23,7 @@ import type { CardActionHandlers } from './components/cards/cardShared';
 
 const AdvancementToast = lazy(() => import('./components/minecraft/AdvancementToast').then((m) => ({ default: m.AdvancementToast })));
 const JukeboxPopover = lazy(() => import('./components/minecraft/JukeboxPopover').then((m) => ({ default: m.JukeboxPopover })));
+const MinecraftChatLine = lazy(() => import('./components/minecraft/MinecraftChatLine').then((m) => ({ default: m.MinecraftChatLine })));
 const LiveWidgetsStrip = lazy(() => import('./components/minecraft/LiveWidgetsStrip').then((m) => ({ default: m.LiveWidgetsStrip })));
 const ProfileFooter = lazy(() => import('./components/profile/ProfileFooter').then((m) => ({ default: m.ProfileFooter })));
 const ScenicChalkBackdrop = lazy(() => import('./components/minecraft/ScenicChalkBackdrop').then((m) => ({ default: m.ScenicChalkBackdrop })));
@@ -399,6 +400,18 @@ export function PublicBioLinkApp({
               onToggleSound={audio.toggleSound}
               onPlaybackSync={audio.onSyncFromPopover}
               onOpenOfficialOst={handleOpenOfficialOst}
+            />
+          </Suspense>
+        )}
+        {audio.chatNotice !== null && !isPreview && (
+          <Suspense fallback={null}>
+            <MinecraftChatLine
+              sender={config.profile.displayName}
+              mode={audio.chatNotice}
+              surface={activeSurface}
+              playingMessage={dict.chat.musicPlayingHint}
+              unlockMessage={dict.chat.musicUnlockHint}
+              totemLabel={dict.chat.totemName}
             />
           </Suspense>
         )}

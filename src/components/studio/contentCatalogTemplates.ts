@@ -60,7 +60,7 @@ export const CATALOG_TEMPLATES: readonly CatalogTemplate[] = [
     id: 'tpl-social-instagram',
     category: 'Social',
     name: 'Instagram Profile',
-    description: 'Connected social handle with avatar sync support.',
+    description: 'Social profile card with custom thumbnail support.',
     keywords: 'social photo handle profile connected',
     Icon: ShareNetwork,
     buildItem: (id) =>
@@ -73,7 +73,6 @@ export const CATALOG_TEMPLATES: readonly CatalogTemplate[] = [
         audience: 'personal',
         visualMode: 'motif',
         motifId: 'wolf-companion',
-        connectedAccount: { platform: 'instagram', handle: 'yourhandle', confirmed: false, autoSyncAvatar: false },
       }),
   },
   {
@@ -93,7 +92,6 @@ export const CATALOG_TEMPLATES: readonly CatalogTemplate[] = [
         audience: 'both',
         visualMode: 'motif',
         motifId: 'crafting-bench',
-        connectedAccount: { platform: 'github', handle: 'username', confirmed: false, autoSyncAvatar: false },
       }),
   },
   {

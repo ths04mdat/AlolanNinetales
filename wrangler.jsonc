@@ -29,9 +29,6 @@
       "id": "ebd184522dc147688aa78ebde0d573ef"
     }
   ],
-  "triggers": {
-    "crons": ["0 */6 * * *"]
-  },
   "vars": {
     "ENVIRONMENT": "production",
     "SITE_URL": "https://ths04.id.vn",

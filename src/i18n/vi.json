@@ -52,6 +52,11 @@
     "testSfx": "Thử",
     "copyrightNote": "100% tổng hợp Web Audio nguyên bản & CC0 · An toàn bản quyền"
   },
+  "chat": {
+    "totemName": "Totem of Undying",
+    "musicPlayingHint": "Dùng {totem} (F) để tắt nhạc nền nhé.",
+    "musicUnlockHint": "Nhấn bất kỳ để phát nhạc nền · Dùng {totem} (F) để tắt nhạc."
+  },
   "statusEffects": {
     "label": "Lọc theo hiệu ứng trạng thái",
     "all": "Tất cả",

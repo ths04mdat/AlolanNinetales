@@ -313,7 +313,6 @@ describe('Studio config lifecycle: state, draft, publish + OG PNG, discard, roll
       hasUnpublishedChanges: boolean;
       revisions: Array<{ id: string; summary: string | null; publishedAt: string }>;
       shortlinks: unknown[];
-      syncedAvatars: unknown[];
       vaultDocs: unknown[];
     };
     expect(initialState.hasUnpublishedChanges).toBe(false);
@@ -958,61 +957,103 @@ describe('Studio vault, shortlinks, analytics, and avatar sync routes', () => {
     expect(alphaDaysRes.status).toBe(400);
   });
 
-  it('triggers avatar sync (all or single handle) and rejects partial single-handle payloads', async () => {
+  it('imports a thumbnail from a safe HTTPS image URL into R2 and blocks SSRF, SVG, mismatched magic bytes, and oversized payloads', async () => {
+    const customFetcher: typeof fetch = async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === 'https://cdn.example.com/avatar.webp') {
+        return new Response(VALID_WEBP_BYTES, {
+          status: 200,
+          headers: { 'Content-Type': 'image/webp' },
+        });
+      }
+      if (url === 'https://cdn.example.com/redirect-ssrf') {
+        return new Response(null, {
+          status: 302,
+          headers: { Location: 'https://169.254.169.254/latest/meta-data' },
+        });
+      }
+      if (url === 'https://cdn.example.com/bad.svg') {
+        return new Response('<svg xmlns="http://www.w3.org/2000/svg"></svg>', {
+          status: 200,
+          headers: { 'Content-Type': 'image/svg+xml' },
+        });
+      }
+      if (url === 'https://cdn.example.com/fake.png') {
+        return new Response(VALID_GIF_BYTES, {
+          status: 200,
+          headers: { 'Content-Type': 'image/png' },
+        });
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
     const app = createApp({
       certsFetcher,
-      externalFetcher: stubExternalFetcher,
+      externalFetcher: customFetcher,
       nowSec: () => FIXED_NOW_SEC,
     });
     const prodEnv = makeTestEnv({ ENVIRONMENT: 'production' });
-
-    // Full job with empty body
-    const fullRes = await app.fetch(
-      new Request('https://ths04.id.vn/api/studio/sync-avatars', {
-        method: 'POST',
-        headers: { 'Cf-Access-Jwt-Assertion': validAdminJwt },
-      }),
-      prodEnv,
-    );
-    expect(fullRes.status).toBe(200);
-
-    // Partial payload rejected
-    const partialRes = await app.fetch(
-      new Request('https://ths04.id.vn/api/studio/sync-avatars', {
-        method: 'POST',
-        headers: {
-          'Cf-Access-Jwt-Assertion': validAdminJwt,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ platform: 'github' }),
-      }),
-      prodEnv,
-    );
-    expect(partialRes.status).toBe(400);
-
-    // Single handle sync
-    const singleRes = await app.fetch(
-      new Request('https://ths04.id.vn/api/studio/sync-avatars', {
-        method: 'POST',
-        headers: {
-          'Cf-Access-Jwt-Assertion': validAdminJwt,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ platform: 'github', handle: 'ths04mdat' }),
-      }),
-      prodEnv,
-    );
-    expect(singleRes.status).toBe(200);
-
-    const stateRes = await app.fetch(
-      new Request('https://ths04.id.vn/api/studio/state', {
-        headers: { 'Cf-Access-Jwt-Assertion': validAdminJwt },
-      }),
-      prodEnv,
-    );
-    const stateBody = (await stateRes.json()) as {
-      syncedAvatars: Array<{ accountKey: string; status: string }>;
+    const authJson = {
+      'Cf-Access-Jwt-Assertion': validAdminJwt,
+      'Content-Type': 'application/json',
     };
-    expect(stateBody.syncedAvatars.some((a) => a.accountKey === 'github:ths04mdat' && a.status === 'ok')).toBe(true);
+
+    // Unauthenticated request rejected with 401
+    const unauthRes = await app.fetch(
+      new Request('https://ths04.id.vn/api/studio/media/from-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: 'https://cdn.example.com/avatar.webp' }),
+      }),
+      prodEnv,
+    );
+    expect(unauthRes.status).toBe(401);
+
+    // Valid HTTPS WebP URL -> stored in R2 and servable via /media/uploads/...
+    const okRes = await app.fetch(
+      new Request('https://ths04.id.vn/api/studio/media/from-url', {
+        method: 'POST',
+        headers: authJson,
+        body: JSON.stringify({ url: 'https://cdn.example.com/avatar.webp' }),
+      }),
+      prodEnv,
+    );
+    expect(okRes.status).toBe(201);
+    const okBody = (await okRes.json()) as {
+      ok: boolean;
+      key: string;
+      url: string;
+      contentType: string;
+      size: number;
+    };
+    expect(okBody.ok).toBe(true);
+    expect(okBody.key).toMatch(/^uploads\/[a-f0-9-]+\.webp$/);
+    expect(okBody.url).toBe(`/media/${okBody.key}`);
+    expect(okBody.contentType).toBe('image/webp');
+
+    const servedRes = await app.fetch(new Request(`https://ths04.id.vn${okBody.url}`), prodEnv);
+    expect(servedRes.status).toBe(200);
+    expect(servedRes.headers.get('Content-Type')).toBe('image/webp');
+
+    // SSRF, HTTP, redirect-to-SSRF, SVG, and mismatched magic bytes all rejected with 400
+    for (const badUrl of [
+      'http://cdn.example.com/avatar.webp',
+      'https://127.0.0.1/avatar.png',
+      'https://[::1]/avatar.png',
+      'https://169.254.169.254/latest/meta-data',
+      'https://cdn.example.com/redirect-ssrf',
+      'https://cdn.example.com/bad.svg',
+      'https://cdn.example.com/fake.png',
+    ]) {
+      const res = await app.fetch(
+        new Request('https://ths04.id.vn/api/studio/media/from-url', {
+          method: 'POST',
+          headers: authJson,
+          body: JSON.stringify({ url: badUrl }),
+        }),
+        prodEnv,
+      );
+      expect(res.status, `Expected 400 for ${badUrl}`).toBe(400);
+    }
   });
 });

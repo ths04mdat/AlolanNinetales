@@ -90,7 +90,7 @@ export function JukeboxPopover({
 
   const handleSelectPreset = (preset: AmbientPresetId) => {
     setActivePreset(preset);
-    saveStoredAudioPrefs({ preset, hasSeenMusicHint: true });
+    saveStoredAudioPrefs({ preset, hasSeenMusicHint: true, musicMuted: false });
     playProceduralSfx('glass');
 
     void (async () => {
