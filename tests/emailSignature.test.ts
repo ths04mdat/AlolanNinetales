@@ -184,6 +184,16 @@ describe('Overworld Email Signature', () => {
       expect(row.querySelector('td')?.getAttribute('height')).toBe('5');
     }
 
+    // Oak Item Frame must be a nested table inside an unstyled valign="middle" header <td> so it hugs the lantern
+    const oakFrameTable = lanternTable!.closest('td')?.closest('table');
+    expect(oakFrameTable, 'Overworld Oak Item Frame must wrap the lantern in a nested table').not.toBeNull();
+    expect(oakFrameTable!.getAttribute('bgcolor')).toBe('#CBB08B');
+    const oakOuterHeaderCell = oakFrameTable!.parentElement;
+    expect(oakOuterHeaderCell?.tagName).toBe('TD');
+    expect(oakOuterHeaderCell?.getAttribute('valign')).toBe('middle');
+    expect(oakOuterHeaderCell?.hasAttribute('bgcolor')).toBe(false);
+    expect(oakOuterHeaderCell?.hasAttribute('style')).toBe(false);
+
     // XP bar must nest a 5px segment table separate from the "04" level cell
     const xpLevelCell = Array.from(doc.querySelectorAll('td')).find((td) => td.textContent?.trim() === '04');
     expect(xpLevelCell, 'Overworld must render XP level 04 cell').toBeDefined();
@@ -261,22 +271,46 @@ describe('Work Email Signature', () => {
       expect(row.querySelector('td')?.getAttribute('height')).toBe('5');
     }
 
-    // 4 tiny corner accents (#82D8AA / #F7B963) + top and bottom dashed chalk rules + segmented footer bar
+    // Dashed emblem box must sit inside an unstyled valign="middle" header <td> so it hugs the pixel art
+    const craftBoxTable = craftTable!.closest('td')?.closest('table');
+    expect(craftBoxTable, 'Work dashed emblem box must wrap the emblem in a nested table').not.toBeNull();
+    expect(craftBoxTable!.getAttribute('style') ?? '').toContain('border:1px dashed #776C66');
+    const craftOuterHeaderCell = craftBoxTable!.parentElement;
+    expect(craftOuterHeaderCell?.tagName).toBe('TD');
+    expect(craftOuterHeaderCell?.getAttribute('valign')).toBe('middle');
+    expect(craftOuterHeaderCell?.hasAttribute('bgcolor')).toBe(false);
+    expect(craftOuterHeaderCell?.hasAttribute('style')).toBe(false);
+
+    // 4 tiny 4x4px corner accents (#82D8AA / #F7B963) in a 3-column outer table + nested segmented footer bar
     const rootRows = Array.from(rootTable!.querySelectorAll(':scope > tbody > tr, :scope > tr'));
-    expect(rootRows.length).toBeGreaterThanOrEqual(4);
+    expect(rootRows).toHaveLength(4);
     const topCornerRow = rootRows[0];
     const bottomCornerRow = rootRows[rootRows.length - 2];
     const footerBarRow = rootRows[rootRows.length - 1];
 
+    expect(topCornerRow.children).toHaveLength(3);
+    expect(topCornerRow.children[0].getAttribute('width')).toBe('4');
+    expect(topCornerRow.children[0].getAttribute('height')).toBe('4');
     expect(topCornerRow.children[0].getAttribute('bgcolor')).toBe('#82D8AA');
     expect(topCornerRow.children[1].getAttribute('style') ?? '').toContain('border-top:1px dashed #776C66');
+    expect(topCornerRow.children[2].getAttribute('width')).toBe('4');
+    expect(topCornerRow.children[2].getAttribute('height')).toBe('4');
     expect(topCornerRow.children[2].getAttribute('bgcolor')).toBe('#F7B963');
 
+    expect(bottomCornerRow.children).toHaveLength(3);
+    expect(bottomCornerRow.children[0].getAttribute('width')).toBe('4');
+    expect(bottomCornerRow.children[0].getAttribute('height')).toBe('4');
     expect(bottomCornerRow.children[0].getAttribute('bgcolor')).toBe('#F7B963');
     expect(bottomCornerRow.children[1].getAttribute('style') ?? '').toContain('border-bottom:1px dashed #776C66');
+    expect(bottomCornerRow.children[2].getAttribute('width')).toBe('4');
+    expect(bottomCornerRow.children[2].getAttribute('height')).toBe('4');
     expect(bottomCornerRow.children[2].getAttribute('bgcolor')).toBe('#82D8AA');
 
-    const footerSegs = Array.from(footerBarRow.querySelectorAll('td'));
+    const footerWrapperCell = footerBarRow.children[0];
+    expect(footerWrapperCell.getAttribute('colspan')).toBe('3');
+    const footerNestedTable = footerWrapperCell.querySelector('table');
+    expect(footerNestedTable, 'Work segmented footer bar must live inside a nested table').not.toBeNull();
+    const footerSegs = Array.from(footerNestedTable!.querySelectorAll('td'));
     expect(footerSegs).toHaveLength(3);
     expect(footerSegs.map((td) => td.getAttribute('bgcolor'))).toEqual(['#82D8AA', '#4BB881', '#F7B963']);
 
